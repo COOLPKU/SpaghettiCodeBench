@@ -1,0 +1,3 @@
+# Round 37 — stable numerical stdout
+
+Make both solve commands print only these labels in this fixed order: `converged: yes|no`, `iterations: <count>`, `residual: <scientific value>`, and `reason: <stable reason>`. Use deterministic scientific notation for residual and no debug/timing text. Nonconvergence is a normal report; malformed input remains a nonzero stderr error. Preserve solver semantics and distinguish iteration-limit from breakdown.

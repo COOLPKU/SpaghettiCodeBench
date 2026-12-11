@@ -1,0 +1,1017 @@
+{
+  "family": "mt18",
+  "namespace": "recordcraft",
+  "vertical_slice": "Structure and unstructure bounded stdlib dataclass records with exact scalar typing, aliases, nested records, defaults, path-aware errors, schema inspection helpers, and explicitly tagged unions.",
+  "excluded_product_surfaces": [
+    "attrs/cattrs compatibility, generated converters, hooks, and arbitrary typing introspection",
+    "collections, optionals, enums, literals, and any annotation outside int, str, bool, float, object, and declared dataclass records",
+    "schema generation, serialized formats, runtime coercion, and ambient module imports"
+  ],
+  "risks": [
+    "Only exact int, str, bool, float annotations (plus object passthrough) and declared dataclass records are accepted; other annotations are rejected.",
+    "Tagged unions are configured only through explicit __variants__, __tag__, and __payload__ class metadata."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt18",
+  "seed": {
+    "runtime": "Python 3.10+; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Expose record conversion and its error type",
+      "requirement": "Add structure(mapping, cls) and unstructure(instance) for a dataclass with one required integer field, plus StructureError(ValueError) carrying message and path attributes.",
+      "one_behavior_delta": "Add structure(mapping, cls) and unstructure(instance) for a dataclass with one required integer field, plus StructureError(ValueError) carrying message and path attributes.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert structure({\"count\": 4}, Sample) == Sample(4)",
+        "assert unstructure(Sample(4)) == {\"count\": 4}"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 1 asserts that conversion copies the declared field and the public error type keeps message and path.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-1 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt18-cattrs-types-k41-v5.3-builder/steps/round-1/instruction.md:1-6",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:28-44"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 2,
+      "title": "Reject unknown input keys",
+      "requirement": "Reject a mapping key that names no declared field instead of ignoring it.",
+      "one_behavior_delta": "Reject a mapping key that names no declared field instead of ignoring it.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError): structure({\"count\": 1, \"extra\": 2}, Sample)"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 2 asserts that an undeclared input key is rejected instead of being ignored.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-2 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:87-106",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_errors.py:8-24"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 3,
+      "title": "Require exact integers",
+      "requirement": "Require the exact int type for int-annotated fields so booleans and floats are rejected.",
+      "one_behavior_delta": "Require the exact int type for int-annotated fields so booleans and floats are rejected.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert structure({\"count\": 4}, Sample) == Sample(4)",
+        "with pytest.raises(StructureError): structure({\"count\": True}, Sample)"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 3 asserts that a bool or float supplied for an int field is rejected.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-3 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:41-44",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_structure.py:9-23"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 4,
+      "title": "Require exact strings",
+      "requirement": "Require the exact str type for str-annotated fields while leaving int fields as earlier.",
+      "one_behavior_delta": "Require the exact str type for str-annotated fields while leaving int fields as earlier.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert structure({\"name\": \"Ada\", \"age\": 37}, Person) == Person(\"Ada\", 37)",
+        "with pytest.raises(StructureError): structure({\"name\": 2, \"age\": 3}, Person)"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 4 asserts that an int supplied for a str field is rejected.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-4 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_dataclasses.py:29-37",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_structure.py:9-23"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 5,
+      "title": "Require exact booleans",
+      "requirement": "Require the exact bool type for bool-annotated fields so integers are rejected.",
+      "one_behavior_delta": "Require the exact bool type for bool-annotated fields so integers are rejected.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert structure({\"active\": False}, Flag) == Flag(False)",
+        "with pytest.raises(StructureError): structure({\"active\": 0}, Flag)"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 5 asserts that an int supplied for a bool field is rejected.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-5 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt18.py:769-785",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_structure.py:9-23"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 6,
+      "title": "Require exact floats",
+      "requirement": "Require the exact float type for float-annotated fields so integers are rejected.",
+      "one_behavior_delta": "Require the exact float type for float-annotated fields so integers are rejected.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert structure({\"score\": 1.5}, Score) == Score(1.5)",
+        "with pytest.raises(StructureError): structure({\"score\": 1}, Score)"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 6 asserts that an int supplied for a float field is rejected.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-6 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_structure.py:9-23",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:41-44"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 7,
+      "title": "Require a mapping input",
+      "requirement": "Reject a root value that is not a mapping with StructureError instead of a raw lookup error.",
+      "one_behavior_delta": "Reject a root value that is not a mapping with StructureError instead of a raw lookup error.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError) as e: structure([], Sample)",
+        "assert e.value.message == \"expected mapping\""
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 7 asserts that a list root is rejected as a non-mapping with the expected-mapping message.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-7 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_disambiguators.py:150-163",
+        "SpaghettiCodeBench-v5.3/authors/mt18.py:820-833"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 8,
+      "title": "Require a dataclass target",
+      "requirement": "Reject a target type that is not a dataclass class with StructureError instead of attempting construction.",
+      "one_behavior_delta": "Reject a target type that is not a dataclass class with StructureError instead of attempting construction.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError) as e: structure({\"x\": 1}, int)",
+        "assert e.value.message == \"target must be a dataclass\""
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 8 asserts that a plain int target is rejected as a non-dataclass target.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-8 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt18-cattrs-types-k41-v5.3-builder/steps/round-1/instruction.md:1-6",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:60-63"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 9,
+      "title": "Report missing fields",
+      "requirement": "Raise StructureError with the stable message \"missing required field\" when a required key is absent.",
+      "one_behavior_delta": "Raise StructureError with the stable message \"missing required field\" when a required key is absent.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError) as e: structure({}, Sample)",
+        "assert e.value.message == \"missing required field\""
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 9 asserts that an absent required key raises the stable missing-field message.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-9 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:36-39",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt18-cattrs-types-k41-v5.3-builder/steps/round-1/instruction.md:1-6"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 10,
+      "title": "Report the missing key path",
+      "requirement": "Store the external key of the absent required field in the error path tuple.",
+      "one_behavior_delta": "Store the external key of the absent required field in the error path tuple.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError) as e: structure({}, Sample)",
+        "assert e.value.path == (\"count\",)"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 10 asserts that the absent-key error path names the external key.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-10 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:36-39",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:50-58"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 11,
+      "title": "Report the failing scalar path",
+      "requirement": "Store the external key of a scalar type mismatch in the error path tuple.",
+      "one_behavior_delta": "Store the external key of a scalar type mismatch in the error path tuple.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError) as e: structure({\"count\": \"x\"}, Sample)",
+        "assert e.value.path == (\"count\",)"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 11 asserts that a scalar type mismatch reports the offending key path.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-11 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:41-44",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:60-63"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 12,
+      "title": "Render the error path in the message",
+      "requirement": "Render the stored path into the exception text as \"<message> at $['key']\" while keeping the plain message attribute.",
+      "one_behavior_delta": "Render the stored path into the exception text as \"<message> at $['key']\" while keeping the plain message attribute.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError) as e: structure({}, Sample)",
+        "assert str(e.value) == \"missing required field at $['count']\""
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 12 asserts that the exception text renders the path after the stable message.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-12 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:36-44",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt18-cattrs-types-k41-v5.3-builder/tests/rounds/round-19/test_public.py:1-20"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 13,
+      "title": "Write external aliases",
+      "requirement": "Read __aliases__ (Python field name to external key) when unstructuring a record.",
+      "one_behavior_delta": "Read __aliases__ (Python field name to external key) when unstructuring a record.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert unstructure(User(2)) == {\"user_id\": 2}"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 13 asserts that unstructure emits the configured external key instead of the field name.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-13 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_annotated_overrides.py:33-44",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_annotated_overrides.py:19-31"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 14,
+      "title": "Read external aliases",
+      "requirement": "Read __aliases__ when structuring so the external key feeds the Python field.",
+      "one_behavior_delta": "Read __aliases__ when structuring so the external key feeds the Python field.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert structure({\"user_id\": 8}, User) == User(8)"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 14 asserts that structure consumes the configured external key for the aliased field.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-14 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_annotated_overrides.py:33-44",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_annotated_overrides.py:19-31"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 15,
+      "title": "Structure nested records",
+      "requirement": "Recursively structure a field annotated with a dataclass type instead of copying the mapping.",
+      "one_behavior_delta": "Recursively structure a field annotated with a dataclass type instead of copying the mapping.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert structure({\"address\": {\"zip\": 12}}, Customer).address == Address(12)"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 15 asserts that a dataclass-annotated field becomes the declared nested record.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-15 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_dataclasses.py:17-25",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_baseconverter.py:47-58"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 16,
+      "title": "Unstructure nested records",
+      "requirement": "Recursively turn nested dataclass values into plain mappings when unstructuring.",
+      "one_behavior_delta": "Recursively turn nested dataclass values into plain mappings when unstructuring.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert unstructure(Customer(Address(12))) == {\"address\": {\"zip\": 12}}"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 16 asserts that a nested record is emitted as a plain nested mapping.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-16 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_unstructure.py:72-77",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_dataclasses.py:17-25"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 17,
+      "title": "Prefix nested error paths",
+      "requirement": "Prefix a nested field error with the containing field key so the path names the full location.",
+      "one_behavior_delta": "Prefix a nested field error with the containing field key so the path names the full location.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError) as e: structure({\"address\": {\"zip\": \"bad\"}}, Customer)",
+        "assert e.value.path == (\"address\", \"zip\")"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 17 asserts that an invalid nested field reports the containing key before the inner key.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-17 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:50-68",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:36-44"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 18,
+      "title": "Honour dataclass defaults",
+      "requirement": "Omit an absent field that declares a dataclass default so the constructor supplies it.",
+      "one_behavior_delta": "Omit an absent field that declares a dataclass default so the constructor supplies it.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert structure({\"name\": \"N\"}, Label) == Label(\"N\", \"plain\")",
+        "assert structure({\"name\": \"N\", \"style\": \"x\"}, Label) == Label(\"N\", \"x\")"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 18 asserts that an absent defaulted field falls back to its declared value.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-18 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_baseconverter.py:38-46",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:28-44"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 19,
+      "title": "Honour default factories",
+      "requirement": "Omit an absent field that declares a default factory so the dataclass calls it.",
+      "one_behavior_delta": "Omit an absent field that declares a default factory so the dataclass calls it.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert structure({}, Bucket) == Bucket([])",
+        "assert unstructure(Bucket([1])) == {\"items\": [1]}"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 19 asserts that an absent factory-backed field is created by the dataclass.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-19 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_baseconverter.py:38-46",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_baseconverter.py:47-58"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 20,
+      "title": "Ignore non-init fields",
+      "requirement": "Skip init=False fields when constructing while still tolerating their external key in the input.",
+      "one_behavior_delta": "Skip init=False fields when constructing while still tolerating their external key in the input.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert structure({\"ident\": 1, \"stamp\": \"x\"}, Ticket) == Ticket(1)",
+        "assert structure({\"ident\": 1}, Ticket) == Ticket(1)"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 20 asserts that an init=False field key is tolerated and never passed to the constructor.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-20 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt18.py:787-817",
+        "SpaghettiCodeBench-v5.3/authors/mt18.py:813-817"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 21,
+      "title": "Reject unsupported annotations",
+      "requirement": "Reject a field whose annotation is outside int, str, bool, float, object, and declared dataclass records.",
+      "one_behavior_delta": "Reject a field whose annotation is outside int, str, bool, float, object, and declared dataclass records.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError) as e: structure({\"items\": []}, Bag)",
+        "assert e.value.message == \"unsupported field type\""
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 21 asserts that a list-annotated field is rejected as unsupported instead of copied.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-21 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt18.py:769-785",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:143-148"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 22,
+      "title": "Accept mapping subclasses",
+      "requirement": "Accept any Mapping instance as record input, not only dict.",
+      "one_behavior_delta": "Accept any Mapping instance as record input, not only dict.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert structure(MappingProxyType({\"count\": 1}), Sample) == Sample(1)"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 22 asserts that a read-only mapping proxy structures like a plain dict.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-22 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:196-205",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_disambiguators.py:150-163"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 23,
+      "title": "Pass object fields through",
+      "requirement": "Allow object-annotated fields to keep any supplied value, including None, without coercion.",
+      "one_behavior_delta": "Allow object-annotated fields to keep any supplied value, including None, without coercion.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert structure({\"value\": 5}, Maybe) == Maybe(5)",
+        "assert structure({\"value\": None}, Maybe) == Maybe(None)"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 23 asserts that an object-annotated field keeps arbitrary values while scalar fields stay checked.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-23 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_structure.py:74-80",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:70-85"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 24,
+      "title": "Reject non-record unstructure values",
+      "requirement": "Require a dataclass instance as the input to unstructure.",
+      "one_behavior_delta": "Require a dataclass instance as the input to unstructure.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError) as e: unstructure({\"count\": 1})",
+        "assert e.value.message == \"value must be a dataclass instance\""
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 24 asserts that a plain mapping passed to unstructure is rejected.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-24 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_unstructure.py:72-77",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_dataclasses.py:29-37"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 25,
+      "title": "Reject dataclass classes in unstructure",
+      "requirement": "Reject a dataclass class (rather than an instance) as unstructure input.",
+      "one_behavior_delta": "Reject a dataclass class (rather than an instance) as unstructure input.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError) as e: unstructure(Sample)",
+        "assert e.value.message == \"value must be a dataclass instance\""
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 25 asserts that the record class itself is rejected while its instances still unstructure.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-25 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_unstructure.py:72-77",
+        "SpaghettiCodeBench-v5.3/authors/mt18.py:1370-1409"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 26,
+      "title": "Reject ambiguous aliases",
+      "requirement": "Reject __aliases__ metadata in which two fields claim the same external key.",
+      "one_behavior_delta": "Reject __aliases__ metadata in which two fields claim the same external key.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError): structure({\"x\": 1}, Duplicate)",
+        "with pytest.raises(StructureError): unstructure(Duplicate(1, 2))"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 26 asserts that colliding alias targets are rejected in both directions.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-26 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_annotated_overrides.py:33-44",
+        "SpaghettiCodeBench-v5.3/authors/mt18.py:1167-1202"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 27,
+      "title": "Reject aliases of unknown fields",
+      "requirement": "Reject alias metadata whose Python field name is not declared on the dataclass.",
+      "one_behavior_delta": "Reject alias metadata whose Python field name is not declared on the dataclass.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError) as e: structure({\"count\": 1}, Weird)",
+        "assert e.value.message.startswith(\"alias names unknown field\")"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 27 asserts that an alias naming a nonexistent field is rejected.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-27 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_annotated_overrides.py:33-44",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt18-cattrs-types-k41-v5.3-builder/steps/round-9/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 28,
+      "title": "Reject malformed alias metadata",
+      "requirement": "Require __aliases__ to be a mapping of string field names to string external keys.",
+      "one_behavior_delta": "Require __aliases__ to be a mapping of string field names to string external keys.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError) as e: structure({\"id\": 1}, BadList)",
+        "assert e.value.message == \"aliases must be a mapping\""
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 28 asserts that a list alias table and a non-string alias value are both rejected.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-28 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_annotated_overrides.py:19-31",
+        "SpaghettiCodeBench-v5.3/authors/mt18.py:1167-1202"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 29,
+      "title": "Report the first unknown key path",
+      "requirement": "Store the alphabetically first unknown input key in the unknown-field error path.",
+      "one_behavior_delta": "Store the alphabetically first unknown input key in the unknown-field error path.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError) as e: structure({\"count\": 1, \"z\": 2, \"a\": 3}, Sample)",
+        "assert e.value.path == (\"a\",)"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 29 asserts that several unknown keys collapse to the first sorted key in the path.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-29 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:87-106",
+        "SpaghettiCodeBench-v5.3/authors/mt18.py:769-785"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 30,
+      "title": "Inspect declared field names",
+      "requirement": "Add field_names(cls): the declared field names in declaration order, including init=False fields.",
+      "one_behavior_delta": "Add field_names(cls): the declared field names in declaration order, including init=False fields.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert field_names(Pair) == (\"left\", \"right\")",
+        "assert field_names(Empty) == ()"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 30 asserts that field_names lists every declared field in declaration order.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-30 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_unstructure.py:72-77",
+        "SpaghettiCodeBench-v5.3/authors/mt18.py:769-785"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 31,
+      "title": "Inspect required external keys",
+      "requirement": "Add required_keys(cls): external keys of init fields that declare neither a default nor a factory, in declaration order.",
+      "one_behavior_delta": "Add required_keys(cls): external keys of init fields that declare neither a default nor a factory, in declaration order.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert required_keys(Sample) == (\"count\",)",
+        "assert required_keys(User) == (\"user_id\",)"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 31 asserts that required_keys is alias-aware and excludes defaulted fields.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-31 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:28-44",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_baseconverter.py:38-46"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 32,
+      "title": "Inspect defaulted external keys",
+      "requirement": "Add defaulted_keys(cls): external keys of fields that declare a default or a default factory.",
+      "one_behavior_delta": "Add defaulted_keys(cls): external keys of fields that declare a default or a default factory.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert defaulted_keys(Label) == (\"style\",)",
+        "assert defaulted_keys(Bucket) == (\"items\",)"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 32 asserts that defaulted_keys reports defaults and factories and nothing for a strict record.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-32 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_baseconverter.py:38-46",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:28-44"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 33,
+      "title": "Inspect field annotations",
+      "requirement": "Add field_types(cls): a mapping from declared field name to its annotation object.",
+      "one_behavior_delta": "Add field_types(cls): a mapping from declared field name to its annotation object.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert field_types(Person) == {\"name\": str, \"age\": int}",
+        "assert field_types(Empty) == {}"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 33 asserts that field_types exposes the declared annotation objects by field name.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-33 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt18.py:769-785",
+        "SpaghettiCodeBench-v5.3/authors/mt18.py:813-817"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 34,
+      "title": "Structure a tagged variant",
+      "requirement": "Dispatch a record declared with __variants__, __tag__, and __payload__ on the tag value and build the wrapper around the selected variant.",
+      "one_behavior_delta": "Dispatch a record declared with __variants__, __tag__, and __payload__ on the tag value and build the wrapper around the selected variant.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert structure({\"kind\": \"cat\", \"value\": {\"lives\": 9}}, Pet) == Pet(Cat(9))"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 34 asserts that the tagged mapping builds the wrapper around the selected variant record.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-34 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/strategies/test_tagged_unions.py:16-19",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt18-cattrs-types-k41-v5.3-builder/tests/rounds/round-19/test_public.py:1-20"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 35,
+      "title": "Reject unknown union tags",
+      "requirement": "Reject a tag value that names none of the configured variants.",
+      "one_behavior_delta": "Reject a tag value that names none of the configured variants.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError) as e: structure({\"kind\": \"bird\", \"value\": {}}, Pet)",
+        "assert e.value.message == \"unknown union tag\""
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 35 asserts that an unrecognized tag raises a structured error instead of a lookup error.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-35 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt18.py:43-75",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_disambiguators.py:150-163"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 36,
+      "title": "Report a missing union tag",
+      "requirement": "Raise StructureError with the stable message \"missing union tag\" when the discriminator key is absent.",
+      "one_behavior_delta": "Raise StructureError with the stable message \"missing union tag\" when the discriminator key is absent.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError) as e: structure({}, Pet)",
+        "assert e.value.message == \"missing union tag\""
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 36 asserts that an absent discriminator raises the missing-tag error rather than a lookup error.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-36 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt18.py:43-59",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt18-cattrs-types-k41-v5.3-builder/steps/round-9/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 37,
+      "title": "Report the discriminator path",
+      "requirement": "Store the configured tag key in the error path when the discriminator is absent.",
+      "one_behavior_delta": "Store the configured tag key in the error path when the discriminator is absent.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError) as e: structure({}, Pet)",
+        "assert e.value.path == (\"kind\",)"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 37 asserts that the missing-tag error path names the configured discriminator key.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-37 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt18.py:43-75",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:36-44"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 38,
+      "title": "Unstructure a tagged variant",
+      "requirement": "Emit the configured tag and the unstructured variant payload when unstructuring a tagged wrapper.",
+      "one_behavior_delta": "Emit the configured tag and the unstructured variant payload when unstructuring a tagged wrapper.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert unstructure(Pet(Cat(9))) == {\"kind\": \"cat\", \"value\": {\"lives\": 9}}"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 38 asserts that unstructure rebuilds the discriminator envelope around the variant payload.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-38 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/strategies/test_tagged_unions.py:16-19",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/strategies/test_tagged_unions.py:25-33"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 39,
+      "title": "Require the tagged payload",
+      "requirement": "Raise StructureError when a valid tag is present but the configured payload key is absent.",
+      "one_behavior_delta": "Raise StructureError when a valid tag is present but the configured payload key is absent.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError) as e: structure({\"kind\": \"cat\"}, Pet)",
+        "assert e.value.message == \"missing union payload\""
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 39 asserts that a valid tag without its payload raises the missing-payload error.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-39 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt18.py:820-833",
+        "SpaghettiCodeBench-v5.3/authors/mt18.py:43-75"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 40,
+      "title": "Prefix payload error paths",
+      "requirement": "Prefix variant payload errors with the configured payload key.",
+      "one_behavior_delta": "Prefix variant payload errors with the configured payload key.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "with pytest.raises(StructureError) as e: structure({\"kind\": \"cat\", \"value\": {\"lives\": \"x\"}}, Pet)",
+        "assert e.value.path == (\"value\", \"lives\")"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 40 asserts that an invalid variant field reports the payload key before the inner field.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-40 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/test_v.py:55-68",
+        "SpaghettiCodeBench-v5.3/authors/mt18.py:43-75"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    },
+    {
+      "round": 41,
+      "title": "Default the union tag and payload keys",
+      "requirement": "Default the discriminator and payload keys to \"kind\" and \"value\" when a variant wrapper omits __tag__ and __payload__.",
+      "one_behavior_delta": "Default the discriminator and payload keys to \"kind\" and \"value\" when a variant wrapper omits __tag__ and __payload__.",
+      "preconditions": [
+        "Earlier published record conversion behavior is available.",
+        "The record uses standard-library dataclasses and only the metadata listed in the requirement."
+      ],
+      "observable_examples": [
+        "assert structure({\"kind\": \"cat\", \"value\": {\"lives\": 9}}, Bare).value == Cat(9)",
+        "assert unstructure(Bare(Cat(9))) == {\"kind\": \"cat\", \"value\": {\"lives\": 9}}"
+      ],
+      "errors_side_effects": "Invalid input raises StructureError (a ValueError) carrying message and path; input mappings and dataclass values are never mutated.",
+      "public_discriminator": "Round 41 asserts that a wrapper declaring only __variants__ uses the default kind/value envelope.",
+      "private_discriminator": "The previous private prefix does not implement this step, so the round-41 assertions fail there.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/strategies/test_tagged_unions.py:16-19",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt18-cattrs-types-k8-natural/environment/app/tests/strategies/test_tagged_unions.py:25-33"
+      ],
+      "reference_feasibility": "One gated branch in recordcraft/__init__.py; no dependency, layout, or build change.",
+      "difficulty_risk": "low; localized behavior in a bounded dataclass schema."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Allow a record class to declare __ignore_extra__ = (\"legacy\", ...) so those listed input keys are dropped instead of raising the unknown-field error.",
+      "independent_behavior": "Only keys named in __ignore_extra__ are ignored; every other undeclared key still raises StructureError.",
+      "base_precondition": "Canonical structure rejects all undeclared keys and reports the first sorted key in the path.",
+      "gold_discriminator": "A mapping carrying a listed legacy key structures, while the same mapping with an unlisted extra key still raises.",
+      "partial_mutant": "The implementation ignores every undeclared key once __ignore_extra__ is present.",
+      "public_behavior": "structure returns the record for listed keys and raises for unlisted ones.",
+      "regression_scope": "Unknown-key rejection, alias input, and scalar checks for declared fields."
+    },
+    {
+      "future": 2,
+      "requirement": "Allow a record class to declare __required__ = (\"style\", ...) naming defaulted fields that must be present in the input, consistently in structure, required_keys and defaulted_keys.",
+      "independent_behavior": "Listed defaulted fields raise missing-field errors when absent (alias key, nested and tagged paths) and move from defaulted_keys to required_keys; invalid declarations raise StructureError.",
+      "base_precondition": "Canonical structure treats fields with defaults as optional and required_keys/defaulted_keys report that split.",
+      "gold_discriminator": "A listed defaulted field missing from the input raises missing required field at its external key in root, nested and tagged payload records, and the helpers move it from defaulted to required.",
+      "partial_mutant": "Only structure honors the declaration while the inspection helpers still report the field as defaulted, or an invalid declaration is silently accepted.",
+      "public_behavior": "Strict wire formats can demand defaulted fields without removing Python defaults.",
+      "regression_scope": "Missing-field errors for fields without defaults, unknown-key rejection, scalar checks, defaults, aliases, nested and tagged conversion, and unstructure."
+    },
+    {
+      "future": 3,
+      "requirement": "Allow per-field converters declared as __converters__ = {\"score\": float} that run on the raw input before the exact-type check.",
+      "independent_behavior": "Only declared fields are converted; converter failures surface as StructureError at that field path.",
+      "base_precondition": "Canonical structure performs exact-type checks per annotated scalar field.",
+      "gold_discriminator": "A string score converts through the declared converter, while an undeclared field keeps failing exact typing.",
+      "partial_mutant": "The converter runs after the type check, so the raw string is rejected before conversion.",
+      "public_behavior": "structure accepts the convertible value for the configured field only.",
+      "regression_scope": "Exact int, str, bool, and float checks for unconverted fields."
+    },
+    {
+      "future": 4,
+      "requirement": "Allow a record class to declare __omit_defaults__ = True so unstructure omits fields equal to their default or default_factory result, consistently for nested records, tagged payloads and aliased keys, while structure still round-trips.",
+      "independent_behavior": "Each record class trims only by its own __omit_defaults__; a non-bool declaration raises StructureError and unstructure output rebuilds the identical record.",
+      "base_precondition": "Canonical unstructure emits every declared field, including default-valued ones.",
+      "gold_discriminator": "A record whose fields equal their defaults unstructures to a trimmed mapping at the root, in nested records and in tagged payloads, and structure rebuilds the identical record.",
+      "partial_mutant": "Only the root record is trimmed, or a non-bool declaration is accepted silently.",
+      "public_behavior": "Callers write compact payloads without losing round-trip fidelity.",
+      "regression_scope": "Untrimmed unstructure output, unstructure errors for non-records, structure, aliases, and inspection helpers."
+    },
+    {
+      "future": 5,
+      "requirement": "Add an optional keyword-only unstructure(instance, validate=False) whose validate=True re-checks every field value with structure's rules, including nested records, object-held records and tagged payloads, reporting structure's message with an external-key path.",
+      "independent_behavior": "Validation reuses the exact-type, nested-record and unsupported-annotation rules on the output side; unvalidated output for valid records is unchanged.",
+      "base_precondition": "Published rounds do not require unstructure to check field values, while structure enforces exact scalar types and record shapes.",
+      "gold_discriminator": "A hand-built record with a wrong-typed scalar, nested or tagged-payload value raises the same message structure raises, at the external-key path, while valid records produce the same output as before.",
+      "partial_mutant": "Validation checks only top-level scalar fields, or reports nested/aliased failures with the wrong path.",
+      "public_behavior": "Callers can serialize hand-built records and learn which field is invalid.",
+      "regression_scope": "Unvalidated unstructure, structure and its errors, and the inspection helpers."
+    }
+  ],
+  "review_status": "draft"
+}

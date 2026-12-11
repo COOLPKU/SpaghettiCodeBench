@@ -1,0 +1,1 @@
+Add `Tracker.ExportRunsJSON(experimentName string, query Query) ([]byte, error)`. Export exactly the selected detached runs in query order as canonical JSON with stable field names and sorted map keys; repeated equivalent calls are byte-identical and empty selections encode as [].

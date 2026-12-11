@@ -1,0 +1,1 @@
+Add `Registry.UpdateVersionConfig(modelName string, versionNum int, modelConfig map[string]any) (Version, error)`. Replace only modelConfig with a deep copy, preserving tags, metrics, stage, and number; unknown targets error without mutation.

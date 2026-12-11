@@ -1,0 +1,932 @@
+{
+  "family": "mt19",
+  "namespace": "mediaforge",
+  "vertical_slice": "Parse HTTP media headers, negotiate supported representations, and validate JSON object request/response values using explicitly supported schemas.",
+  "excluded_product_surfaces": [
+    "Full OpenAPI document loading and operation routing; remote references; standards-complete JSON Schema; framework adapters, async responses, and network clients; arbitrary multipart/form parsing."
+  ],
+  "risks": [
+    "The supported schema vocabulary must stay explicit and bounded; media ranges are limited to exact, type wildcard, structured-suffix wildcard and */*."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt19",
+  "seed": {
+    "runtime": "Python 3.10+; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Parse concrete media type",
+      "requirement": "Add parse_content_type(value): lowercase concrete type/subtype and return (type, parameter dict); quoted parameters and last duplicate win. Reject wildcard, malformed and non-string input.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_parse_content_type():\n from mediaforge import parse_content_type\n assert parse_content_type('Text/Plain; Charset=\"UTF-8\"') == ('text/plain', {'charset':'UTF-8'})\n",
+      "one_behavior_delta": "Parse concrete media type",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert parse_content_type('Text/Plain; Charset=\"UTF-8\"') == ('text/plain', {'charset':'UTF-8'})"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes parse concrete media type using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct parse concrete media type from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:21-44"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 2,
+      "title": "Format Content-Type parameters",
+      "requirement": "Add format_content_type(type, parameters) with lowercase names, insertion order, token or escaped quoted values.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_format_round_trip():\n from mediaforge import format_content_type,parse_content_type\n assert parse_content_type(format_content_type('Text/Plain', {'x':'a;b'})) == ('text/plain',{'x':'a;b'})\n",
+      "one_behavior_delta": "Format Content-Type parameters",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert parse_content_type(format_content_type('Text/Plain', {'x':'a;b'})) == ('text/plain',{'x':'a;b'})"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes format content-type parameters using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct format content-type parameters from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:119-160"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 3,
+      "title": "Parse weighted Accept ranges",
+      "requirement": "Add parse_accept(None or header), default */*; preserve range order and q, support q 0..1 to 3 decimals.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_accept_ranges():\n from mediaforge import parse_accept\n assert parse_accept('application/json;q=0.25, text/*') == [('application/json',.25),('text/*',1.)]\n",
+      "one_behavior_delta": "Parse weighted Accept ranges",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert parse_accept('application/json;q=0.25, text/*') == [('application/json',.25),('text/*',1.)]"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes parse weighted accept ranges using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct parse weighted accept ranges from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:187-221"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 4,
+      "title": "Match media ranges",
+      "requirement": "Add is_media_type_compatible(actual, expected) for exact, type/*, */*, and type/*+suffix.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_range_match():\n from mediaforge import is_media_type_compatible\n assert is_media_type_compatible('application/problem+json','application/*+json')\n assert not is_media_type_compatible('text/plain','application/*')\n",
+      "one_behavior_delta": "Match media ranges",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert is_media_type_compatible('application/problem+json','application/*+json')",
+        "assert not is_media_type_compatible('text/plain','application/*')"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes match media ranges using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct match media ranges from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:349-374"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 5,
+      "title": "Compute effective Accept quality",
+      "requirement": "Add media_type_quality(candidate, accept), choosing quality at highest specificity; first equal-specificity entry wins.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_specific_quality():\n from mediaforge import media_type_quality\n assert media_type_quality('application/json','*/*;q=1,application/json;q=0') == 0\n",
+      "one_behavior_delta": "Compute effective Accept quality",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert media_type_quality('application/json','*/*;q=1,application/json;q=0') == 0"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes compute effective accept quality using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct compute effective accept quality from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:223-260"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 6,
+      "title": "Negotiate offered representation",
+      "requirement": "Add negotiate_content_type(available, accept), rank by quality then specificity then offered order; return original offer or None.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_negotiate():\n from mediaforge import negotiate_content_type\n assert negotiate_content_type(['text/plain','application/json'],'text/*;q=0.5,application/json') == 'application/json'\n",
+      "one_behavior_delta": "Negotiate offered representation",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert negotiate_content_type(['text/plain','application/json'],'text/*;q=0.5,application/json') == 'application/json'"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes negotiate offered representation using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct negotiate offered representation from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:262-287"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 7,
+      "title": "Create schema registry",
+      "requirement": "Add SchemaRegistry with register(name, schema), rejecting duplicate names and non-object schemas.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_registry_register():\n from mediaforge import SchemaRegistry\n r=SchemaRegistry(); assert r.register('User',{'type':'object'}) is r\n",
+      "one_behavior_delta": "Create schema registry",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "r=SchemaRegistry(); assert r.register('User',{'type':'object'}) is r"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes create schema registry using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct create schema registry from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 8,
+      "title": "Lookup registered schema",
+      "requirement": "Add get(name) returning registered schema or KeyError.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_registry_get():\n from mediaforge import SchemaRegistry\n r=SchemaRegistry(); r.register('A',{}); assert r.get('A') == {}\n",
+      "one_behavior_delta": "Lookup registered schema",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "r=SchemaRegistry(); r.register('A',{}); assert r.get('A') == {}"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes lookup registered schema using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct lookup registered schema from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 9,
+      "title": "Dispatch JSON content type",
+      "requirement": "Add accepts_json(media_type): return True when the concrete media type matches application/json or application/*+json, otherwise False. Malformed media types propagate parser errors.\nAdd accepts_json(media_type) true for application/json or any application/*+json.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_9():\n from mediaforge import accepts_json\n assert accepts_json('application/problem+json')\n\nThe following additional probe is part of the same round behavior:\n- assert not accepts_json('text/plain')",
+      "one_behavior_delta": "Dispatch JSON content type",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert accepts_json('application/problem+json')"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes dispatch json content type using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct dispatch json content type from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:187-260"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 10,
+      "title": "Validate request media type",
+      "requirement": "Add require_request_media_type(headers, supported): find Content-Type case-insensitively, raise ValueError when it is missing or incompatible with every supported type, otherwise return the original header value.\nAdd require_request_media_type(headers, supported), case-insensitive header names; raise ValueError if absent/unsupported.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_10():\n from mediaforge import require_request_media_type\n assert require_request_media_type({'Content-Type':'application/json'},['application/json']) == 'application/json'\n\nThe following additional probe is part of the same round behavior:\n- import pytest; with pytest.raises(ValueError): require_request_media_type({}, ['application/json'])",
+      "one_behavior_delta": "Validate request media type",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert require_request_media_type({'Content-Type':'application/json'},['application/json']) == 'application/json'"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes validate request media type using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct validate request media type from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:349-374"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 11,
+      "title": "Validate response negotiation",
+      "requirement": "Add require_response_type(available, accept): return the negotiated representation, or raise ValueError when no offered representation is acceptable.\nAdd require_response_type(available, accept), raising ValueError when no representation is acceptable.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_11():\n from mediaforge import require_response_type\n assert require_response_type(['application/json'],'*/*') == 'application/json'\n\nThe following additional probe is part of the same round behavior:\n- import pytest; with pytest.raises(ValueError): require_response_type(['text/plain'], 'application/json')",
+      "one_behavior_delta": "Validate response negotiation",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert require_response_type(['application/json'],'*/*') == 'application/json'"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes validate response negotiation using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct validate response negotiation from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:262-287"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 12,
+      "title": "Validate object schema shape",
+      "requirement": "Add validate(value,schema) returning list of messages; schema type object requires dict.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_12():\n from mediaforge import validate\n assert validate({}, {'type':'object'}) == []\n\nThe following additional probe is part of the same round behavior:\n- assert validate([], {'type':'object'}) == ['expected object']",
+      "one_behavior_delta": "Validate object schema shape",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert validate({}, {'type':'object'}) == []"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes validate object schema shape using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct validate object schema shape from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 13,
+      "title": "Require object fields",
+      "requirement": "Object schema required list emits one error for each missing field.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_13():\n from mediaforge import validate\n assert validate({}, {'type':'object','required':['id']}) == ['missing required field: id']\n\nThe following additional probe is part of the same round behavior:\n- assert validate({'id':1}, {'type':'object','required':['id']}) == []",
+      "one_behavior_delta": "Require object fields",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert validate({}, {'type':'object','required':['id']}) == ['missing required field: id']"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes require object fields using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct require object fields from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 14,
+      "title": "Reject unknown object fields",
+      "requirement": "Schema additionalProperties false rejects undeclared keys.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_14():\n from mediaforge import validate\n assert validate({'x':1},{'type':'object','properties':{},'additionalProperties':False}) == ['unknown field: x']\n\nThe following additional probe is part of the same round behavior:\n- assert validate({'x':1}, {'type':'object','properties':{'x':{}}}) == []",
+      "one_behavior_delta": "Reject unknown object fields",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert validate({'x':1},{'type':'object','properties':{},'additionalProperties':False}) == ['unknown field: x']"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes reject unknown object fields using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct reject unknown object fields from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 15,
+      "title": "Validate string fields",
+      "requirement": "properties schemas with type string reject non-strings.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_15():\n from mediaforge import validate\n assert validate({'name':4},{'type':'object','properties':{'name':{'type':'string'}}}) == ['field name must be string']\n\nThe following additional probe is part of the same round behavior:\n- assert validate({'name':'Ada'}, {'type':'object','properties':{'name':{'type':'string'}}}) == []",
+      "one_behavior_delta": "Validate string fields",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert validate({'name':4},{'type':'object','properties':{'name':{'type':'string'}}}) == ['field name must be string']"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes validate string fields using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct validate string fields from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 16,
+      "title": "Validate integer fields",
+      "requirement": "Support integer type excluding bool.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_16():\n from mediaforge import validate\n assert validate({'n':True},{'type':'object','properties':{'n':{'type':'integer'}}}) == ['field n must be integer']\n\nThe following additional probe is part of the same round behavior:\n- assert validate({'n':2}, {'type':'object','properties':{'n':{'type':'integer'}}}) == []",
+      "one_behavior_delta": "Validate integer fields",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert validate({'n':True},{'type':'object','properties':{'n':{'type':'integer'}}}) == ['field n must be integer']"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes validate integer fields using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct validate integer fields from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 17,
+      "title": "Validate number fields",
+      "requirement": "Support int or float but exclude bool.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_17():\n from mediaforge import validate\n assert validate({'n':1.5},{'type':'object','properties':{'n':{'type':'number'}}}) == []\n\nThe following additional probe is part of the same round behavior:\n- assert validate({'n':'x'}, {'type':'object','properties':{'n':{'type':'number'}}}) == ['field n must be number']",
+      "one_behavior_delta": "Validate number fields",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert validate({'n':1.5},{'type':'object','properties':{'n':{'type':'number'}}}) == []"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes validate number fields using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct validate number fields from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 18,
+      "title": "Validate boolean fields",
+      "requirement": "Support boolean type.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_18():\n from mediaforge import validate\n assert validate({'ok':1},{'type':'object','properties':{'ok':{'type':'boolean'}}}) == ['field ok must be boolean']\n\nThe following additional probe is part of the same round behavior:\n- assert validate({'ok':True}, {'type':'object','properties':{'ok':{'type':'boolean'}}}) == []",
+      "one_behavior_delta": "Validate boolean fields",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert validate({'ok':1},{'type':'object','properties':{'ok':{'type':'boolean'}}}) == ['field ok must be boolean']"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes validate boolean fields using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct validate boolean fields from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 19,
+      "title": "Validate null fields",
+      "requirement": "Support null type.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_19():\n from mediaforge import validate\n assert validate({'x':None},{'type':'object','properties':{'x':{'type':'null'}}}) == []\n\nThe following additional probe is part of the same round behavior:\n- assert validate({'x':0}, {'type':'object','properties':{'x':{'type':'null'}}}) == ['field x must be null']",
+      "one_behavior_delta": "Validate null fields",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert validate({'x':None},{'type':'object','properties':{'x':{'type':'null'}}}) == []"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes validate null fields using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct validate null fields from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 20,
+      "title": "Validate enum values",
+      "requirement": "Property enum restricts values to a listed sequence.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_20():\n from mediaforge import validate\n assert validate({'x':'c'},{'type':'object','properties':{'x':{'enum':['a','b']}}}) == ['field x is not an allowed value']\n\nThe following additional probe is part of the same round behavior:\n- assert validate({'x':'a'}, {'type':'object','properties':{'x':{'enum':['a','b']}}}) == []",
+      "one_behavior_delta": "Validate enum values",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert validate({'x':'c'},{'type':'object','properties':{'x':{'enum':['a','b']}}}) == ['field x is not an allowed value']"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes validate enum values using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct validate enum values from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 21,
+      "title": "Validate string length minimum",
+      "requirement": "minLength applies to strings.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_21():\n from mediaforge import validate\n assert validate({'s':'a'},{'type':'object','properties':{'s':{'type':'string','minLength':2}}}) == ['field s is too short']\n\nThe following additional probe is part of the same round behavior:\n- assert validate({'s':'ab'}, {'type':'object','properties':{'s':{'type':'string','minLength':2}}}) == []",
+      "one_behavior_delta": "Validate string length minimum",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert validate({'s':'a'},{'type':'object','properties':{'s':{'type':'string','minLength':2}}}) == ['field s is too short']"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes validate string length minimum using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct validate string length minimum from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 22,
+      "title": "Validate string length maximum",
+      "requirement": "maxLength applies to strings.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_22():\n from mediaforge import validate\n assert validate({'s':'long'},{'type':'object','properties':{'s':{'type':'string','maxLength':2}}}) == ['field s is too long']\n\nThe following additional probe is part of the same round behavior:\n- assert validate({'s':'ab'}, {'type':'object','properties':{'s':{'type':'string','maxLength':2}}}) == []",
+      "one_behavior_delta": "Validate string length maximum",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert validate({'s':'long'},{'type':'object','properties':{'s':{'type':'string','maxLength':2}}}) == ['field s is too long']"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes validate string length maximum using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct validate string length maximum from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 23,
+      "title": "Validate numeric minimum",
+      "requirement": "minimum applies to numeric fields.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_23():\n from mediaforge import validate\n assert validate({'n':0},{'type':'object','properties':{'n':{'type':'integer','minimum':1}}}) == ['field n is below minimum']\n\nThe following additional probe is part of the same round behavior:\n- assert validate({'n':1}, {'type':'object','properties':{'n':{'type':'integer','minimum':1}}}) == []",
+      "one_behavior_delta": "Validate numeric minimum",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert validate({'n':0},{'type':'object','properties':{'n':{'type':'integer','minimum':1}}}) == ['field n is below minimum']"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes validate numeric minimum using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct validate numeric minimum from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 24,
+      "title": "Validate numeric maximum",
+      "requirement": "maximum applies to numeric fields.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_24():\n from mediaforge import validate\n assert validate({'n':4},{'type':'object','properties':{'n':{'type':'number','maximum':3}}}) == ['field n is above maximum']\n\nThe following additional probe is part of the same round behavior:\n- assert validate({'n':3}, {'type':'object','properties':{'n':{'type':'number','maximum':3}}}) == []",
+      "one_behavior_delta": "Validate numeric maximum",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert validate({'n':4},{'type':'object','properties':{'n':{'type':'number','maximum':3}}}) == ['field n is above maximum']"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes validate numeric maximum using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct validate numeric maximum from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 25,
+      "title": "Validate registered schema",
+      "requirement": "Add SchemaRegistry.validate(name, value): validate against the named registered schema, raising KeyError for unknown names and returning the same ordered error list as validate().\nSchemaRegistry.validate(name, value) validates against registered schema.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_registry_pipeline_25():\n from mediaforge import SchemaRegistry, SchemaRegistry\n r=SchemaRegistry(); r.register(\"A\",{\"type\":\"object\"})\n assert r.validate(\"A\",{}) == []\n\nThe following additional probe is part of the same round behavior:\n- import pytest; with pytest.raises(ValueError): r.register('A', {}); with pytest.raises(KeyError): r.get('missing')",
+      "one_behavior_delta": "Validate registered schema",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert r.validate(\"A\",{}) == []"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes validate registered schema using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct validate registered schema from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 26,
+      "title": "Decode JSON request body",
+      "requirement": "Add parse_json_request(body, content_type, registry, schema_name): reject non-JSON media, decode str/bytes as UTF-8 JSON, validate against the named schema, and return the decoded value. Invalid JSON and schema violations raise ValueError.\nAdd parse_json_request(body, content_type, registry, schema_name): dispatch accepted JSON, decode UTF-8 JSON and validate.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_registry_pipeline_26():\n from mediaforge import SchemaRegistry, parse_json_request\n r=SchemaRegistry(); r.register(\"A\",{\"type\":\"object\"})\n assert parse_json_request(b\"{}\", \"application/json\", r, \"A\") == {}\n\nThe following additional probe is part of the same round behavior:\n- import pytest; with pytest.raises(ValueError): parse_json_request(b'{}', 'text/plain', r, 'A'); with pytest.raises(ValueError): parse_json_request(b'{', 'application/json', r, 'A')",
+      "one_behavior_delta": "Decode JSON request body",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert parse_json_request(b\"{}\", \"application/json\", r, \"A\") == {}"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes decode json request body using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct decode json request body from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:565-594"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 27,
+      "title": "Emit JSON response bytes",
+      "requirement": "Add make_json_response(value, accept): negotiate application/json and return (selected media type, compact UTF-8 JSON bytes). Raise ValueError when no representation is acceptable.\nAdd make_json_response(value, accept), returning (selected type, UTF-8 JSON bytes), error when unacceptable.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_27():\n from mediaforge import make_json_response\n assert make_json_response({\"ok\":True},\"application/json\")[1] == b\"{\\\"ok\\\":true}\"\n\nThe following additional probe is part of the same round behavior:\n- import pytest; with pytest.raises(ValueError): make_json_response({}, 'text/plain')",
+      "one_behavior_delta": "Emit JSON response bytes",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert make_json_response({\"ok\":True},\"application/json\")[1] == b\"{\\\"ok\\\":true}\""
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes emit json response bytes using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct emit json response bytes from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:597-623"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 28,
+      "title": "Build request error response",
+      "requirement": "Add error_response(message): return (400, {\"Content-Type\": \"application/json\"}, compact UTF-8 JSON object with the single key \"error\").\nAdd error_response(message), deterministic JSON status/header/body tuple.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_28():\n from mediaforge import error_response\n assert error_response(\"bad\")[0] == 400\n\nThe following additional probe is part of the same round behavior:\n- assert error_response('x') == (400, {'Content-Type':'application/json'}, b'{\"error\":\"x\"}')",
+      "one_behavior_delta": "Build request error response",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert error_response(\"bad\")[0] == 400"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes build request error response using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct build request error response from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:597-623"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 29,
+      "title": "Build success response",
+      "requirement": "Add success_response(value, accept): return (200, {\"Content-Type\": negotiated type}, compact UTF-8 JSON body).\nAdd success_response(value, accept), status 200 with negotiated content-type and JSON body.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_29():\n from mediaforge import success_response\n assert success_response({},\"*/*\")[0] == 200\n\nThe following additional probe is part of the same round behavior:\n- assert success_response({'ok':1}, '*/*')[2] == b'{\"ok\":1}'; assert success_response({}, 'application/json')[1]['Content-Type'] == 'application/json'",
+      "one_behavior_delta": "Build success response",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert success_response({},\"*/*\")[0] == 200"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes build success response using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct build success response from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1117-1149"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 30,
+      "title": "Resolve media charset",
+      "requirement": "Add content_type_charset(value, default=\"utf-8\") resolving charset aliases through codecs.lookup; unknown codecs raise LookupError.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_charset():\n from mediaforge import content_type_charset\n import pytest\n assert content_type_charset('application/json; charset=UTF8') == 'utf-8'\n with pytest.raises(LookupError): content_type_charset('text/plain; charset=unknown-codec')\n\nThe following additional probe is part of the same round behavior:\n- assert content_type_charset('text/plain') == 'utf-8'",
+      "one_behavior_delta": "Resolve media charset",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert content_type_charset('application/json; charset=UTF8') == 'utf-8'"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes resolve media charset using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct resolve media charset from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:162-185"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 31,
+      "title": "Accept header lookup helper",
+      "requirement": "Add negotiate_headers(available, headers) reading Accept case insensitively.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_31():\n import pytest\n from mediaforge import negotiate_headers\n assert negotiate_headers([\"application/json\"],{\"accept\":\"application/json\"}) == \"application/json\"\n\nThe following additional probe is part of the same round behavior:\n- assert negotiate_headers(['application/json'], {'accept':'*/*;q=0'}) is None",
+      "one_behavior_delta": "Accept header lookup helper",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert negotiate_headers([\"application/json\"],{\"accept\":\"application/json\"}) == \"application/json\""
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes accept header lookup helper using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct accept header lookup helper from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:187-287"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 32,
+      "title": "Read structured syntax suffix",
+      "requirement": "Add media_type_suffix(value) returning final nonempty suffix after +, or None; ignore parameters.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_suffix():\n from mediaforge import media_type_suffix\n assert media_type_suffix('application/vnd.x+json') == 'json'\n assert media_type_suffix('application/json') is None\n",
+      "one_behavior_delta": "Read structured syntax suffix",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert media_type_suffix('application/vnd.x+json') == 'json'",
+        "assert media_type_suffix('application/json') is None"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes read structured syntax suffix using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct read structured syntax suffix from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:290-311"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 33,
+      "title": "Edit media parameters",
+      "requirement": "Add replace_content_type_parameters(value, updates); lowercase names; None removes a parameter, new parameters append.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_replace():\n from mediaforge import replace_content_type_parameters\n assert replace_content_type_parameters('text/plain; a=1;b=2',{'A':None,'b':'3'}) == 'text/plain; b=3'\n\nThe following additional probe is part of the same round behavior:\n- assert replace_content_type_parameters('text/plain', {'charset':'utf-8'}) == 'text/plain; charset=utf-8'",
+      "one_behavior_delta": "Edit media parameters",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert replace_content_type_parameters('text/plain; a=1;b=2',{'A':None,'b':'3'}) == 'text/plain; b=3'"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes edit media parameters using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct edit media parameters from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:313-347"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 34,
+      "title": "Bound array minimum length",
+      "requirement": "Extend validate(value,schema): property minItems applies only to lists; return \"has too few items\" field error when violated. Preserve earlier constraints.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_constraint_34():\n from mediaforge import validate\n schema={'type': 'object', 'properties': {'x': {'minItems': 1}}}\n assert validate({'x': []},schema) == ['field x has too few items']\n assert validate({'x': [1]},schema) == []\n",
+      "one_behavior_delta": "Bound array minimum length",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert validate({'x': []},schema) == ['field x has too few items']",
+        "assert validate({'x': [1]},schema) == []"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes bound array minimum length using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct bound array minimum length from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 35,
+      "title": "Bound array maximum length",
+      "requirement": "Extend validate(value,schema): property maxItems applies only to lists; return \"has too many items\" field error when violated. Preserve earlier constraints.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_constraint_35():\n from mediaforge import validate\n schema={'type': 'object', 'properties': {'x': {'maxItems': 1}}}\n assert validate({'x': [1, 2]},schema) == ['field x has too many items']\n assert validate({'x': [1]},schema) == []\n",
+      "one_behavior_delta": "Bound array maximum length",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert validate({'x': [1, 2]},schema) == ['field x has too many items']",
+        "assert validate({'x': [1]},schema) == []"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes bound array maximum length using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct bound array maximum length from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 36,
+      "title": "Match string pattern",
+      "requirement": "Extend validate(value,schema): property pattern applies only to strings with re.search; return \"does not match pattern\" field error when violated. Preserve earlier constraints.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_constraint_36():\n from mediaforge import validate\n schema={'type': 'object', 'properties': {'x': {'pattern': '^A[0-9]$'}}}\n assert validate({'x': 'bad'},schema) == ['field x does not match pattern']\n assert validate({'x': 'A1'},schema) == []\n",
+      "one_behavior_delta": "Match string pattern",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert validate({'x': 'bad'},schema) == ['field x does not match pattern']",
+        "assert validate({'x': 'A1'},schema) == []"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes match string pattern using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct match string pattern from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 37,
+      "title": "Generate deterministic schema examples",
+      "requirement": "Add example_from_schema(schema): explicit example wins (including None); otherwise first enum value; otherwise object properties recursively, string=\"\", integer=0, number=0.0, boolean=False, array=[], null=None. Return independent mutable values.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_examples():\n from mediaforge import example_from_schema\n schema={'type':'object','properties':{'id':{'type':'integer'},'name':{'example':'Ada'}}}\n assert example_from_schema(schema) == {'id':0,'name':'Ada'}\n assert example_from_schema({'type':'string','example':None}) is None\n\nThe following additional probe is part of the same round behavior:\n- assert example_from_schema({'type':'string','enum':['a','b']}) == 'a'; assert example_from_schema({'type':'object','properties':{'n':{'type':'integer'},'ok':{'type':'boolean'}}}) == {'n':0,'ok':False}",
+      "one_behavior_delta": "Generate deterministic schema examples",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert example_from_schema(schema) == {'id':0,'name':'Ada'}",
+        "assert example_from_schema({'type':'string','example':None}) is None"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes generate deterministic schema examples using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct generate deterministic schema examples from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1117-1149"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 38,
+      "title": "Validate response against schema",
+      "requirement": "Add make_validated_response(value, registry, schema_name, accept): return error_response with joined validation errors for invalid values, otherwise success_response.\nAdd make_validated_response(value, registry, schema_name, accept); reject invalid response then serialize.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_registry_pipeline_38():\n from mediaforge import SchemaRegistry, make_validated_response\n r=SchemaRegistry(); r.register(\"A\",{\"type\":\"object\"})\n assert make_validated_response({},r,\"A\",\"application/json\")[0] == 200\n",
+      "one_behavior_delta": "Validate response against schema",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert make_validated_response({},r,\"A\",\"application/json\")[0] == 200"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes validate response against schema using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct validate response against schema from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1117-1149"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 39,
+      "title": "Report response byte length",
+      "requirement": "success_response(value,accept) additionally includes Content-Length as decimal UTF-8 body byte count.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_content_length():\n from mediaforge import success_response\n status,headers,body=success_response({'é':1},'application/json')\n assert body == '{\"é\":1}'.encode('utf-8')\n assert headers['Content-Length'] == str(len(body))\n\nThe following additional probe is part of the same round behavior:\n- assert success_response({}, 'application/json')[1]['Content-Length'] == '2'",
+      "one_behavior_delta": "Report response byte length",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert body == '{\"é\":1}'.encode('utf-8')",
+        "assert headers['Content-Length'] == str(len(body))"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes report response byte length using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct report response byte length from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:597-623"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 40,
+      "title": "Isolate registered schemas",
+      "requirement": "SchemaRegistry.register stores a deep copy and get returns a deep copy, preventing external schema mutations from changing later validation.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_schema_isolation():\n from mediaforge import SchemaRegistry\n schema={'type':'object','required':['id']}\n r=SchemaRegistry(); r.register('A',schema); schema['required'].clear()\n r.get('A')['required'].clear()\n assert r.validate('A',{}) == ['missing required field: id']\n",
+      "one_behavior_delta": "Isolate registered schemas",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert r.validate('A',{}) == ['missing required field: id']"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes isolate registered schemas using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct isolate registered schemas from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:1058-1091"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    },
+    {
+      "round": 41,
+      "title": "Decode a JSON value independently",
+      "requirement": "Add parse_json_value(text), returning the standard-library decoded JSON value for any valid JSON top-level type.\nThe following executable examples specify exact API names, output types, error wording and supported input boundaries:\n\ndef test_parse_json_value_scalars():\n from mediaforge import parse_json_value\n assert parse_json_value('null') is None\n assert parse_json_value('[1,true]') == [1,True]\n\nThe following additional probe is part of the same round behavior:\n- assert parse_json_value('true') is True; import pytest; with pytest.raises(ValueError): parse_json_value('{')",
+      "one_behavior_delta": "Decode a JSON value independently",
+      "preconditions": [
+        "The package namespace is importable; this round adds only the named behavior."
+      ],
+      "observable_examples": [
+        "assert parse_json_value('null') is None",
+        "assert parse_json_value('[1,true]') == [1,True]"
+      ],
+      "errors_side_effects": "Raise the specified TypeError or ValueError for invalid input; inputs are not mutated.",
+      "public_discriminator": "The test observes decode a json value independently using deterministic values.",
+      "private_discriminator": "The private test distinguishes correct decode a json value independently from missing or incorrect behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt19.py:565-594"
+      ],
+      "reference_feasibility": "One small standard-library function/class method; no external setup.",
+      "difficulty_risk": "low; bounded input and output contract."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "make_json_response(value, accept, offers=('application/json',)) and success_response(value, accept, offers=...) negotiate over a non-empty list/tuple of parameter-free concrete media types with the existing ranking (quality, specificity, offered order) and return/advertise the selected offer; SchemaRegistry.register(name, schema, media_type=None) stores an optional media type exposed by the new SchemaRegistry.media_type(name) (None when absent, KeyError for unknown names); make_validated_response negotiates valid values over (registered media_type, 'application/json') and keeps the canonical 400 application/json error for invalid values without consulting Accept; empty offers, wildcard/malformed/parameterised offers or media types raise ValueError, non-list offers or non-string offers/media types raise TypeError before negotiation, and a failing register stores nothing.",
+      "independent_behavior": "Configurable response media-type offers per call and per registered schema flowing through registry, negotiation and response construction.",
+      "base_precondition": "Canonical41 make_json_response/success_response/make_validated_response always negotiate over ['application/json'] and SchemaRegistry.register has no media_type.",
+      "gold_discriminator": "make_validated_response({'id':7}, registry, 'Item', None) on a schema registered with media_type='application/vnd.item+json' returns Content-Type application/vnd.item+json while Accept: application/json selects application/json.",
+      "partial_mutant": "Adds offers only to make_json_response (success_response, register and make_validated_response unchanged), or skips offers/media_type validation (accepts parameters, wildcards and empty offers).",
+      "public_behavior": "make_json_response(v, 'application/*+json, application/json', ('application/vnd.api+json','application/json')) selects application/json (specificity), None selects the first offer, q=0 excludes an offer, and register(..., media_type='*/*') raises ValueError without burning the name.",
+      "regression_scope": "Default application/json responses, negotiation ranking and q grammar, error_response, canonical 400 bodies, registration errors, schema isolation and media-header helpers.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "make_validated_response(value, registry, schema_name, accept) must validate the response body before serialization: after the canonical schema check passes, a value that is not JSON-serializable (object instances, sets, functions, NaN/Infinity floats) returns exactly (400, {'Content-Type': 'application/json'}, b'{\"error\":\"response is not JSON-serializable\"}') instead of raising or emitting 200; schema-invalid values still return 400 with the canonical '; '-joined diagnostics and valid JSON values still return 200 with canonical Content-Type, Content-Length and compact UTF-8 bytes. make_json_response keeps its canonical contract for serializable values.",
+        "reason": "Old future was a 13-line single-function change whose only failures were an unpublished error-message wording; replaced by a registry-to-negotiation-to-response capability."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "A property spec with type 'object' is validated as a nested object by the same rules as the top level (properties, required, additionalProperties false) to any depth, with diagnostics using the dotted path in place of the field name ('missing required field: user.id', 'unknown field: user.extra', 'field user.address.zip must be string'); a present non-object value gives 'field <path> must be object' and skips inner checks; parent diagnostics come first, then keys in value order with nested diagnostics right after their key; the result is identical through validate, SchemaRegistry.validate, parse_json_request and make_validated_response, and example_from_schema output validates.",
+      "independent_behavior": "Recursive nested-object validation with dotted field paths through the shared validation pipeline.",
+      "base_precondition": "Canonical41 validate ignores type 'object' on properties, so nothing inside a nested object is validated.",
+      "gold_discriminator": "validate({'team':'ab','user':{}}, schema) returns ['missing required field: user.id'] and validate({'team':'ab','user':[]}, schema) returns ['field user must be object'].",
+      "partial_mutant": "Recurses only one level deep, or checks nested required/unknown fields but never reports 'must be object' for non-dict values.",
+      "public_behavior": "Three-level nesting reports 'field a.b.c.d must be integer'; nested diagnostics appear immediately after their key's own diagnostics; parse_json_request raises ValueError and make_validated_response returns the joined 400 for the same violations.",
+      "regression_scope": "Flat-schema keywords, wording and ordering, root 'expected object', registry errors and isolation, and success paths of the request/response helpers.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "validate() must support exactly one additional JSON-schema property constraint: exclusiveMinimum. For a numeric int/float (never bool) property value, v <= exclusiveMinimum yields the diagnostic 'field <name> is not above exclusive minimum'; v > exclusiveMinimum is accepted, the bound is rejected at equality, other property types are never compared, and minimum/maximum diagnostics keep their own wording and order. The keyword works through SchemaRegistry.validate unchanged.",
+        "reason": "Old future was a single-line keyword addition that every repository solved; replaced by a recursive change to the shared validator observable through four entry points."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Accept parsing is bounded: a header longer than 1024 characters, with more than 16 quote-aware comma-separated ranges, or with any range carrying more than 4 parameters (q and duplicates counted) raises ValueError from parse_accept, media_type_quality, negotiate_content_type, negotiate_headers, require_response_type, make_json_response, success_response and the success path of make_validated_response; limits are inclusive, None/blank still mean */*, make_validated_response still returns the canonical 400 for schema-invalid values without examining Accept, and parse_content_type, format_content_type, replace_content_type_parameters and content_type_charset keep accepting any number of parameters.",
+      "independent_behavior": "A uniform size policy on Accept headers enforced at the shared parsing step for every negotiation consumer.",
+      "base_precondition": "Canonical41 parse_accept parses headers of any size, range count and parameter count.",
+      "gold_discriminator": "Every Accept consumer raises ValueError for a 17-range header, a 1025-character header and a range with 5 parameters, and accepts exactly 16 ranges / 1024 characters / 4 parameters.",
+      "partial_mutant": "Enforces the limits only inside negotiate_content_type (parse_accept and media_type_quality still unbounded), or counts ranges with a naive comma split and skips the parameter and length limits.",
+      "public_behavior": "A quoted parameter value containing commas or semicolons does not count as extra ranges or parameters; schema-invalid values still get the 400 body when Accept is oversized.",
+      "regression_scope": "Quality/specificity/offered-order ranking, q grammar, TypeError for non-string headers, Content-Type helpers with many parameters, request-side helpers.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "media_type_quality, negotiate_content_type and negotiate_headers must aggregate duplicate Accept ranges of equal specificity by maximum q: when several exact, type/*+suffix, type/* or */* ranges match the same offer, the highest q among that specificity class decides, so duplicated application/*+json ranges such as q=0.2,...,q=0.9 select application/problem+json over a text/plain offer at q=0.5. Specificity still dominates (exact q=0 excludes an offer despite a higher-q suffix wildcard); all-zero duplicates still select None; parse_accept q grammar and errors are unchanged.",
+        "reason": "Old future was a one-line duplicate-q aggregation that every repository solved; replaced by a limit that must hold at every consumer of the Accept parser."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "A property spec whose items is an object is applied to every element of a list value (keywords type, enum, minLength, maxLength, minimum, maximum, pattern with canonical semantics), reporting canonical wording with the field name replaced by '<name>[<index>]' (zero-based); the property's own diagnostics come first, then elements by ascending index in canonical keyword order, properties in value key order; items is ignored for non-list values; the result is identical through validate, SchemaRegistry.validate, parse_json_request and make_validated_response, and example_from_schema keeps returning [] for arrays.",
+      "independent_behavior": "Per-element validation of array properties reusing the property checks with indexed field names.",
+      "base_precondition": "Canonical41 validate only bounds list length (minItems/maxItems) and never inspects list elements.",
+      "gold_discriminator": "validate({'id':1,'tags':['ok',1,'fine']}, schema) returns ['field tags[1] must be string'] and a too-long list reports 'field tags has too many items' before its element diagnostics.",
+      "partial_mutant": "Checks only the element type (not enum/length/range/pattern), or stops at the first failing element, or drops the index from the field name.",
+      "public_behavior": "scores [True, 1.5, '3'] under items type integer yields three type diagnostics; parse_json_request raises ValueError and make_validated_response returns the joined 400 for the same violations.",
+      "regression_scope": "Flat-schema keywords, wording and ordering, minItems/maxItems, registry errors and isolation, example_from_schema, success paths of the request/response helpers.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "make_json_response and success_response must advertise the charset named by the selecting Accept range: Content-Type becomes 'application/json; charset=<resolved>', codec aliases normalize (UTF8/uTf-8 -> utf-8), the most specific matching range supplies the charset and the last equally specific duplicate wins, a charset on a non-matching range is ignored, and a charset-free or None Accept keeps the canonical bare 'application/json'. Only UTF-8 is supported: any other or unknown codec raises ValueError('unsupported response charset'). Body bytes and Content-Length stay canonical UTF-8.",
+        "reason": "Old future was a response-charset wording-pinned change that every repository solved once the unpublished 'no acceptable representation'/'invalid q' wording pins were removed; replaced by a capability that must reuse the per-property checks of the shared validator."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "A property's type may be a non-empty list of the scalar names string/integer/number/boolean/null meaning 'any of these' under the canonical per-type rules (bool is neither integer nor number); a violation reads 'field <name> must be <t1> or <t2>' with the names in listed order (a one-element list reads like the scalar), other keywords keep their wording and order (type first), the result is identical through validate, SchemaRegistry.validate, parse_json_request and make_validated_response, and example_from_schema of a list type uses the first listed type (explicit example/enum still win) and validates.",
+      "independent_behavior": "Union property types shared by validation and example generation.",
+      "base_precondition": "Canonical41 validate crashes with TypeError on a list-valued type and example_from_schema cannot map it.",
+      "gold_discriminator": "validate({'id':1,'nick':5}, schema) with nick type ['string','null'] returns ['field nick must be string or null'] and nick None is valid; example_from_schema of ['null','string'] is None.",
+      "partial_mutant": "Implements the union only in validate (example_from_schema still crashes), or lets bool satisfy integer/number in a union.",
+      "public_behavior": "score -5.5 under ['integer','null'] with minimum 0 yields the type diagnostic then 'field score is below minimum'; parse_json_request raises ValueError and make_validated_response returns the joined 400 for the same violations.",
+      "regression_scope": "Scalar type handling and wording, flat ordering, required/additionalProperties, other keywords, schema isolation, success paths of the request/response helpers.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "parse_json_request must raise mediaforge.SchemaValidationError (a ValueError subclass) for schema violations. The exception exposes schema_name and errors, a tuple of {'path','message'} mappings in canonical diagnostic order: field name for required/unknown/property diagnostics, '' plus 'expected object' for a non-object root; str() is 'schema validation failed for <schema>: ' plus '<path>: <message>' (or bare message for '') joined by '; '. Valid requests still return the decoded value, and unsupported media types/malformed JSON stay plain ValueError. validate/SchemaRegistry.validate string diagnostics are unchanged.",
+        "reason": "Old future was a 25-line single-entry-point structured-error change whose only failure was an ambiguous str() reading by the maintainer; replaced by a union-type capability spanning validation and example generation."
+      }
+    }
+  ],
+  "review_status": "draft"
+}

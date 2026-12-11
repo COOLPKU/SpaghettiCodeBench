@@ -1,0 +1,83 @@
+
+
+def matrix_dimension(value):
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ValueError("dimension must be a positive integer")
+    return value
+
+def identity_matrix(size):
+    n = matrix_dimension(size)
+    return [[int(i == j) for j in range(n)] for i in range(n)]
+
+def diagonal_matrix(values):
+    values = list(values)
+    if not values: raise ValueError("diagonal must be nonempty")
+    return [[values[i] if i == j else 0 for j in range(len(values))] for i in range(len(values))]
+
+def adjoint(matrix):
+    if not matrix or any(len(row) != len(matrix[0]) for row in matrix): raise ValueError("matrix must be nonempty and rectangular")
+    return [[matrix[i][j].conjugate() if hasattr(matrix[i][j], "conjugate") else matrix[i][j] for i in range(len(matrix))] for j in range(len(matrix[0]))]
+
+def tensor_product(left, right):
+    if not left or not right or any(len(r) != len(left[0]) for r in left) or any(len(r) != len(right[0]) for r in right): raise ValueError("nonempty rectangular matrices required")
+    return [[left[i][j]*right[a][b] for j in range(len(left[0])) for b in range(len(right[0]))] for i in range(len(left)) for a in range(len(right))]
+
+def matrix_trace(matrix):
+    if not matrix or any(len(r) != len(matrix) for r in matrix): raise ValueError("square matrix required")
+    return sum(matrix[i][i] for i in range(len(matrix)))
+
+def matrix_multiply(left, right):
+    if not left or not right or any(len(r) != len(left[0]) for r in left) or any(len(r) != len(right[0]) for r in right) or len(left[0]) != len(right): raise ValueError("compatible nonempty rectangular matrices required")
+    return [[sum(left[i][k]*right[k][j] for k in range(len(right))) for j in range(len(right[0]))] for i in range(len(left))]
+
+def basis_matrix(rows, columns, row, column):
+    m, n = matrix_dimension(rows), matrix_dimension(columns)
+    if not 0 <= row < m or not 0 <= column < n: raise ValueError("basis index out of range")
+    return [[int(i == row and j == column) for j in range(n)] for i in range(m)]
+
+def apply_kraus(operator, kraus):
+    if not kraus: raise ValueError("Kraus family must be nonempty")
+    out = None
+    for k in kraus:
+        term = matrix_multiply(matrix_multiply(k, operator), adjoint(k))
+        if out is None: out = [row[:] for row in term]
+        else: out = [[out[i][j]+term[i][j] for j in range(len(out[0]))] for i in range(len(out))]
+    return out
+
+def kraus_dimensions(kraus):
+    if not kraus: raise ValueError("Kraus family must be nonempty")
+    shapes = {(len(k), len(k[0]) if k else 0) for k in kraus if k and all(len(r) == len(k[0]) for r in k)}
+    if len(shapes) != 1 or len(shapes) != len({(len(k), len(k[0]) if k else 0) for k in kraus}): raise ValueError("Kraus operators must have one common nonempty shape")
+    return next(iter(shapes))[1], next(iter(shapes))[0]
+
+def unitary_channel(unitary):
+    if not unitary or len(unitary) != len(unitary[0]) or any(len(r) != len(unitary) for r in unitary): raise ValueError("square unitary required")
+    product = matrix_multiply(adjoint(unitary), unitary)
+    if any(abs(product[i][j]-(i == j)) > 1e-10 for i in range(len(unitary)) for j in range(len(unitary))): raise ValueError("unitary matrix required")
+    return [[row[:] for row in unitary]]
+
+def dephasing_channel(size):
+    n = matrix_dimension(size)
+    return [basis_matrix(n, n, i, i) for i in range(n)]
+
+def depolarizing_channel(size):
+    n = matrix_dimension(size)
+    return [[[ (1/n)**0.5 if (a == i and b == j) else 0 for b in range(n)] for a in range(n)] for i in range(n) for j in range(n)]
+
+def kraus_completeness(kraus):
+    if not kraus: raise ValueError("Kraus family must be nonempty")
+    d = len(kraus[0][0])
+    result = [[0 for _ in range(d)] for _ in range(d)]
+    for k in kraus:
+        term = matrix_multiply(adjoint(k), k)
+        if len(term) != d: raise ValueError("Kraus input dimensions must agree")
+        result = [[result[i][j]+term[i][j] for j in range(d)] for i in range(d)]
+    return result
+
+def is_trace_preserving(kraus, tolerance=1e-10):
+    total = kraus_completeness(kraus)
+    return all(abs(total[i][j]-(i == j)) <= tolerance for i in range(len(total)) for j in range(len(total)))
+
+def require_trace_preserving(kraus, tolerance=1e-10):
+    if not is_trace_preserving(kraus, tolerance): raise ValueError("Kraus family is not trace preserving")
+    return kraus

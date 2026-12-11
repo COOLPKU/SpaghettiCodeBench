@@ -1,0 +1,1 @@
+Add `Tracker.LogRun(experimentName string) (Run, error)`. Append and persist an empty run with the next unique global identifier `run_N`; its parameters, metrics, and tags are empty and unknown experiments error.

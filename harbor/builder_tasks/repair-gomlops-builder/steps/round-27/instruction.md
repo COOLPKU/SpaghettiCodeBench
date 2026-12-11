@@ -1,0 +1,1 @@
+Add `AggregateOptions.WeightMetric string` and `Type: "weighted_mean"`. Include only runs observing both the requested metric and weight metric, compute sum(value*weight)/sum(weight), and error for missing weight selection, no eligible runs, non-finite weights, or zero total weight.

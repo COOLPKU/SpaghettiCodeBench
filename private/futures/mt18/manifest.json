@@ -1,0 +1,91 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt18",
+  "base_reference": "private/references/mt18-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Allow a record class to declare __ignore_extra__ = (\"legacy\", ...) so those listed input keys are dropped instead of raising the unknown-field error.",
+      "independent_behavior": "Only keys named in __ignore_extra__ are ignored; every other undeclared key still raises StructureError.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt18-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "test_revisions": [
+        {
+          "revision": "2-discrimination",
+          "kind": "test-only",
+          "reason": "Dropped the SelfListed assertion (a listed key that is also a declared field is ambiguous in the published text) and derived the unknown-field/expected-int/expected-float messages from the repository's own plain-record behavior instead of literals."
+        }
+      ]
+    },
+    {
+      "future": 2,
+      "requirement": "Allow a record class to declare __required__ = (\"style\", ...) naming defaulted fields that must be present in the input, consistently in structure, required_keys and defaulted_keys.",
+      "independent_behavior": "Listed defaulted fields raise missing-field errors when absent (alias key, nested and tagged paths) and move from defaulted_keys to required_keys; invalid declarations raise StructureError.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt18-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a non-throwing validate(mapping, cls) that returns (record, None) on success and (None, StructureError) on a record error.",
+        "reason": "A six-line try/except wrapper around structure; the only failing cell pinned the base's own error wording, so the future did not depend on repository structure."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Allow per-field converters declared as __converters__ = {\"score\": float} that run on the raw input before the exact-type check.",
+      "independent_behavior": "Only declared fields are converted; converter failures surface as StructureError at that field path.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt18-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "test_revisions": [
+        {
+          "revision": "2-discrimination",
+          "kind": "test-only",
+          "reason": "Derived the ordinary exact-type and unknown-field messages from the repository's own plain-record behavior instead of the unpublished literals 'expected int'/'unknown field'."
+        }
+      ]
+    },
+    {
+      "future": 4,
+      "requirement": "Allow a record class to declare __omit_defaults__ = True so unstructure omits fields equal to their default or default_factory result, consistently for nested records, tagged payloads and aliased keys, while structure still round-trips.",
+      "independent_behavior": "Each record class trims only by its own __omit_defaults__; a non-bool declaration raises StructureError and unstructure output rebuilds the identical record.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt18-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add structure_many(mappings, cls) returning one record per mapping while reporting failures with the batch index prepended to the path.",
+        "reason": "A nine-line loop around structure over one entry point; the sole failing cell pinned the base's own error wording, so the future did not depend on repository structure."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add an optional keyword-only unstructure(instance, validate=False) whose validate=True re-checks every field value with structure's rules, including nested records, object-held records and tagged payloads, reporting structure's message with an external-key path.",
+      "independent_behavior": "Validation reuses the exact-type, nested-record and unsupported-annotation rules on the output side; unvalidated output for valid records is unchanged.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt18-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add variant_tags(cls) returning a fresh tuple of configured union tag names in declaration order.",
+        "reason": "The only discriminating cells failed on an unpublished __payload__ convention and the rest was a seven-line stand-alone inspection helper that Qwen solved on every repository."
+      }
+    }
+  ]
+}

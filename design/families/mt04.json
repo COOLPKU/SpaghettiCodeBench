@@ -1,0 +1,999 @@
+{
+  "family": "mt04",
+  "namespace": "tornado_core",
+  "vertical_slice": "In-memory HTTP metadata work: parse header field lines and Accept-Encoding, then prepare a response status/headers/body with bounded deterministic gzip.",
+  "excluded_product_surfaces": [
+    "HTTP server, routing, request parsers and sockets: this slice transforms header/response data only.",
+    "Streaming chunk writers and asynchronous gzip: compression is one bounded in-memory stdlib call.",
+    "Medium-type or language negotiation, cookies, and caching validators: outside the selected slice."
+  ],
+  "risks": [
+    "Header grammar is a documented HTTP/1 field subset, not the full RFC parser.",
+    "Accept-Encoding handling is a q-value selection over a caller-supplied coding list.",
+    "Gzip output is deterministic but does not model Tornado chunked streaming."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt04-tornado-web-k41-v5.3-builder",
+  "seed": {
+    "runtime": "Python 3.10+; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Parse one header field",
+      "requirement": "Headers stores one `Name: value` field; lookup trims optional whitespace and matches the name case-insensitively.",
+      "one_behavior_delta": "Headers stores one `Name: value` field; lookup trims optional whitespace and matches the name case-insensitively.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "X-A: one gives get(\"x-a\") == \"one\"",
+        "absent names return None"
+      ],
+      "errors_side_effects": "A colon-less input is stored as a name with an empty value at this stage; no validation yet.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-1/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 2,
+      "title": "Reject malformed header lines",
+      "requirement": "Header input rejects lines without a colon, embedded CR or LF, empty names, and C0 control bytes in values.",
+      "one_behavior_delta": "Header input rejects lines without a colon, embedded CR or LF, empty names, and C0 control bytes in values.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "\"broken\" raises ValueError",
+        "\"X-A: a\\x00b\" raises ValueError",
+        "\"X-A: a\\r\\nB: c\" raises ValueError"
+      ],
+      "errors_side_effects": "Rejection happens before any field is recorded; a later valid line still parses.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-2/instruction.md:1-4",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 3,
+      "title": "Join duplicate values for lookup",
+      "requirement": "`get` joins every repeated physical value with a comma in wire order instead of returning the first one.",
+      "one_behavior_delta": "`get` joins every repeated physical value with a comma in wire order instead of returning the first one.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "two X-A lines give get(\"X-A\") == \"one,two\"",
+        "single values are unchanged"
+      ],
+      "errors_side_effects": "No spaces are inserted and an absent name still returns the default.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-3/instruction.md:1-4",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 4,
+      "title": "Expose physical field values",
+      "requirement": "`get_all` returns each physical value for a name separately, in wire order.",
+      "one_behavior_delta": "`get_all` returns each physical value for a name separately, in wire order.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "two X-A lines give get_all(\"x-a\") == [\"one\", \"two\"]",
+        "an absent name gives []"
+      ],
+      "errors_side_effects": "Values are neither de-duplicated nor comma-split.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-4/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 5,
+      "title": "Replace a field",
+      "requirement": "`set` removes every same-name physical value and inserts one value at the first former position.",
+      "one_behavior_delta": "`set` removes every same-name physical value and inserts one value at the first former position.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "X-A a, X-B b, X-A c then set(\"x-a\", \"z\") leaves [(\"x-a\", \"z\"), (\"X-B\", \"b\")]"
+      ],
+      "errors_side_effects": "A new name is appended; control characters in the value raise ValueError before mutation.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-5/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 6,
+      "title": "Append a field",
+      "requirement": "`add` appends one more physical value without disturbing existing ones.",
+      "one_behavior_delta": "`add` appends one more physical value without disturbing existing ones.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "add(\"x-a\", \"b\") after X-A: a gives get_all == [\"a\", \"b\"]"
+      ],
+      "errors_side_effects": "Invalid names or values raise ValueError and leave the collection unchanged.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-6/instruction.md:1-4",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 7,
+      "title": "Remove a field",
+      "requirement": "`remove` deletes every physical value for a name and returns the number of removed lines.",
+      "one_behavior_delta": "`remove` deletes every physical value for a name and returns the number of removed lines.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "two X-A lines give remove(\"x-a\") == 2",
+        "removing an absent name returns 0"
+      ],
+      "errors_side_effects": "Removal of an absent field changes nothing.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-7/instruction.md:1-19",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 8,
+      "title": "Preserve wire order in items",
+      "requirement": "`items` returns physical `(name, value)` pairs in wire order with their original spelling.",
+      "one_behavior_delta": "`items` returns physical `(name, value)` pairs in wire order with their original spelling.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "x-A: 1 and B: 2 give [(\"x-A\", \"1\"), (\"B\", \"2\")]",
+        "duplicates stay separate"
+      ],
+      "errors_side_effects": "No merging, sorting, or name normalization occurs.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-8/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 9,
+      "title": "Split header tokens",
+      "requirement": "`tokens` splits all physical values on commas and returns trimmed lowercase tokens, skipping empty entries.",
+      "one_behavior_delta": "`tokens` splits all physical values on commas and returns trimmed lowercase tokens, skipping empty entries.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "Connection: Keep-Alive, close gives [\"keep-alive\", \"close\"]",
+        "\"X-A: , one ,\" gives [\"one\"]"
+      ],
+      "errors_side_effects": "Token splitting does not alter the stored fields.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-9/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 10,
+      "title": "Report field containment",
+      "requirement": "Membership tests whether a name has at least one physical value, case-insensitively.",
+      "one_behavior_delta": "Membership tests whether a name has at least one physical value, case-insensitively.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "\"x-a\" in Headers([\"X-A: \"]) is true",
+        "\"x-b\" not in Headers([\"X-A: v\"])"
+      ],
+      "errors_side_effects": "Containment ignores the value content, including an empty value.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-10/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 11,
+      "title": "Parse Accept-Encoding qualities",
+      "requirement": "`parse_accept_encoding` lowercases coding names, defaults a missing q to 1.0, and skips empty entries.",
+      "one_behavior_delta": "`parse_accept_encoding` lowercases coding names, defaults a missing q to 1.0, and skips empty entries.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "\"gzip, br;q=0.5\" gives {\"gzip\": 1.0, \"br\": 0.5}",
+        "\"gzip,,  \" gives {\"gzip\": 1.0}"
+      ],
+      "errors_side_effects": "At this stage a malformed q parameter is ignored and the coding keeps quality 1.0.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-11/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 12,
+      "title": "Disable malformed quality values",
+      "requirement": "A q parameter that is empty, non-numeric, or outside 0.0-1.0 maps the coding quality to 0.0.",
+      "one_behavior_delta": "A q parameter that is empty, non-numeric, or outside 0.0-1.0 maps the coding quality to 0.0.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "\"gzip;q=bad\" gives {\"gzip\": 0.0}",
+        "\"deflate;q=2\" gives {\"deflate\": 0.0}"
+      ],
+      "errors_side_effects": "The rest of the entry, including the coding name, is still recorded.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-12/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 13,
+      "title": "Apply wildcard quality",
+      "requirement": "`encoding_quality` reports an explicit coding quality, otherwise the `*` quality, otherwise 0.0.",
+      "one_behavior_delta": "`encoding_quality` reports an explicit coding quality, otherwise the `*` quality, otherwise 0.0.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "\"*;q=0.4, gzip;q=0.9\" gives br 0.4 and gzip 0.9",
+        "no wildcard gives 0.0"
+      ],
+      "errors_side_effects": "No identity default exists yet; a coding absent from a value without `*` has quality 0.0.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-13/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 14,
+      "title": "Default identity quality",
+      "requirement": "`encoding_quality` treats `identity` as acceptable with quality 1.0 when the value never mentions it.",
+      "one_behavior_delta": "`encoding_quality` treats `identity` as acceptable with quality 1.0 when the value never mentions it.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "\"gzip\" gives identity 1.0",
+        "\"identity;q=0.2\" gives 0.2"
+      ],
+      "errors_side_effects": "An explicit identity quality still wins over the default.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-14/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 15,
+      "title": "Choose an encoding by quality",
+      "requirement": "`choose_encoding` returns the supported coding with the highest positive quality, preferring the earlier supported coding on ties.",
+      "one_behavior_delta": "`choose_encoding` returns the supported coding with the highest positive quality, preferring the earlier supported coding on ties.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "\"gzip;q=0.1, identity;q=0.9\" gives identity",
+        "equal qualities give gzip"
+      ],
+      "errors_side_effects": "When no supported coding is acceptable the result is None.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-15/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 16,
+      "title": "Accept gzip helper",
+      "requirement": "`accepts_gzip` reports whether gzip has a positive negotiated quality.",
+      "one_behavior_delta": "`accepts_gzip` reports whether gzip has a positive negotiated quality.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "\"gzip;q=0.5\" is accepted",
+        "\"gzip;q=0\" is not"
+      ],
+      "errors_side_effects": "The helper uses the same parser and quality rules as selection.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-16/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 17,
+      "title": "List accepted encodings",
+      "requirement": "`accepted_encodings` returns supported coding names with positive quality in supported order.",
+      "one_behavior_delta": "`accepted_encodings` returns supported coding names with positive quality in supported order.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "\"gzip;q=0, identity\" gives [\"identity\"]",
+        "empty value gives [\"identity\"]"
+      ],
+      "errors_side_effects": "Zero-quality codings are omitted.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-17/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 18,
+      "title": "Parse Vary field names",
+      "requirement": "`parse_vary` splits a Vary value into ordered names and drops case-insensitive repeats, keeping the first spelling.",
+      "one_behavior_delta": "`parse_vary` splits a Vary value into ordered names and drops case-insensitive repeats, keeping the first spelling.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "\"Accept, accept, Origin\" gives [\"Accept\", \"Origin\"]"
+      ],
+      "errors_side_effects": "No sorting or case normalization of the returned names.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-18/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 19,
+      "title": "Merge Vary names",
+      "requirement": "`merge_vary` adds a name to `Vary` when absent case-insensitively, preserving the list, and leaves `*` untouched.",
+      "one_behavior_delta": "`merge_vary` adds a name to `Vary` when absent case-insensitively, preserving the list, and leaves `*` untouched.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "Vary: Origin then merge Accept-Encoding gives \"Origin, Accept-Encoding\"",
+        "Vary: * stays \"*\""
+      ],
+      "errors_side_effects": "Existing order is preserved.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-19/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 20,
+      "title": "Copy a header collection",
+      "requirement": "`Headers.copy` returns an independent collection with the same physical fields.",
+      "one_behavior_delta": "`Headers.copy` returns an independent collection with the same physical fields.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "mutating the copy leaves the original unchanged"
+      ],
+      "errors_side_effects": "Spelling, order, and duplicates are preserved by the copy.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-20/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 21,
+      "title": "Count physical header fields",
+      "requirement": "`len(headers)` returns the number of physical field lines, counting duplicates separately.",
+      "one_behavior_delta": "`len(headers)` returns the number of physical field lines, counting duplicates separately.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "two X-A lines give len == 2"
+      ],
+      "errors_side_effects": "An empty collection has length zero.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-21/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 22,
+      "title": "Clear a header collection",
+      "requirement": "`Headers.clear` removes every physical field in place.",
+      "one_behavior_delta": "`Headers.clear` removes every physical field in place.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "clearing a two-field collection leaves it empty"
+      ],
+      "errors_side_effects": "Lookup after clearing returns the default.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-22/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 23,
+      "title": "Set all values of a field",
+      "requirement": "`set_all` replaces every same-name value with the supplied sequence, inserted at the first former position.",
+      "one_behavior_delta": "`set_all` replaces every same-name value with the supplied sequence, inserted at the first former position.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "set_all(\"x-a\", [\"1\", \"2\"]) makes get_all == [\"1\", \"2\"]",
+        "an empty sequence removes the field"
+      ],
+      "errors_side_effects": "Values are validated before the field list changes.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-23/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 24,
+      "title": "Validate status codes",
+      "requirement": "`normalize_status` returns an integer HTTP status in 100-599 and rejects anything else.",
+      "one_behavior_delta": "`normalize_status` returns an integer HTTP status in 100-599 and rejects anything else.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "204 is returned unchanged",
+        "700 raises ValueError",
+        "True raises ValueError"
+      ],
+      "errors_side_effects": "Booleans and non-integers are not valid statuses.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-24/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 25,
+      "title": "Create response metadata",
+      "requirement": "`Response` holds a validated status, a header collection, and bytes body, defaulting to 200, empty headers, and b\"\".",
+      "one_behavior_delta": "`Response` holds a validated status, a header collection, and bytes body, defaulting to 200, empty headers, and b\"\".",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "Response() has status 200 and empty body",
+        "Response(204, body=b\"x\") is valid"
+      ],
+      "errors_side_effects": "An invalid status raises ValueError and a non-bytes body raises TypeError.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-25/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 26,
+      "title": "Replace the response body",
+      "requirement": "`set_body` replaces the payload and rejects non-bytes input.",
+      "one_behavior_delta": "`set_body` replaces the payload and rejects non-bytes input.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "set_body(b\"ok\") changes body",
+        "set_body(\"text\") raises TypeError"
+      ],
+      "errors_side_effects": "Rejection leaves the previous body untouched.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-26/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 27,
+      "title": "Update the response status",
+      "requirement": "`set_status` validates and stores a new status code.",
+      "one_behavior_delta": "`set_status` validates and stores a new status code.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "set_status(304) makes status 304",
+        "set_status(99) raises ValueError"
+      ],
+      "errors_side_effects": "A rejected status leaves the previous code in place.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-27/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 28,
+      "title": "Set the content type",
+      "requirement": "`set_content_type` stores a `Content-Type` field and rejects CR or LF injection.",
+      "one_behavior_delta": "`set_content_type` stores a `Content-Type` field and rejects CR or LF injection.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "\"text/plain\" is readable as content-type",
+        "\"text/plain\\r\\nX: y\" raises ValueError"
+      ],
+      "errors_side_effects": "A rejected media type leaves headers unchanged.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-28/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 29,
+      "title": "Set a response header",
+      "requirement": "`Response.set_header` replaces matching metadata through the header collection.",
+      "one_behavior_delta": "`Response.set_header` replaces matching metadata through the header collection.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "set_header(\"X-A\", \"v\") is visible case-insensitively"
+      ],
+      "errors_side_effects": "Invalid names or values raise ValueError before any change.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-29/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 30,
+      "title": "Append a response header",
+      "requirement": "`Response.add_header` appends a repeated field line instead of replacing existing values.",
+      "one_behavior_delta": "`Response.add_header` appends a repeated field line instead of replacing existing values.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "two add_header calls give get_all == [\"a\", \"b\"]"
+      ],
+      "errors_side_effects": "Combined lookup of the appended field is \"a,b\".",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-30/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 31,
+      "title": "Remove a response header",
+      "requirement": "`Response.remove_header` deletes matching metadata and returns the number of physical fields removed.",
+      "one_behavior_delta": "`Response.remove_header` deletes matching metadata and returns the number of physical fields removed.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "removing an existing header returns 1",
+        "removing it again returns 0"
+      ],
+      "errors_side_effects": "Absent headers are not an error.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-31/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 32,
+      "title": "Report payload length",
+      "requirement": "`content_length` reports the byte length of a payload rather than a character count.",
+      "one_behavior_delta": "`content_length` reports the byte length of a payload rather than a character count.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "\"é\".encode() has length 2",
+        "b\"\" has length 0"
+      ],
+      "errors_side_effects": "The helper only measures bytes-like input.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-32/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 33,
+      "title": "Classify bodyless statuses",
+      "requirement": "`is_no_body_status` identifies informational, 204, and 304 statuses that cannot carry a payload.",
+      "one_behavior_delta": "`is_no_body_status` identifies informational, 204, and 304 statuses that cannot carry a payload.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "100, 204, and 304 are bodyless",
+        "200 is not"
+      ],
+      "errors_side_effects": "All other codes permit a body.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-33/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 34,
+      "title": "Apply the body policy",
+      "requirement": "`response_body_allowed` combines method and status rules; HEAD or a bodyless status forbids bytes.",
+      "one_behavior_delta": "`response_body_allowed` combines method and status rules; HEAD or a bodyless status forbids bytes.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "HEAD forbids bytes",
+        "204 forbids bytes",
+        "GET 200 allows bytes"
+      ],
+      "errors_side_effects": "Method comparison is case-insensitive.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-34/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 35,
+      "title": "Decide when gzip applies",
+      "requirement": "`should_gzip` is true only when the payload reaches the threshold and gzip is the chosen coding.",
+      "one_behavior_delta": "`should_gzip` is true only when the payload reaches the threshold and gzip is the chosen coding.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "4 bytes at threshold 4 with gzip accepted",
+        "below threshold is false",
+        "identity is false"
+      ],
+      "errors_side_effects": "The threshold is inclusive and gzip must be acceptable.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-35/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 36,
+      "title": "Compress a payload deterministically",
+      "requirement": "`gzip_bytes` returns a deterministic gzip member produced by the standard library.",
+      "one_behavior_delta": "`gzip_bytes` returns a deterministic gzip member produced by the standard library.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "the output round-trips through gzip.decompress",
+        "repeated calls are identical"
+      ],
+      "errors_side_effects": "An empty payload still produces a valid member.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-36/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 37,
+      "title": "Prepare an identity response",
+      "requirement": "`prepare` returns `(status, headers, body)` and records the exact byte length of the uncompressed payload.",
+      "one_behavior_delta": "`prepare` returns `(status, headers, body)` and records the exact byte length of the uncompressed payload.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "3-byte body gives Content-Length \"3\"",
+        "the payload is returned unchanged"
+      ],
+      "errors_side_effects": "Preparation is deterministic and does not mutate the payload.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-37/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 38,
+      "title": "Attach the gzip representation",
+      "requirement": "`prepare` gzips an eligible payload and records `Content-Encoding` plus a merged `Vary` field.",
+      "one_behavior_delta": "`prepare` gzips an eligible payload and records `Content-Encoding` plus a merged `Vary` field.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "accepted gzip compresses the body",
+        "Content-Length describes the compressed bytes",
+        "Vary contains Accept-Encoding"
+      ],
+      "errors_side_effects": "The returned body decompresses to the original payload.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-38/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 39,
+      "title": "Suppress bodyless response bytes",
+      "requirement": "`prepare` returns an empty payload for HEAD requests and bodyless statuses while still reporting the representation length.",
+      "one_behavior_delta": "`prepare` returns an empty payload for HEAD requests and bodyless statuses while still reporting the representation length.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "HEAD returns b\"\"",
+        "Content-Length still describes the representation",
+        "204 returns b\"\""
+      ],
+      "errors_side_effects": "Headers are still produced for the suppressed response.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-39/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 40,
+      "title": "Validate preparation bounds",
+      "requirement": "`prepare` rejects a negative or non-integer gzip threshold and an oversized body before transforming anything.",
+      "one_behavior_delta": "`prepare` rejects a negative or non-integer gzip threshold and an oversized body before transforming anything.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "gzip_minimum=-1 raises ValueError",
+        "gzip_minimum=1.5 raises ValueError",
+        "body longer than max_body raises ValueError"
+      ],
+      "errors_side_effects": "Errors occur before headers are mutated; a body exactly at the limit passes.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-40/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    },
+    {
+      "round": 41,
+      "title": "Skip already encoded payloads",
+      "requirement": "`prepare` leaves a payload alone when the response already declares a `Content-Encoding`.",
+      "one_behavior_delta": "`prepare` leaves a payload alone when the response already declares a `Content-Encoding`.",
+      "preconditions": [
+        "All earlier round behavior still holds on the same public names."
+      ],
+      "observable_examples": [
+        "a br-encoded body is not gzip-wrapped",
+        "the existing Content-Encoding is preserved"
+      ],
+      "errors_side_effects": "No second encoding is layered onto the payload.",
+      "public_discriminator": "The round test asserts the new observable behavior and its stated edge case.",
+      "private_discriminator": "The prefix test fails when this round behavior is missing or only partially applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt04-tornado-web-k41-v5.3-builder/steps/round-41/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt04.py:89-429"
+      ],
+      "reference_feasibility": "One stdlib-only definition added or replaced on the previous prefix; no server, network, native dependency, or build setup.",
+      "difficulty_risk": "low; one deterministic in-memory transformation with explicit edge handling."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add an optional `max_fields` cap to `Headers(lines=(), *, max_fields=None)` that every way of adding physical lines (constructor, `add`, `set`, `set_all`, the `Response` header helpers, `copy`, and `Response.prepare`'s own Content-Length/Content-Encoding/Vary) must honor atomically.",
+      "independent_behavior": "A collection-wide field-count limit enforced consistently across all mutation paths, including replacement semantics, capacity release, copy inheritance and atomic prepare.",
+      "base_precondition": "Headers stores physical fields with add/set/set_all/copy/remove/clear, and Response.prepare records Content-Length/Content-Encoding/Vary.",
+      "gold_discriminator": "With max_fields=2, add/set/set_all/Response helpers on a full collection raise ValueError and change nothing, while set of an existing name and set_all that shrinks still succeed; prepare needing a third field raises ValueError with no field left behind.",
+      "partial_mutant": "Enforces the limit only in the constructor and add, so set, set_all, copy and prepare still overflow.",
+      "public_behavior": "Headers([\"A: 1\", \"B: 2\"], max_fields=2).add(\"C\", \"3\") raises ValueError and leaves the two fields; set(\"a\", \"9\") on the same collection succeeds.",
+      "regression_scope": "Lookup, set/set_all position rules, set_content_type injection rejection, prepare bound errors and unlimited behavior keep canonical results.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add `Headers.rename(old, new)` moving every physical line of one field to another name, appending to existing destination values.",
+        "reason": "The retired rename method was a stand-alone 19-line addition that both builders and Qwen solved once an unpublished non-string-name assertion was dropped; the limit must flow through every existing mutation path and the prepare pipeline."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add `deflate_bytes` and a `codings` option to `Response.prepare` so a caller-ordered subset of gzip/deflate is negotiated through `choose_encoding` (compression coding beats identity on ties) and flows through the existing gzip_minimum, HEAD/bodyless, already-encoded, Vary and Content-Length pipeline.",
+      "independent_behavior": "A second content coding selected by q-value and caller order that must pass through the whole prepare pipeline.",
+      "base_precondition": "choose_encoding, gzip_bytes, merge_vary and Response.prepare gzip handling exist.",
+      "gold_discriminator": "prepare(accept_encoding=\"gzip, deflate\", codings=(\"deflate\", \"gzip\")) emits a zlib stream with Content-Encoding deflate, Vary merged and Content-Length of the compressed bytes, while HEAD, 204, below-threshold and already-encoded paths stay uncompressed.",
+      "partial_mutant": "Selects deflate by quality alone without tie/order negotiation and skips codings validation.",
+      "public_behavior": "Response(body=b\"x\" * 300).prepare(accept_encoding=\"deflate\", gzip_minimum=1, codings=(\"deflate\",)) returns a body that zlib.decompress restores.",
+      "regression_scope": "should_gzip, accepts_gzip, accepted_encodings, choose_encoding tie order, gzip_bytes, merge_vary and the default gzip-only prepare keep canonical results.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Extend `accepted_encodings(value, supported=(\"gzip\", \"identity\"))` so the caller supplies the ordered coding tuple; it returns the accepted codings in caller order with q=0 and absent codings excluded.",
+        "reason": "The retired accepted_encodings(supported) tuple filter was solved on every repository; the replacement forces a new coding through negotiation, thresholds, suppression, already-encoded, Vary and Content-Length."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Allow `prepare` to treat a caller-supplied set of status codes as bodyless in addition to the built-in policy.",
+      "independent_behavior": "Configurable suppression set extends the 1xx/204/304 rule.",
+      "base_precondition": "prepare and response_body_allowed exist.",
+      "gold_discriminator": "A custom bodyless status returns empty bytes while Content-Length still describes the representation.",
+      "partial_mutant": "Ignores the supplied set and suppresses only built-in statuses.",
+      "public_behavior": "prepare(no_body_statuses={299}) returns b\"\" for a 299 response.",
+      "regression_scope": "Default suppression and HEAD behavior are unchanged."
+    },
+    {
+      "future": 4,
+      "requirement": "Bound the compressed representation produced by `prepare` with a gzip output limit.",
+      "independent_behavior": "Reject a gzip result larger than a configured output limit.",
+      "base_precondition": "Bounded gzip preparation exists.",
+      "gold_discriminator": "Only the compressed output size decides the error; a small input above the limit is rejected.",
+      "partial_mutant": "Applies the limit to the input payload instead of the compressed output.",
+      "public_behavior": "prepare(max_gzip_body=4) raises ValueError for an incompressible payload whose gzip member exceeds four bytes.",
+      "regression_scope": "Input max_body checks and identity responses are unchanged."
+    },
+    {
+      "future": 5,
+      "requirement": "Add `Headers.strip_hop_by_hop()` and a `strip_hop_by_hop` flag on `Response.prepare` that remove the fixed hop-by-hop fields and every field named by `Connection` tokens (except Content-Length/Content-Encoding/Content-Type/Vary) on every prepare path.",
+      "independent_behavior": "Connection-scoped header removal reusing token splitting and multi-line removal, applied consistently across identity, gzip, HEAD, bodyless and already-encoded preparation with validation before mutation.",
+      "base_precondition": "Headers.tokens, Headers.remove and Response.prepare exist on the canonical41 API.",
+      "gold_discriminator": "Headers([\"Connection: X-Hop, close\", \"X-Hop: 1\", \"X-A: 1\"]).strip_hop_by_hop() returns 3 leaving X-A; prepare(strip_hop_by_hop=True) does the same on identity, gzip, HEAD, 204 and already-encoded responses and leaves headers untouched on bound or flag errors.",
+      "partial_mutant": "Strips only the fixed names (ignoring Connection tokens) and only on the gzip path, and mutates before validating.",
+      "public_behavior": "Response(body=b\"abc\", headers=Headers([\"Connection: X-Hop\", \"X-Hop: 1\"])).prepare(strip_hop_by_hop=True) returns headers without Connection or X-Hop.",
+      "regression_scope": "tokens, remove, copy, set/set_all, Response header helpers, gzip helpers, Vary merging and default prepare behavior keep canonical results.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Serialize prepared headers into wire lines with `serialize_headers(headers)`.",
+        "reason": "The retired serialize_headers helper was a 7-line stand-alone function whose only failures came from an unpublished tab assertion; the replacement must reuse tokens/remove and flow through every prepare path."
+      }
+    }
+  ],
+  "review_status": "draft"
+}

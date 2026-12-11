@@ -1,0 +1,93 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt08",
+  "base_reference": "private/references/mt08-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add ClientConfig(opener=None) as a validated callable-or-None transport hook. When an opener is set, every request calls opener(request, timeout=effective_timeout) instead of urlopen/build_opener and consumes the returned opened transport (status, headers.items(), read(), geturl(), context manager); the opener wins over follow_redirects, timeout precedence is unchanged, and failures keep the canonical ClientError mapping.",
+      "independent_behavior": "Caller-injected request transport.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt08-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": {
+        "old": "Add a caller-provided opener callable to ClientConfig and use it instead of the module urlopen when set.",
+        "new": "Pinned the public surface exercised by the future test and stated the boundary/error contract: opener field name, callable-or-None validation, call signature, redirect precedence and transport error mapping.",
+        "reason": "Contract clarified to the published behavior and boundaries."
+      },
+      "test_revisions": [
+        {
+          "revision": "2-discrimination",
+          "kind": "test-only",
+          "reason": "Relaxed the opener transport-failure check to the published contract (ClientError whose message contains the transport reason, response None, __cause__ the original URLError) instead of the exact message and the unpublished ClientError.url, and extended the table to get/post/head/request with HEAD-body, JSON Content-Type, HTTP error, raise_for_status=False and closed-transport cases."
+        }
+      ]
+    },
+    {
+      "future": 2,
+      "requirement": "Add ClientConfig(default_params=None), a validated mapping of query parameters (None skipped, lists repeated, blanks kept) snapshotted at construction and sent on every request/get/post/head in addition to URL and call params, with a default sent only when neither the URL query nor the call params mention its key (a None call value suppresses it); non-mapping default_params raises TypeError.",
+      "independent_behavior": "Client-wide default query parameters.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt08-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add HttpClient.delete(url, **kwargs) delegating to request('DELETE', url, **kwargs) with identical params, headers, data, json_body and timeout handling, returning the canonical Response and raising the canonical ClientError.",
+        "reason": "The retired DELETE verb was a three-line delegation that every maintainer solved on every repository; default query parameters must flow through the shared URL-building pipeline of every verb."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Make request header names case-insensitive wherever headers are combined or defaulted: a per-request header replaces a configured one of any spelling, the default Accept and JSON Content-Type are added only when no spelling is supplied (a supplied Content-Type is the only one sent for json_body and data bodies), a supplied User-Agent is the only one sent, and two names differing only by case in one mapping raise ValueError at ClientConfig construction or before any call is sent.",
+      "independent_behavior": "One case-insensitive rule for request header names.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt08-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a read-only Response.ok property that is True exactly for status codes 200 through 299 inclusive and False otherwise, derived from status_code so a later status change is reflected and assignment raises AttributeError.",
+        "reason": "The retired Response.ok property was a four-line stand-alone attribute independent of repository structure; header-name case rules cut across config merging, defaults and validation of every verb."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add ClientConfig(max_response_bytes=None), a validated int-or-None bound on the buffered body: a longer body raises ClientError with response None on every response path (success, HTTP error under raise_for_status True or False, followed or unfollowed redirect) of request/get/post/head, exactly-at-limit bodies pass, the transport is still closed, and bool/float/str/list raise TypeError while negative ints raise ValueError.",
+      "independent_behavior": "Bounded response body buffering.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt08-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add ClientConfig(json_accept=True). When False the client adds no default Accept header for any request, including JSON bodies, while configured and per-request Accept values are still sent with per-request precedence; json_accept must be a real bool and raises TypeError otherwise.",
+        "reason": "The retired json_accept flag was a one-branch toggle on the header default; a size bound must be honored by the success, HTTP-error and redirect response paths that each buffer a body."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Give ClientError two attributes, method (normalized uppercase method) and request_url (the URL built and sent, before any redirect), defaulting to None, set on every ClientError raised by request/get/post/head for HTTP status failures (including followed and unfollowed redirects) and transport failures, and None on the malformed-JSON ClientError from Response.json().",
+      "independent_behavior": "Request context on failed-request errors.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt08-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Response(status, headers, body, url, query=None) and a read-only Mapping Response.query describing the query parameters actually sent: blank values kept, None values skipped, repeated keys reduced to the last value, existing URL query merged, empty when absent, isolated per response and present on error responses.",
+        "reason": "The retired Response.query view re-derived data from the already built URL inside one constructor; request context on errors must be carried through every error-construction site and every verb."
+      }
+    }
+  ]
+}

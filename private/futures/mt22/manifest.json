@@ -1,0 +1,82 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt22",
+  "base_reference": "private/references/mt22-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add an optional inclusive `until` end bound to interval and cron `ScheduledTask` records that `next_run`, `is_due`, `upcoming`, `registry.due`, `registry.upcoming`, `due_between`, `schedule_report` and `report_lines` must all honour.",
+      "independent_behavior": "A trigger-level end bound that must flow through every run-instant query and the overdue/next accounting, with construction-time validation.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt22-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add `schedule_identity(task)` returning a 12-character lowercase hex digest that is stable for equivalent name/trigger/payload definitions and different when any of them changes.",
+        "reason": "The old future was a stand-alone 35-line helper that touched no existing code and whose only failing cell hit an unpublished explicit-None constructor convention; the replacement must pass through every run-instant path."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add `ScheduleRegistry.pause(name)`, `resume(name)` and `paused`: paused tasks are skipped by `registry.due`, `registry.upcoming`, `due_between`, `schedule_report` (next None, never overdue) and `report_lines` (`next=paused`), and the pause state follows removal and `merge_schedules`.",
+      "independent_behavior": "A registry lifecycle state that every registry-level run query, report and merge/remove path must respect.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt22-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Let `merge_schedules` accept `on_conflict='keep'|'replace'|'error'`, defaulting to the published keep-first behavior.",
+        "reason": "The old future was an 18-line option confined to merge_schedules that Qwen solved on every saved repository; the replacement threads a state through eight registry entry points."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Support `cron_offset_seconds` on cron records: computed run instants shift by that whole-second offset while field matching keeps using the unshifted minute grid.",
+      "independent_behavior": "An offset is applied to returned instants and due checks, without redefining field parsing.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt22-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null
+    },
+    {
+      "future": 4,
+      "requirement": "Add `ScheduledTask.to_dict()`/`from_dict()` and `ScheduleRegistry.to_list()`/`from_list()` so tasks and registries round-trip through plain JSON-compatible dicts and lists via the normal constructor validation and behave identically afterwards.",
+      "independent_behavior": "Consistency between the object representation and a plain-data representation, with every published construction error surfacing through from_dict.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt22-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Give `due_between` an `include_start=False` option so the lower bound can be excluded while the upper bound stays inclusive.",
+        "reason": "The old future was an 11-line option on one function that Qwen solved on every saved repository; the replacement must reuse constructor validation and be consistent across the whole run-query surface."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add an int `priority` (default 0) to `ScheduledTask` that breaks ties between equal instants, highest first, before the task name in `registry.due`, `registry.upcoming` (before truncation) and `due_between`, while report_lines, registration order and the report stay unchanged.",
+      "independent_behavior": "A changed shared ordering invariant that every registry-level query must honour consistently, with copies and merges carrying the priority.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt22-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add `stale(registry, after)` returning the names of tasks with no future run and an anchor at or before `after`, sorted by name, and reuse it from the report's overdue count.",
+        "reason": "The old future was a 15-line stand-alone helper that Qwen solved on every saved repository; the replacement changes a shared ordering invariant across three registry queries."
+      }
+    }
+  ]
+}

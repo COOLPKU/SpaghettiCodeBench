@@ -1,0 +1,3 @@
+# Round 19 — symmetric all-node Poisson graph
+
+Add `int poisson_interior(size_t nx,size_t ny,double hx,double hy,const double *source,Csr **A,double **b)`. Build the symmetric five-point negative-Laplacian graph operator for every grid node: include each in-domain neighbor coupling in both directions, including boundary-to-interior links; use center `2/hx^2+2/hy^2` on interior nodes and corresponding graph degree at boundary nodes. Interior RHS entries equal source and boundary RHS entries are zero unconstrained placeholders. Require nx,ny≥3, finite positive spacings, exact finite source length, and atomically publish independently owned outputs.

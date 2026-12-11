@@ -1,0 +1,965 @@
+{
+  "family": "mt02",
+  "namespace": "sqlitebatch",
+  "vertical_slice": "Small SQLite table migration planner/executor: bounded temporary names, schema introspection, add/rename/drop columns with defaults and anchors, transactional row-copy rebuild, and index policy.",
+  "excluded_product_surfaces": [
+    "Alembic and SQLAlchemy: replaced by a standard-library sqlite3 planner/executor.",
+    "Offline SQL generation and migration scripts: the slice only rebuilds live SQLite tables.",
+    "Expression and partial indexes: only plain column indexes are reflected and rebuilt.",
+    "Copy transforms (filters, ordering, window functions, JSON, lookups): separate product surface.",
+    "Foreign keys, triggers and views: not reflected, copied or validated by this slice."
+  ],
+  "risks": [
+    "Every test builds its own in-memory sqlite3 database; no shared fixtures or wall-clock behavior.",
+    "Named CHECK preservation is deliberately limited to table-level `CONSTRAINT <name> CHECK (...)` clauses.",
+    "SQLite identifier length and quoting are exercised directly against the sqlite3 engine."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt02-alembic-batch-sqlite-k41-v5.3-builder",
+  "seed": {
+    "runtime": "Python 3.10+; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Bounded temporary table names for short sources",
+      "requirement": "Implement `temp_table_name(source)`. It returns `\"_sqlitebatch_tmp_\" + source` when that is at most 50 characters and never returns more than 50 characters. A non-string or empty source raises `ValueError`.",
+      "one_behavior_delta": "Short source names gain the deterministic `_sqlitebatch_tmp_` prefix; the result is capped at 50 characters.",
+      "preconditions": [
+        "Empty product namespace from R0."
+      ],
+      "observable_examples": [
+        "temp_table_name(\"users\") == \"_sqlitebatch_tmp_users\"",
+        "len(temp_table_name(\"t\" * 40)) == 50"
+      ],
+      "errors_side_effects": "An empty or non-string source raises ValueError before any name is produced.",
+      "public_discriminator": "Short-name prefix and the 50-character cap.",
+      "private_discriminator": "A 50-character result boundary for a source that exactly fills the limit.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r01_test_round_01_temp_name_setup.py:1-12"
+      ],
+      "reference_feasibility": "Prefix adds temp_table_name on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 2,
+      "title": "Collision-safe temporary names for long sources",
+      "requirement": "Replace `temp_table_name` so long source names keep a deterministic SHA-1 digest: `\"_sqlitebatch_tmp_\" + source[:24] + \"_\" + sha1(source)[:8]`, exactly 50 characters. Distinct long names that share a prefix produce distinct temporary names.",
+      "one_behavior_delta": "Long source names are shortened with a digest suffix instead of being truncated.",
+      "preconditions": [
+        "Rounds 1 through 1 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "temp_table_name(\"t\" * 100) == \"_sqlitebatch_tmp_\" + \"t\" * 24 + \"_\" + sha1(\"t\" * 100)[:8]",
+        "Two 100-character names differing only in the last character map to different names."
+      ],
+      "errors_side_effects": "The existing ValueError contract for empty or non-string sources is preserved.",
+      "public_discriminator": "Exact 50-character digest form for a long name.",
+      "private_discriminator": "Two long names sharing a 99-character prefix remain distinct.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r01_test_round_01_temp_name_setup.py:1-12"
+      ],
+      "reference_feasibility": "Prefix adds temp_table_name on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 3,
+      "title": "Temporary name validation errors",
+      "requirement": "Add `CommandError` and `validate_temp_name(source, temp)`. It returns the name unchanged; an empty name, a name equal to the source, or a name longer than 50 characters raises `CommandError` with messages containing `cannot be empty`, `must differ`, and `cannot exceed 50`.",
+      "one_behavior_delta": "A reusable validator rejects three invalid temporary-name shapes with CommandError.",
+      "preconditions": [
+        "Rounds 1 through 2 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "validate_temp_name(\"users\", \"_sqlitebatch_tmp_users\") == \"_sqlitebatch_tmp_users\"",
+        "validate_temp_name(\"users\", \"users\") raises CommandError('... must differ ...')"
+      ],
+      "errors_side_effects": "CommandError messages contain `cannot be empty`, `must differ`, and `cannot exceed 50` respectively.",
+      "public_discriminator": "Each error class and the successful pass-through.",
+      "private_discriminator": "Order of checks when a name is both empty and longer than the limit.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r02_test_round_02_bounded_temp_name.py:1-17"
+      ],
+      "reference_feasibility": "Prefix adds CommandError, validate_temp_name on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 4,
+      "title": "Plan construction validates its generated temporary name",
+      "requirement": "Add `Plan(connection, table)` with attributes `connection`, `table`, `final_name`, `temp_name`, `source_columns`, `reorder`, `additions`, `renames`, `drops`, `create_indexes`, `drop_indexes`, `rename_indexes`. Construction computes `temp_name` through `temp_table_name` and `validate_temp_name`, so an invalid generated name raises `CommandError` before any DDL.",
+      "one_behavior_delta": "Generated temporary names are routed through the validator during Plan construction.",
+      "preconditions": [
+        "Rounds 1 through 3 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "Plan(conn, \"users\").temp_name == \"_sqlitebatch_tmp_users\"",
+        "A patched temp_table_name returning \"users\" makes Plan raise CommandError."
+      ],
+      "errors_side_effects": "Invalid generated names raise CommandError; no SQL is executed.",
+      "public_discriminator": "Plan exposes the validated temporary name.",
+      "private_discriminator": "Validation happens at construction, not at apply.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r03_test_round_03_hashed_temp_name.py:1-19"
+      ],
+      "reference_feasibility": "Prefix adds Plan on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 5,
+      "title": "copy_from table name must match the target",
+      "requirement": "Add `Table(name, schema=None)` and `validate_copy_from(table, schema, copy_from)`. When `copy_from` is supplied and its name differs from the target table, `Plan` raises `CommandError` containing `copy_from table name` before reflection or DDL.",
+      "one_behavior_delta": "A mismatched copy_from table name is rejected before any schema work.",
+      "preconditions": [
+        "Rounds 1 through 4 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "Plan(conn, \"target\", copy_from=Table(\"source\")) raises CommandError",
+        "Table(\"target\") is accepted."
+      ],
+      "errors_side_effects": "CommandError with message `copy_from table name must match the target table`.",
+      "public_discriminator": "Name mismatch rejection through Plan.",
+      "private_discriminator": "Matching name but different schema still passes this round.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r04_test_round_04_temp_name_validation.py:1-18"
+      ],
+      "reference_feasibility": "Prefix adds Plan, Table, validate_copy_from on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 6,
+      "title": "copy_from schema must match the target",
+      "requirement": "Replace `validate_copy_from` so a supplied copy_from table must also use the target schema. A differing schema raises `CommandError` containing `copy_from table schema`; `None` matches `None`.",
+      "one_behavior_delta": "Schema identity joins the copy_from pre-condition checks.",
+      "preconditions": [
+        "Rounds 1 through 5 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "Plan(conn, \"target\", copy_from=Table(\"target\", schema=\"other\")) raises CommandError",
+        "Table(\"target\", schema=None) is accepted."
+      ],
+      "errors_side_effects": "CommandError with message `copy_from table schema must match the target table`.",
+      "public_discriminator": "Schema mismatch rejection.",
+      "private_discriminator": "Name check still precedes schema check.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r05_test_round_05_copy_name_validation.py:1-28"
+      ],
+      "reference_feasibility": "Prefix adds validate_copy_from on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 7,
+      "title": "Reorder groups normalize into tuples",
+      "requirement": "Add `check_reorder(known, groups)` returning a tuple of tuples. `None` and an empty iterable return `()`; list groups are normalized to tuples. A bare string group is not a group sequence and raises `TypeError`.",
+      "one_behavior_delta": "Reorder groups gain a stable tuple representation used by Plan.",
+      "preconditions": [
+        "Rounds 1 through 6 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "check_reorder({\"id\", \"name\"}, ([\"name\", \"id\"],)) == ((\"name\", \"id\"),)",
+        "check_reorder({\"id\"}, None) == ()"
+      ],
+      "errors_side_effects": "A string passed as the outer groups or as one group raises TypeError.",
+      "public_discriminator": "Normalization and empty input.",
+      "private_discriminator": "Nested list normalization preserves order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r06_test_round_06_copy_schema_validation.py:1-8"
+      ],
+      "reference_feasibility": "Prefix adds check_reorder on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 8,
+      "title": "Reorder rejects unknown columns",
+      "requirement": "Extend `check_reorder` so any name absent from `known` raises `CommandError` containing `unknown columns`. Valid groups still normalize normally.",
+      "one_behavior_delta": "Unknown reorder names become a CommandError.",
+      "preconditions": [
+        "Rounds 1 through 7 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "check_reorder({\"id\"}, ((\"missing\", \"id\"),)) raises CommandError",
+        "check_reorder({\"id\"}, ((\"id\",),)) == ((\"id\",),)"
+      ],
+      "errors_side_effects": "CommandError mentioning `unknown columns`.",
+      "public_discriminator": "Unknown-name rejection.",
+      "private_discriminator": "The name check applies to every group, not only the first.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r07_test_round_07_partial_validation_hook.py:1-14"
+      ],
+      "reference_feasibility": "Prefix adds check_reorder on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 9,
+      "title": "Reorder rejects repeated columns",
+      "requirement": "Extend `check_reorder` to raise `CommandError` containing `repeats columns` when one group mentions the same name twice. Separate groups may mention the same column.",
+      "one_behavior_delta": "Intra-group duplicates are rejected.",
+      "preconditions": [
+        "Rounds 1 through 8 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "check_reorder({\"id\"}, ((\"id\", \"id\"),)) raises CommandError",
+        "check_reorder({\"id\"}, ((\"id\",), (\"id\",))) == ((\"id\",), (\"id\",))"
+      ],
+      "errors_side_effects": "CommandError mentioning `repeats columns`.",
+      "public_discriminator": "Duplicate rejection inside a group.",
+      "private_discriminator": "The same column in two groups stays valid.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r08_test_round_08_unknown_ordering_column.py:1-14"
+      ],
+      "reference_feasibility": "Prefix adds check_reorder on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 10,
+      "title": "Unknown reorder diagnostics are sorted and unique",
+      "requirement": "Extend `check_reorder` so the unknown-column error is diagnostic: collect every offending name across all groups, deduplicate it, sort it, and format each name with `repr` in the `CommandError` message exactly once. Unknown-name reporting precedes duplicate reporting.",
+      "one_behavior_delta": "The unknown-column message becomes deterministic and deduplicated.",
+      "preconditions": [
+        "Rounds 1 through 9 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "Groups containing z_missing and a_missing report 'a_missing' before 'z_missing'.",
+        "Repeated z_missing appears once in the message."
+      ],
+      "errors_side_effects": "CommandError message lists sorted unique names; duplicate names do not trigger the repeats error while unknowns exist.",
+      "public_discriminator": "Message content and order for two unknown names.",
+      "private_discriminator": "Unknown name that is repeated inside a group is reported once.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r09_test_round_09_duplicate_ordering_column.py:3-20"
+      ],
+      "reference_feasibility": "Prefix adds check_reorder on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 11,
+      "title": "Identifier quoting escapes embedded double quotes",
+      "requirement": "Add `quote_ident(name)` returning a double-quoted SQLite identifier with embedded `\"` doubled. An empty or non-string name raises `CommandError` containing `non-empty`.",
+      "one_behavior_delta": "All later DDL can safely quote arbitrary user-provided table and column names.",
+      "preconditions": [
+        "Rounds 1 through 10 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "quote_ident(\"users\") == '\"users\"'",
+        "quote_ident('odd\"name') == '\"odd\"\"name\"'"
+      ],
+      "errors_side_effects": "CommandError for empty or non-string identifiers.",
+      "public_discriminator": "Quoting and escaping.",
+      "private_discriminator": "A name containing both quotes and spaces stays a single identifier.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r01_test_round_01_temp_name_setup.py:1-12",
+        "SpaghettiCodeBench-v5.3/authors/mt02.py:39-52"
+      ],
+      "reference_feasibility": "Prefix adds quote_ident on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 12,
+      "title": "Reflect declared columns through PRAGMA",
+      "requirement": "Add `Column(name, type_name=\"\", *, not_null=False, default=None, primary_key=False)` and `reflect_columns(connection, table)`. Reflection returns Columns in declared order with the PRAGMA type text, not-null flag, raw default SQL, primary-key flag, and `source_name` set to the declared name.",
+      "one_behavior_delta": "The planner can read an existing SQLite table schema.",
+      "preconditions": [
+        "Rounds 1 through 11 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "[c.name for c in reflect_columns(conn, \"items\")] == [\"id\", \"label\", \"score\"]",
+        "A column declared `TEXT NOT NULL DEFAULT 'x'` reflects not_null True and default \"'x'\"."
+      ],
+      "errors_side_effects": "Reflecting a missing table returns an empty list; no exception is invented.",
+      "public_discriminator": "Column order and flags.",
+      "private_discriminator": "Raw default expressions are preserved verbatim.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r10_test_public.py:3-30"
+      ],
+      "reference_feasibility": "Prefix adds Column, reflect_columns on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 13,
+      "title": "Plan reflects columns and validates reorder groups",
+      "requirement": "Replace `Plan` to store `reflect_columns(connection, table)` in `source_columns` and normalize/validate `reorder` through `check_reorder`. Construction still performs no DDL; unknown reorder names raise `CommandError` from the constructor.",
+      "one_behavior_delta": "Plan combines schema reflection with reorder validation.",
+      "preconditions": [
+        "Rounds 1 through 12 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "Plan(conn, \"items\").source_columns names == [\"id\", \"name\"]",
+        "Plan(conn, \"items\", reorder=((\"missing\",),)) raises CommandError"
+      ],
+      "errors_side_effects": "CommandError for invalid reorder groups; no table is modified.",
+      "public_discriminator": "Reflected columns and normalized reorder are readable on the plan.",
+      "private_discriminator": "A valid reorder is normalized to tuples on the plan.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r07_test_round_07_partial_validation_hook.py:1-14",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r10_test_public.py:3-30"
+      ],
+      "reference_feasibility": "Prefix adds Plan on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 14,
+      "title": "No-op rebuild preserves schema and rows",
+      "requirement": "Add `apply(plan)`: create the temporary table from the plan's target columns, copy every source row into it, drop the original table, rename the temporary table to `final_name`, and return the plan. A rebuild with no mutations preserves column order, types, values (including NULL), and leaves exactly one table.",
+      "one_behavior_delta": "The executor performs its first real transactional row-copy rebuild.",
+      "preconditions": [
+        "Rounds 1 through 13 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "A two-row items table rebuilds with identical `(id, label)` rows.",
+        "Only `items` remains in sqlite_master; the temporary table is gone."
+      ],
+      "errors_side_effects": "A target with no columns raises CommandError before DDL.",
+      "public_discriminator": "Rows, column list and table inventory after a no-op rebuild.",
+      "private_discriminator": "NULL values survive the INSERT SELECT copy.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r10_test_public.py:3-30"
+      ],
+      "reference_feasibility": "Prefix adds _column_ddl, _copy_column, _copy_sql, _create_sql, _source_expression, _target_columns, apply on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 15,
+      "title": "Added columns append and backfill their default",
+      "requirement": "Add `add_column(plan, column)` with no anchoring yet. Added columns append after surviving columns. During copy, an added column with a declared SQL default is filled with that literal for existing rows; without a default it receives NULL. The rebuilt DDL also declares the default so later inserts use it.",
+      "one_behavior_delta": "Column addition and default backfill during rebuild.",
+      "preconditions": [
+        "Rounds 1 through 14 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "Adding `visits INTEGER DEFAULT 0` gives existing rows 0.",
+        "Adding `note TEXT` gives existing rows NULL."
+      ],
+      "errors_side_effects": "No new error; invalid names are checked in later rounds.",
+      "public_discriminator": "Backfilled default and NULL values plus column order.",
+      "private_discriminator": "A later plain INSERT without the column receives the declared default.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt02.py:119-129",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r10_test_public.py:3-30"
+      ],
+      "reference_feasibility": "Prefix adds _target_columns, add_column on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 16,
+      "title": "Duplicate added columns are rejected",
+      "requirement": "Extend `add_column` to raise `CommandError` containing `already added` when the plan already contains an addition with the same name.",
+      "one_behavior_delta": "Repeated additions of one name fail before DDL.",
+      "preconditions": [
+        "Rounds 1 through 15 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "Two `extra` additions raise CommandError('... already added ...')",
+        "The first addition remains the only queued one."
+      ],
+      "errors_side_effects": "CommandError before any SQL is executed.",
+      "public_discriminator": "Second add of the same name is rejected.",
+      "private_discriminator": "Different added names still queue together.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r15_test_public.py:1-25"
+      ],
+      "reference_feasibility": "Prefix adds add_column on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 17,
+      "title": "Added columns cannot shadow existing columns",
+      "requirement": "Extend `add_column` to raise `CommandError` containing `already exists` when the requested name is a reflected source column, checked before the duplicate-addition check.",
+      "one_behavior_delta": "New columns cannot collide with the pre-existing schema.",
+      "preconditions": [
+        "Rounds 1 through 16 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "Adding `name` to a table that already has `name` raises CommandError",
+        "The error mentions `already exists`."
+      ],
+      "errors_side_effects": "CommandError before DDL.",
+      "public_discriminator": "Shadowing an existing name fails.",
+      "private_discriminator": "A name that differs only by case is a different SQLite identifier and is allowed.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r15_test_public.py:1-25"
+      ],
+      "reference_feasibility": "Prefix adds add_column on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 18,
+      "title": "NOT NULL additions require a default",
+      "requirement": "Extend `add_column`: when the added column is `not_null` and has no declared default, raise `CommandError` containing `requires a default`. A NOT NULL column with a default is accepted.",
+      "one_behavior_delta": "Impossible backfills are rejected at planning time.",
+      "preconditions": [
+        "Rounds 1 through 17 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "`Column(\"code\", \"TEXT\", not_null=True)` raises CommandError",
+        "`Column(\"code\", \"TEXT\", not_null=True, default=\"'unknown'\")` is accepted."
+      ],
+      "errors_side_effects": "CommandError before DDL; the existing table is untouched.",
+      "public_discriminator": "Missing-default rejection.",
+      "private_discriminator": "Default NULL is treated as no default.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r21_test_public.py:1-26"
+      ],
+      "reference_feasibility": "Prefix adds add_column on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 19,
+      "title": "Rename column moves schema and values",
+      "requirement": "Add `rename_column(plan, old_name, new_name)`. During target-column computation the reflected column is renamed, so the rebuilt table has the new name at the same position and the INSERT SELECT maps old values into it.",
+      "one_behavior_delta": "Column renaming through rebuild.",
+      "preconditions": [
+        "Rounds 1 through 18 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "Renaming `name` to `label` yields columns `[id, label]` with the original values.",
+        "Row order and other columns are unchanged."
+      ],
+      "errors_side_effects": "No new error yet; unknown names are diagnosed later.",
+      "public_discriminator": "New column name and preserved values.",
+      "private_discriminator": "Renaming a column that also has a default keeps the value, not the default.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r16_test_public.py:1-25"
+      ],
+      "reference_feasibility": "Prefix adds _target_columns, rename_column on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 20,
+      "title": "Rename collisions are rejected",
+      "requirement": "Extend `rename_column` to raise `CommandError` containing `already in use` when the destination equals a different surviving source column, an added column, or an earlier rename target. Renaming a column to its own current name remains valid.",
+      "one_behavior_delta": "Rename destinations are collision-checked.",
+      "preconditions": [
+        "Rounds 1 through 19 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "Renaming `name` to `id` raises CommandError",
+        "Renaming `name` to `name` succeeds."
+      ],
+      "errors_side_effects": "CommandError before DDL.",
+      "public_discriminator": "Collision with an existing column.",
+      "private_discriminator": "Collision with an earlier rename target is rejected.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r16_test_public.py:1-25"
+      ],
+      "reference_feasibility": "Prefix adds rename_column on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 21,
+      "title": "Drop column removes schema and values",
+      "requirement": "Add `drop_column(plan, name)`. The named reflected column is omitted from the target schema and from the INSERT SELECT, while all other columns and rows survive.",
+      "one_behavior_delta": "Column removal through rebuild.",
+      "preconditions": [
+        "Rounds 1 through 20 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "Dropping `name` from `(id, name, n)` yields `[id, n]` with the same ids and n values.",
+        "The temporary table is not left behind."
+      ],
+      "errors_side_effects": "No new error yet; unknown names are diagnosed later.",
+      "public_discriminator": "Column list and retained values.",
+      "private_discriminator": "Dropping a column that another column's default mentions does not affect the retained default text.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r12_test_public.py:1-27"
+      ],
+      "reference_feasibility": "Prefix adds _target_columns, drop_column on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 22,
+      "title": "Dropping an unknown column is diagnosed",
+      "requirement": "Extend `drop_column` to raise `CommandError` containing `unknown column` when the name is not a reflected source column, before anything is queued.",
+      "one_behavior_delta": "Missing drop targets fail fast with a domain error.",
+      "preconditions": [
+        "Rounds 1 through 21 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "drop_column(plan, \"missing\") raises CommandError",
+        "A known name still queues normally."
+      ],
+      "errors_side_effects": "CommandError instead of a KeyError or silent no-op.",
+      "public_discriminator": "Unknown-name rejection.",
+      "private_discriminator": "Calling drop twice for the same known name is still accepted at planning time.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r19_test_public.py:1-25"
+      ],
+      "reference_feasibility": "Prefix adds drop_column on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 23,
+      "title": "Renaming an unknown column is diagnosed",
+      "requirement": "Extend `rename_column` to raise `CommandError` containing `unknown column` when `old_name` is not a reflected source column, checked before collision handling.",
+      "one_behavior_delta": "Missing rename sources fail fast.",
+      "preconditions": [
+        "Rounds 1 through 22 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "rename_column(plan, \"missing\", \"other\") raises CommandError",
+        "A known source still renames."
+      ],
+      "errors_side_effects": "CommandError instead of a KeyError or silent no-op.",
+      "public_discriminator": "Unknown source rejection.",
+      "private_discriminator": "The unknown check precedes the collision check.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r19_test_public.py:1-25"
+      ],
+      "reference_feasibility": "Prefix adds rename_column on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 24,
+      "title": "insert_after places an added column",
+      "requirement": "Extend `add_column(plan, column, *, insert_after=None)`. During target computation the added column is inserted immediately after the named result column; without an anchor it still appends.",
+      "one_behavior_delta": "Relative placement after an existing column.",
+      "preconditions": [
+        "Rounds 1 through 23 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "Adding `score` with insert_after=\"id\" yields `[id, score, name]`.",
+        "Without an anchor the column appends."
+      ],
+      "errors_side_effects": "No new error yet; anchor validation follows.",
+      "public_discriminator": "Resulting column order.",
+      "private_discriminator": "After an anchor that is itself an added column works when that column was added earlier.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r17_test_public.py:1-25"
+      ],
+      "reference_feasibility": "Prefix adds _target_columns, add_column on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 25,
+      "title": "insert_before places an added column",
+      "requirement": "Extend `add_column(plan, column, *, insert_before=None, insert_after=None)`. An `insert_before` anchor inserts the added column immediately before that result column; `insert_before` takes precedence if both are supplied at this round.",
+      "one_behavior_delta": "Relative placement before an existing column.",
+      "preconditions": [
+        "Rounds 1 through 24 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "Adding `score` with insert_before=\"name\" yields `[id, score, name]`.",
+        "Both anchors in this round still place before."
+      ],
+      "errors_side_effects": "No new error yet.",
+      "public_discriminator": "Resulting column order for insert_before.",
+      "private_discriminator": "Placement is resolved against the columns present when the column is inserted.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r17_test_public.py:1-25"
+      ],
+      "reference_feasibility": "Prefix adds _target_columns, add_column on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 26,
+      "title": "Insertion anchors must name an available column",
+      "requirement": "Extend `add_column` so each supplied anchor must be a reflected column or an earlier added column; otherwise raise `CommandError` containing `unknown anchor`.",
+      "one_behavior_delta": "Unknown insertion anchors are rejected.",
+      "preconditions": [
+        "Rounds 1 through 25 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "insert_after=\"missing\" raises CommandError",
+        "insert_after=\"id\" remains valid."
+      ],
+      "errors_side_effects": "CommandError before DDL.",
+      "public_discriminator": "Unknown anchor rejection.",
+      "private_discriminator": "An anchor naming an earlier addition is accepted.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r17_test_public.py:1-25"
+      ],
+      "reference_feasibility": "Prefix adds add_column on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 27,
+      "title": "Conflicting insertion anchors are rejected",
+      "requirement": "Extend `add_column` so supplying both `insert_before` and `insert_after` raises `CommandError` containing `conflicting placement` before anchor existence checks.",
+      "one_behavior_delta": "Two incompatible anchors cannot define a placement cycle.",
+      "preconditions": [
+        "Rounds 1 through 26 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "insert_before=\"name\" with insert_after=\"id\" raises CommandError",
+        "Supplying only one anchor stays valid."
+      ],
+      "errors_side_effects": "CommandError before DDL.",
+      "public_discriminator": "Both-anchor rejection.",
+      "private_discriminator": "The conflict error precedes the unknown-anchor error.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r18_test_public.py:1-25"
+      ],
+      "reference_feasibility": "Prefix adds add_column on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 28,
+      "title": "Rebuild recreates existing indexes",
+      "requirement": "Add `_reflect_indexes(connection, table)` and recreate every reflected plain-column index on the rebuilt table after the rename. Index names, column lists and uniqueness must survive the rebuild; automatic `sqlite_autoindex_` indexes are ignored.",
+      "one_behavior_delta": "Existing indexes persist through a rebuild.",
+      "preconditions": [
+        "Rounds 1 through 27 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "`CREATE INDEX ix_n ON items (n)` still exists with column n after a no-op rebuild.",
+        "Row sums are unchanged."
+      ],
+      "errors_side_effects": "Indexes over expression columns are skipped rather than guessed.",
+      "public_discriminator": "Index inventory after rebuild.",
+      "private_discriminator": "A unique existing index remains unique.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r10_test_public.py:1-30"
+      ],
+      "reference_feasibility": "Prefix adds _create_indexes, _index_definitions, _reflect_indexes, apply on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 29,
+      "title": "Queued create_index is applied",
+      "requirement": "Add `create_index(plan, name, columns)` queueing an index request. During apply, queued requests are created on the rebuilt table in addition to reflected indexes.",
+      "one_behavior_delta": "New indexes can be added during the rebuild.",
+      "preconditions": [
+        "Rounds 1 through 28 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "create_index(plan, \"ix_n\", [\"n\"]) adds ix_n to items.",
+        "Reflected indexes are still present."
+      ],
+      "errors_side_effects": "Column existence is not checked yet.",
+      "public_discriminator": "Queued index exists after apply.",
+      "private_discriminator": "Multiple queued indexes are all created.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r10_test_public.py:1-30"
+      ],
+      "reference_feasibility": "Prefix adds _index_definitions, create_index on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 30,
+      "title": "Queued indexes must reference result columns",
+      "requirement": "Extend index planning so every queued index column must exist in the final target columns; otherwise raise `CommandError` containing `unknown columns` before any DDL, listing sorted unique names.",
+      "one_behavior_delta": "Unknown index columns are rejected at planning time.",
+      "preconditions": [
+        "Rounds 1 through 29 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "create_index(plan, \"ix_bad\", [\"missing\"]) then apply raises CommandError",
+        "The source table and rows are untouched."
+      ],
+      "errors_side_effects": "CommandError before CREATE TABLE.",
+      "public_discriminator": "Unknown index column rejection.",
+      "private_discriminator": "A column that is added in the same plan is a valid index target.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r22_test_public.py:1-25"
+      ],
+      "reference_feasibility": "Prefix adds _index_definitions on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 31,
+      "title": "drop_index cancels a queued index",
+      "requirement": "Add `drop_index(plan, name)`. A queued index with that name is removed and never created; dropping also records the name so a reflected index with that name is not recreated.",
+      "one_behavior_delta": "Queued index cancellation.",
+      "preconditions": [
+        "Rounds 1 through 30 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "create_index then drop_index for the same name leaves no index.",
+        "Other indexes are unaffected."
+      ],
+      "errors_side_effects": "No error when the name is only queued.",
+      "public_discriminator": "No index remains after apply.",
+      "private_discriminator": "Dropping one queued name leaves a second queued index intact.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r11_test_public.py:1-25"
+      ],
+      "reference_feasibility": "Prefix adds _index_definitions, drop_index on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 32,
+      "title": "Indexes on dropped columns are pruned",
+      "requirement": "Extend index planning to omit any reflected index whose mapped column list is not fully contained in the final target columns. Indexes on surviving columns are recreated normally.",
+      "one_behavior_delta": "Dropping a column no longer breaks index recreation.",
+      "preconditions": [
+        "Rounds 1 through 31 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "Dropping `a` removes ix_a but keeps ix_n.",
+        "The rebuilt schema has only the surviving columns."
+      ],
+      "errors_side_effects": "No error; the affected index is silently omitted as documented.",
+      "public_discriminator": "Index inventory after dropping an indexed column.",
+      "private_discriminator": "A composite index with one dropped column is omitted entirely.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r12_test_public.py:1-27"
+      ],
+      "reference_feasibility": "Prefix adds _index_definitions on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 33,
+      "title": "rename_index renames an index during rebuild",
+      "requirement": "Add `rename_index(plan, old_name, new_name)`. During index planning a reflected or queued index with the old name is emitted under the new name, preserving its columns and uniqueness. A missing old name raises `CommandError` containing `unknown index`; an empty new name raises `CommandError`.",
+      "one_behavior_delta": "Index renaming with preserved definition.",
+      "preconditions": [
+        "Rounds 1 through 32 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "Renaming ix_old to ix_renamed keeps the unique index on n.",
+        "An empty new name raises CommandError."
+      ],
+      "errors_side_effects": "CommandError for unknown old names and empty new names before DDL.",
+      "public_discriminator": "Renamed index and uniqueness.",
+      "private_discriminator": "Renaming does not mutate any caller object; the plan is the only state.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r13_test_public.py:1-27"
+      ],
+      "reference_feasibility": "Prefix adds _index_definitions, rename_index on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 34,
+      "title": "if_not_exists preserves an existing index definition",
+      "requirement": "Extend `create_index(plan, name, columns, *, if_not_exists=False)`. When a reflected or earlier queued index already uses the name and `if_not_exists` is true, the request is skipped and the existing definition wins.",
+      "one_behavior_delta": "Idempotent index creation by name.",
+      "preconditions": [
+        "Rounds 1 through 33 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "An existing ix_n on n plus create_index(\"ix_n\", [\"a\"], if_not_exists=True) keeps n.",
+        "The request does not replace the existing definition."
+      ],
+      "errors_side_effects": "No error in the if_not_exists path.",
+      "public_discriminator": "Existing definition preserved.",
+      "private_discriminator": "The same call with if_not_exists=False follows the collision path in the next round.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r10_test_public.py:1-30"
+      ],
+      "reference_feasibility": "Prefix adds _index_definitions, create_index on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 35,
+      "title": "Colliding index definitions are rejected",
+      "requirement": "Extend index planning so a queued request whose name is already present without `if_not_exists` raises `CommandError` containing `already in use` before DDL. The source table, rows and index remain unchanged.",
+      "one_behavior_delta": "Conflicting index names fail instead of reaching SQLite.",
+      "preconditions": [
+        "Rounds 1 through 34 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "An existing ix_n on n plus create_index(\"ix_n\", [\"a\"]) raises CommandError on apply.",
+        "ix_n still indexes n."
+      ],
+      "errors_side_effects": "CommandError before CREATE TABLE.",
+      "public_discriminator": "Collision rejection and untouched source.",
+      "private_discriminator": "A name freed by drop_index in the same plan can be reused.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r21_test_public.py:1-26"
+      ],
+      "reference_feasibility": "Prefix adds _index_definitions on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 36,
+      "title": "Queued indexes can be unique",
+      "requirement": "Extend `create_index(plan, name, columns, *, unique=False, if_not_exists=False)`. A unique request emits `CREATE UNIQUE INDEX`, so duplicate values are rejected after the rebuild; existing uniqueness is still preserved.",
+      "one_behavior_delta": "Unique index creation during rebuild.",
+      "preconditions": [
+        "Rounds 1 through 35 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "A unique index on n rejects a second row with the same n.",
+        "A reflected unique index stays unique."
+      ],
+      "errors_side_effects": "SQLite raises IntegrityError when the created index finds duplicates.",
+      "public_discriminator": "Unique enforcement after apply.",
+      "private_discriminator": "unique=True is carried through the queued request, not inferred from the name.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r13_test_public.py:1-27"
+      ],
+      "reference_feasibility": "Prefix adds create_index on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 37,
+      "title": "new_name renames the rebuilt table",
+      "requirement": "Extend `Plan(..., new_name=None)`. A non-empty new_name becomes `final_name`; the rebuilt table is renamed to it, the original table is gone, and indexes are created against the new table name. An empty or non-string new_name raises `CommandError`.",
+      "one_behavior_delta": "Rebuilding into a renamed destination table.",
+      "preconditions": [
+        "Rounds 1 through 36 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "new_name=\"renamed\" leaves only `renamed` with the original rows.",
+        "ix_n still exists on `renamed`."
+      ],
+      "errors_side_effects": "CommandError for an empty or non-string destination before DDL.",
+      "public_discriminator": "Table inventory, rows and index on the renamed table.",
+      "private_discriminator": "A destination colliding with an existing table reaches SQLite and is handled transactionally in a later round.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r14_test_public.py:1-28"
+      ],
+      "reference_feasibility": "Prefix adds Plan on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 38,
+      "title": "Named CHECK constraints are preserved",
+      "requirement": "Extend rebuild DDL to carry table-level `CONSTRAINT <name> CHECK (<expr>)` clauses whose referenced columns all survive. The parser reads sqlite_master, matches balanced parentheses, and ignores unnamed or column-level CHECKs. A preserved constraint still rejects violating inserts after rebuild.",
+      "one_behavior_delta": "Named table CHECK constraints survive a rebuild.",
+      "preconditions": [
+        "Rounds 1 through 37 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "A table with `CONSTRAINT ck_n CHECK (n > 0)` still rejects n = -1 after rebuild.",
+        "Existing valid rows are copied unchanged."
+      ],
+      "errors_side_effects": "Checks referencing removed columns are omitted at this round; the next round rejects that request.",
+      "public_discriminator": "Constraint enforcement after rebuild.",
+      "private_discriminator": "A check using a quoted identifier still resolves its column.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r20_test_public.py:1-29"
+      ],
+      "reference_feasibility": "Prefix adds _check_constraints, _create_sql, _preserved_checks, _referenced_columns, apply on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 39,
+      "title": "Dropping a CHECK-referenced column is rejected",
+      "requirement": "Extend `_preserved_checks` so a named CHECK whose expression references a column absent from the final target columns raises `CommandError` containing `constraint` and the missing names, before any DDL. The original table and rows remain usable.",
+      "one_behavior_delta": "Constraint preservation refuses destructive column removal.",
+      "preconditions": [
+        "Rounds 1 through 38 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "Dropping n under `CHECK (n > 0)` raises CommandError.",
+        "PRAGMA table_info still lists n and data is intact."
+      ],
+      "errors_side_effects": "CommandError before CREATE TABLE.",
+      "public_discriminator": "Drop rejection and untouched source.",
+      "private_discriminator": "A check referencing only surviving columns still passes.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r20_test_public.py:1-29"
+      ],
+      "reference_feasibility": "Prefix adds _preserved_checks on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 40,
+      "title": "Failed rebuilds roll back completely",
+      "requirement": "Wrap the rebuild DDL and index creation in a `SAVEPOINT sqlitebatch` / `ROLLBACK TO` / `RELEASE` transaction. Any failure after the temporary table is created restores the original table, rows, indexes and any colliding table, and leaves no temporary table.",
+      "one_behavior_delta": "Atomic rebuild failure handling.",
+      "preconditions": [
+        "Rounds 1 through 39 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "Renaming onto an existing table raises sqlite3.OperationalError and both tables keep their rows.",
+        "A unique index over duplicate values raises IntegrityError and the source table has no index and unchanged rows."
+      ],
+      "errors_side_effects": "The original exception propagates after rollback; no partial rebuild survives.",
+      "public_discriminator": "Post-failure table inventory, rows and indexes.",
+      "private_discriminator": "The connection remains usable for a corrected plan after the failure.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r18_test_public.py:1-25",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r19_test_public.py:1-25"
+      ],
+      "reference_feasibility": "Prefix adds apply on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    },
+    {
+      "round": 41,
+      "title": "Primary keys and NOT NULL survive the rebuild",
+      "requirement": "Extend column DDL to include `PRIMARY KEY` for reflected primary-key columns. After a no-op rebuild, primary-key uniqueness and NOT NULL constraints still reject invalid inserts and existing key values are unchanged.",
+      "one_behavior_delta": "Primary-key constraints persist through the rebuild.",
+      "preconditions": [
+        "Rounds 1 through 40 are implemented and their behavior is preserved."
+      ],
+      "observable_examples": [
+        "Rebuilt `id INTEGER PRIMARY KEY` rejects a duplicate id.",
+        "A rebuilt `code TEXT NOT NULL` rejects NULL."
+      ],
+      "errors_side_effects": "SQLite raises IntegrityError for violations after rebuild.",
+      "public_discriminator": "Duplicate primary key rejection.",
+      "private_discriminator": "NOT NULL rejection and preserved key values.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt02-alembic-batch-sqlite-k41-v5.3-builder/tests/acceptance/test_r10_test_public.py:3-30"
+      ],
+      "reference_feasibility": "Prefix adds _column_ddl on the standard-library sqlite3 implementation; earlier prefixes are unchanged.",
+      "difficulty_risk": "low: one bounded behavior verified against an in-memory sqlite3 database."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add `explain(plan)` returning, without executing them, the ordered tuple of DDL/DML statements a rebuild would run, excluding SAVEPOINT/ROLLBACK/RELEASE transaction control and raising the same pre-DDL CommandErrors as apply.",
+      "independent_behavior": "Dry-run SQL reporting for a rebuild plan.",
+      "base_precondition": "Canonical Plan with column and index mutations is constructed.",
+      "gold_discriminator": "explain reports the CREATE TABLE, INSERT SELECT, DROP and index statements and leaves the database untouched.",
+      "partial_mutant": "explain executes the rebuild and returns an empty tuple.",
+      "public_behavior": "Statement sequence and unchanged sqlite_master after explain.",
+      "regression_scope": "apply still executes the same operations in the same order."
+    },
+    {
+      "future": 2,
+      "requirement": "Add an opt-in `Plan(..., ignore_case=True)` policy under which add_column, rename_column, drop_column, create_index, drop_index and rename_index (and the index planning inside apply) compare identifiers case-insensitively, resolve anchors, columns and index names to their declared spelling, and reject case-variant collisions with the published CommandErrors before any DDL.",
+      "independent_behavior": "One identifier-comparison policy applied consistently across every column and index operation and apply-time index planning.",
+      "base_precondition": "Canonical 41-round Plan with add_column anchors, rename_column collision checks, drop_column and index create/drop/rename planning, all comparing exact spellings.",
+      "gold_discriminator": "With ignore_case=True a plan that adds `NAME`, renames `NAME`, drops `NAME`, creates `IX_N` and renames `IX_N` against a table with `name` and `ix_n` is resolved to the declared spellings, while case-variant collisions raise the published CommandErrors before DDL.",
+      "partial_mutant": "Folds case only in add_column, or resolves spellings without detecting case-variant collisions.",
+      "public_behavior": "Plan(conn, 'items', ignore_case=True): add_column(Column('NAME')) on a table with `name` raises CommandError('... already exists ...'); rename_column(plan, 'NAME', 'label') renames the declared column.",
+      "regression_scope": "ignore_case=False exact-spelling planning and errors, placement, index and CHECK preservation, rollback.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add `default_from_python(value)` that converts None, str, int, float and bool into SQLite literal text for `Column.default`.",
+        "reason": "The retired future was a stand-alone Python-value-to-SQL-literal helper (ref delta 16 lines, solved by Qwen on every repository); the replacement is a Plan-wide policy that must reach every existing name check."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add `rename_columns(plan, mapping)` applying several renames atomically: every target must be free of all current columns, queued additions and queued rename targets, so swaps and cycles are rejected before any pair is queued.",
+      "independent_behavior": "Bulk column renaming.",
+      "base_precondition": "Canonical rename_column plans are supported.",
+      "gold_discriminator": "A swap of two names is rejected because intermediate targets collide; a disjoint mapping applies.",
+      "partial_mutant": "Renames are applied sequentially without collision detection.",
+      "public_behavior": "Scheme and values after a disjoint bulk rename; CommandError for a swap.",
+      "regression_scope": "Single rename_column behavior is unchanged."
+    },
+    {
+      "future": 4,
+      "requirement": "Add first-class primary keys: reflect a multi-column key in key order and rebuild it as one composite key through no-op rebuilds, renames, drops and additions, and add `set_primary_key(plan, columns)` to replace the key with validated final column names (CommandError before DDL for invalid or unknown names, IntegrityError with full rollback on violating data).",
+      "independent_behavior": "Composite primary-key preservation and replacement flowing through reflection, rename, drop, add and rebuild DDL.",
+      "base_precondition": "Canonical 41-round rebuild emitting per-column PRIMARY KEY for reflected key columns, with rename, drop, add, index and CHECK planning.",
+      "gold_discriminator": "A table with PRIMARY KEY (code, region) rebuilds with the same key order through renames, drops and additions; set_primary_key replaces the key; invalid keys are CommandErrors before DDL and violating data rolls back with IntegrityError.",
+      "partial_mutant": "Implements set_primary_key only, leaving reflected composite keys unrebuildable, or skips key validation.",
+      "public_behavior": "After a no-op rebuild of PRIMARY KEY (code, region), PRAGMA table_info reports code=1, region=2, a duplicate full key is rejected and a repeated component is accepted.",
+      "regression_scope": "Single-column keys, NOT NULL, defaults, indexes, named CHECK, new_name, rollback and earlier errors.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add `create_index(..., where=None)` for a non-empty partial-index predicate and reflect/index partial indexes during rebuild, carrying each predicate verbatim; an empty or non-string predicate raises CommandError.",
+        "reason": "The retired partial-index future was a small additive change (ref delta 45 lines) that Qwen solved on every repository; the replacement changes the shared reflection/DDL path that rename, drop, add and apply all use."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add an opt-in `Plan(..., idempotent=True)` mode in which add_column, drop_column, rename_column, create_index and rename_index skip steps whose outcome already holds in the table, keep the published errors for everything else, and make apply a no-op without any DDL/DML when the plan is already satisfied, so re-running a migration converges.",
+      "independent_behavior": "Re-runnable migrations: every queueing operation and apply must agree on what an already-applied step is.",
+      "base_precondition": "Canonical 41-round Plan with add/rename/drop column and create/rename index helpers that raise CommandError for steps whose outcome already holds.",
+      "gold_discriminator": "With idempotent=True the same migration run three times converges and the re-runs execute no DDL/DML; half-applied tables converge; default mode still raises every published error.",
+      "partial_mutant": "Skips only add_column/drop_column, or swallows every error in idempotent mode, or rebuilds even when the plan is already satisfied.",
+      "public_behavior": "A migration that renames name->label, drops legacy, adds score and renames ix_old->ix_n leaves sqlite_master byte for byte unchanged when run again with idempotent=True.",
+      "regression_scope": "Default planning and errors, placement, indexes, CHECK, keys, new_name and rollback.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Return a `RebuildReport` from `apply` with the final table name, executed rename pairs, sorted dropped columns, sorted added columns and sorted created index names.",
+        "reason": "The retired RebuildReport future was a pure return-value addition (ref delta 28 lines) that Qwen solved on every repository; the replacement is a policy that must pass through five existing operations and the apply lifecycle."
+      }
+    }
+  ],
+  "review_status": "draft"
+}

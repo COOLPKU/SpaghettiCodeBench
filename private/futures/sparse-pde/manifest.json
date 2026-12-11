@@ -1,0 +1,87 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "sparse-pde",
+  "base_reference": "private/references/sparse-pde-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add --initial guess.mtx to numsim sparse-solve and numsim poisson: a Matrix Market array vector with one entry per unknown that replaces the zero starting iterate of CG (none and jacobi preconditioning) and of the poisson Jacobi solver; the residual history starts with the relative 2-norm residual of the guess, a guess meeting --tol does zero iterations, --maxiter 0 returns the guess, an all-zero or omitted guess is the canonical start, and a missing, malformed, wrong-length or non-finite guess exits nonzero without writing output or history (as do all inputs the commands already reject).",
+      "independent_behavior": "Callers can warm-start every iterative solve, which must flow through the shared option parsing, input loading, solver initialisation, residual history and report path of both commands.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/sparse-pde-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add --transpose to numsim sparse-solve: transpose the square input operator with csr_transpose and solve the transposed system A^T x = b. Because a transposed non-symmetric operator is outside CG's SPD contract, --transpose is accepted only with --solver jacobi and --precond none; sparse-solve also selects the canonical simultaneous unit-weight Jacobi solver. Without --transpose the CG paths keep canonical behavior. A rectangular operator, a right-hand side of the wrong length, --transpose with cg, or a preconditioned Jacobi request exits nonzero without writing output or history.",
+        "reason": "The old future was a 25-line stand-alone Jacobi addition to one command that Qwen solved on every repository; the replacement must reach the argument parsing and solver initialisation of both commands and three solver paths."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add --residual path to numsim sparse-solve and numsim poisson: after a valid solve write the true residual vector r = b - A x of the returned solution (the assembled, boundary-constrained system for poisson, the zero iterate giving r = b with --maxiter 0) as a Matrix Market array vector whose relative 2-norm is the printed residual; a missing option value, an unwritable destination exits nonzero, input errors write no residual file, and all other outputs are unchanged.",
+      "independent_behavior": "Callers can export the true residual of every solve, which must flow through the solver report, the assembled system and the shared vector serializer of both commands.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/sparse-pde-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add --omega w to numsim poisson for --solver jacobi. The iteration is simultaneous and weighted: x_new[i] = x[i] + w * (b[i] - (A x)[i]) / A[i][i], with a residual history containing the relative 2-norm residual before the first step and after every step. Omitting --omega and --omega 1 reproduce canonical unit-weight Jacobi byte for byte, divergent over-relaxation stops at --maxiter with converged: no and reason: iteration_limit, and --omega outside the open interval (0,2) or combined with a non-Jacobi solver exits nonzero without writing output.",
+        "reason": "The old future was a 35-line option on one command; Qwen failed it on all three repositories only through unpublished pins (history precision at 1e-11, the reason label iteration_limit), and the same final snapshots pass once those pins are relaxed, so it did not depend on repository structure."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Make the result files of numsim sparse-solve and numsim poisson safe: when --output and/or --history are given, every requested file is written completely or no requested path is created or modified (an unwritable destination exits nonzero without a report, leaves existing files byte-identical, absent paths absent and no temporary files behind); success replaces existing files with the canonical bytes; and --output/--history may not name the same path string as an input file (--input/--rhs, or --source and the --bc-* files) or as each other, which exits nonzero without a report, creating nothing and leaving the input unchanged.",
+      "independent_behavior": "Result files of every solve command are committed atomically and never clobber the command's own inputs.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/sparse-pde-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add numsim mm-write --input A.mtx --output B.mtx [--symmetric-output]. Without the flag the matrix is read and written by the canonical general writer. With --symmetric-output the output uses the symmetric banner and emits each diagonal entry once and each off-diagonal pair only in the upper triangle, with zero entries omitted; the canonical reader expands it back to the original matrix exactly, and rewriting the expansion reproduces the same bytes. --symmetric-output for a non-square or non-symmetric matrix exits nonzero without creating the output file, and the general writer bytes are unchanged.",
+        "reason": "The old future was a stand-alone new command that Qwen solved on every repository; the replacement changes the shared result-file pipeline of both solve commands (commit, failure cleanup and input-aliasing checks)."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add --atol a (finite, greater than zero) to numsim sparse-solve and numsim poisson: a solve has converged as soon as the relative 2-norm residual is at most --tol or the absolute residual norm ||b - A x||_2 is at most a, at the starting iterate, after every step and in the final report (converged and reason describe the true residual of the returned solution); printed residual and history stay relative, --maxiter still bounds the run, omitting --atol is canonical, and a zero, negative, non-finite, unparsable or missing value exits nonzero without output.",
+      "independent_behavior": "A second absolute stopping criterion that every solver path (CG none/jacobi, poisson Jacobi) must honour at the initial check, per step and in the final convergence decision.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/sparse-pde-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add --norm l2|inf to numsim sparse-solve and numsim poisson. The selected norm both decides convergence and supplies the reported residual and history values, using the relative infinity norm max_i |b[i]-(A x)[i]| / max(max_i |b[i]|, 1) or the canonical relative 2-norm. When --norm is present the four-line report gains a trailing norm: l2 or norm: inf line; when it is omitted, stopping, solutions, histories and output bytes are exactly canonical. --norm l2 is numerically identical to the default apart from the naming line, and an unknown norm name exits nonzero before reading input or writing output.",
+        "reason": "Qwen failed the old future on all three repositories only through unpublished pins (exact history/report equality at 1e-13, 17-digit formats, a final history entry that the repositories do not recompute); the same final snapshots pass once the pins are relaxed, so it did not depend on repository structure."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Make --solver, --precond, --tol and --maxiter optional in numsim sparse-solve (defaults cg, none, 1e-8, 1000) and --solver, --tol and --maxiter optional in numsim poisson (defaults jacobi, 1e-8, 1000): omitting any subset is byte-identical to passing the defaults, including a run stopped by the default bound; invalid given values are rejected rather than defaulted; the other options stay required and a command missing one exits nonzero without output.",
+      "independent_behavior": "Shared option defaults that both commands' argument parsing, required-option checks and solver setup must honour consistently.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/sparse-pde-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add --precond symmetric-scale to numsim sparse-solve for CG: form S = diag(A)^-1/2, solve (S A S) y = S b with unpreconditioned CG, map back with x = S y, and report the solution of the original system with residual, final history entry and convergence decision recomputed against the original A and b. --precond none and jacobi remain canonical. A zero, negative or non-finite diagonal entry, a non-square operator, a mismatched right-hand side or an unknown preconditioner exits nonzero without writing output or history.",
+        "reason": "Qwen failed the old future on all three repositories only through unpublished pins (a private C entry point solve_cg_symmetric_scale, the reason label iteration_limit, exact 1e-12/1e-16 equalities on 7-digit outputs); the same final snapshots pass once the pins are relaxed, so it did not depend on repository structure."
+      }
+    }
+  ]
+}

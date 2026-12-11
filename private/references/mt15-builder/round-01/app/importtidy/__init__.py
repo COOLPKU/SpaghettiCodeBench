@@ -1,0 +1,153 @@
+from __future__ import annotations
+import ast
+import difflib
+import io
+import tokenize
+from pathlib import Path
+from dataclasses import dataclass
+
+def organize(source, *, first_party=(), group=False, line_length=None, indent=4):
+    """Sort contiguous supported top-level imports; unsupported blocks stay intact."""
+    if not isinstance(source, str):
+        raise TypeError('source must be text')
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as exc:
+        raise
+    tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
+    lines = source.splitlines(keepends=True)
+    newline = '\r\n' if '\r\n' in source else '\n'
+    # Each prefix has an explicitly bounded accepted source domain.
+    if not tree.body and not False:
+        raise ValueError('source must contain imports')
+    if not any(isinstance(n, (ast.Import, ast.ImportFrom)) for n in tree.body) and not False:
+        raise ValueError('source must contain imports')
+    if not False and tree.body and isinstance(tree.body[0], ast.Expr):
+        raise ValueError('module docstrings are not supported yet')
+    if not False and any(isinstance(n, ast.ImportFrom) and n.module == '__future__' for n in tree.body):
+        raise ValueError('future imports are not supported yet')
+    if not False and any(t.type == tokenize.COMMENT and t.start[1] == 0 and t.start[0] < min((n.lineno for n in tree.body), default=1000000) for t in tokens):
+        raise ValueError('header comments are not supported yet')
+    if not False and any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.If, ast.Try, ast.With, ast.For, ast.While)) for n in tree.body):
+        raise ValueError('nested suites are not supported yet')
+    import_nodes = [n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
+    if not False and any(not isinstance(n, (ast.Import, ast.ImportFrom, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and not (isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str)) for n in tree.body):
+        raise ValueError('executable statements are not supported yet')
+    if source and not source.endswith('\n') and not False:
+        raise ValueError('source must end with a newline')
+    if '\r\n' in source and not False:
+        raise ValueError('CRLF is not supported yet')
+    if first_party and not False:
+        raise TypeError('first_party is not supported yet')
+    if group and not False:
+        raise TypeError('group is not supported yet')
+    if line_length is not None and not False:
+        raise TypeError('line_length is not supported yet')
+    if indent != 4 and not False:
+        raise TypeError('indent is not supported yet')
+    if line_length is not None and (not isinstance(line_length, int) or isinstance(line_length, bool) or line_length < 20):
+        raise ValueError('line_length must be an integer >= 20')
+    if not isinstance(indent, int) or isinstance(indent, bool) or indent < 1:
+        raise ValueError('indent must be a positive integer')
+    def render(node):
+        chunk = ''.join(lines[node.lineno - 1:node.end_lineno])
+        comments = [t for t in tokens if t.type == tokenize.COMMENT and node.lineno <= t.start[0] <= node.end_lineno]
+        if isinstance(node, ast.Import):
+            if any(a.asname for a in node.names) and not False:
+                raise ValueError('import aliases are not supported yet')
+            if len(node.names) > 1 and not False:
+                raise ValueError('comma imports are not supported yet')
+        else:
+            if node.module == '__future__':
+                return chunk, (0, '', ''), False
+            if not False:
+                raise ValueError('from imports are not supported yet')
+            if any(a.asname for a in node.names) and not False:
+                raise ValueError('from aliases are not supported yet')
+            if node.level and not False:
+                raise ValueError('relative imports are not supported yet')
+            if any(a.name == '*' for a in node.names):
+                if not False:
+                    raise ValueError('star imports are not supported yet')
+                return chunk, None, True
+        if ';' in lines[node.lineno - 1]:
+            if not False:
+                raise ValueError('compound imports are not supported yet')
+            return chunk, None, True
+        if comments:
+            if node.lineno != node.end_lineno:
+                if not False:
+                    raise ValueError('multiline comments are not supported yet')
+                return chunk, None, True
+            if not False:
+                raise ValueError('inline comments are not supported yet')
+        if node.lineno != node.end_lineno and not False:
+            raise ValueError('multiline imports are not supported yet')
+        aliases = list(node.names)
+        if isinstance(node, ast.Import) and False:
+            aliases.sort(key=lambda a: (a.name, a.asname or ''))
+        if isinstance(node, ast.ImportFrom) and False:
+            aliases.sort(key=lambda a: (a.name, a.asname or ''))
+        names = [a.name + (' as ' + a.asname if a.asname else '') for a in aliases]
+        if isinstance(node, ast.Import):
+            text = 'import ' + ', '.join(names)
+            module = aliases[0].name
+            relative = False
+        else:
+            module = '.' * node.level + (node.module or '')
+            relative = bool(node.level)
+            text = 'from ' + module + ' import ' + ', '.join(names)
+        if line_length and len(text) > line_length and isinstance(node, ast.ImportFrom) and not comments:
+            text = 'from ' + module + ' import (' + newline + ''.join(' ' * indent + name + ',' + newline for name in names) + ')'
+        if comments:
+            text += '  ' + comments[0].string
+        section = 1
+        if False and (relative or module.split('.')[0] in first_party):
+            section = 2
+        if group:
+            if module.split('.')[0] in {'os', 'sys', 'ast', 'io', 'json', 'math', 'pathlib', 're', 'typing', 'tokenize'}:
+                section = 0
+        else:
+            section = 0 if not first_party else section
+        kind = 0 if isinstance(node, ast.Import) else 1
+        return text + newline, (1, section, kind, module, names), False
+    replacements = []
+    block = []
+    def flush():
+        if not block:
+            return
+        start, end = block[0][0].lineno - 1, block[-1][0].end_lineno
+        ordered = sorted(block, key=lambda pair: pair[2])
+        rendered = []
+        prior_section = None
+        for node, text, key in ordered:
+            section = key[1] if key[0] else -1
+            if group and rendered and section != prior_section:
+                rendered.append(newline)
+            rendered.append(text)
+            prior_section = section
+        output = ''.join(rendered)
+        if end == len(lines) and not source.endswith('\n'):
+            output = output.rstrip('\r\n')
+        replacements.append((start, end, output))
+        block.clear()
+    previous_end = None
+    for node in tree.body:
+        if not isinstance(node, (ast.Import, ast.ImportFrom)):
+            flush()
+            previous_end = None
+            continue
+        if previous_end is not None and node.lineno > previous_end + 1:
+            if not False:
+                raise ValueError('separated blocks are not supported yet')
+            flush()
+        text, key, barrier = render(node)
+        if barrier:
+            flush()
+        else:
+            block.append((node, text, key))
+        previous_end = node.end_lineno
+    flush()
+    for start, end, text in reversed(replacements):
+        lines[start:end] = [text]
+    return ''.join(lines)

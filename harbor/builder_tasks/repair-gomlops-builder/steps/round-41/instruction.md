@@ -1,0 +1,1 @@
+Add `Registry.ExportJSON() ([]byte, error)` returning canonical JSON for all models sorted by name, each model's versions descending by number, and normalized nested map/tag ordering. Equivalent registries produce byte-identical read-only exports; empty state is a valid empty collection.

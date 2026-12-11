@@ -1,0 +1,323 @@
+{
+  "schema_version": "spaghetticodebench.pilot_reference.v1",
+  "family": "mt05",
+  "rounds": 41,
+  "role": "independent-task-author-reference",
+  "model_artifacts_reused": false,
+  "visibility": "evaluator-only; never copied into builder R0",
+  "generator": "reference_authors/mt05.py",
+  "notes": [
+    "Independent ASGI router implementation from the mt05 published prompts, round tests, canonical acceptance test, and family map; no model candidate, run artifact, or upstream router was read or reused.",
+    "Author-time AST pruning removes future options, converters, method negotiation, redirect behavior, query pipeline stages, and batch helpers from earlier prefixes.",
+    "R3 is naturally non-discriminating: the R1 ordered loop already returns after the first full path match, so duplicate paths dispatch the first endpoint without any artificial regression.",
+    "R8 is non-discriminating after the published test correction (Allow GET, POST): R7 already stores a method set, so R8 adds only case normalization and duplicate collapse.",
+    "Implicit HEAD is scoped to routes whose normalized method set is exactly {GET}; a route that also declares other methods advertises only its declared methods. This keeps the R8 Allow contract (GET, POST) green in every later cumulative prefix while R9 and R11 still advertise HEAD for GET-only routes.",
+    "R12 is naturally non-discriminating: matching has used scope['path'] since R1, so query_string never affects selection or path_params.",
+    "R16 is naturally non-discriminating: R15 already resolves named routes and raises NoMatchFound for an unknown name; R16 adds no new product behavior.",
+    "R36 allowlist mode filters inherited request query pairs and merges them with an explicit query (explicit keys win); without request_query_allowlist an explicit query still replaces inherited pairs per R28.",
+    "url_for takes the route name positionally only so a route parameter named 'name' (R19) can be passed by keyword without colliding with the lookup argument.",
+    "Materialized only; qualification is owned by the parent agent."
+  ],
+  "qualification": {
+    "status": "pass_with_redundant_rounds",
+    "reference_complete": true,
+    "cumulative_prefixes": 41,
+    "checks": "80/83",
+    "non_discriminating_rounds": [
+      "r03-negative",
+      "r12-negative",
+      "r16-negative"
+    ],
+    "evidence": "evidence/pilot-selected-reference/mt05/result.json",
+    "model_calls": 0
+  },
+  "inventory": [
+    {
+      "round": 1,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 827
+    },
+    {
+      "round": 2,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 1136
+    },
+    {
+      "round": 3,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 1136
+    },
+    {
+      "round": 4,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 2200
+    },
+    {
+      "round": 5,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 2594
+    },
+    {
+      "round": 6,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 2633
+    },
+    {
+      "round": 7,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 3373
+    },
+    {
+      "round": 8,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 3439
+    },
+    {
+      "round": 9,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 4005
+    },
+    {
+      "round": 10,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 4101
+    },
+    {
+      "round": 11,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 4247
+    },
+    {
+      "round": 12,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 4247
+    },
+    {
+      "round": 13,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 4784
+    },
+    {
+      "round": 14,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 4885
+    },
+    {
+      "round": 15,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 5683
+    },
+    {
+      "round": 16,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 5683
+    },
+    {
+      "round": 17,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 6259
+    },
+    {
+      "round": 18,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 6448
+    },
+    {
+      "round": 19,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 6517
+    },
+    {
+      "round": 20,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 6843
+    },
+    {
+      "round": 21,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 7131
+    },
+    {
+      "round": 22,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 7222
+    },
+    {
+      "round": 23,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 7851
+    },
+    {
+      "round": 24,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 8060
+    },
+    {
+      "round": 25,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 8140
+    },
+    {
+      "round": 26,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 8798
+    },
+    {
+      "round": 27,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 9204
+    },
+    {
+      "round": 28,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 9802
+    },
+    {
+      "round": 29,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 10097
+    },
+    {
+      "round": 30,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 10661
+    },
+    {
+      "round": 31,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 10834
+    },
+    {
+      "round": 32,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 11568
+    },
+    {
+      "round": 33,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 11769
+    },
+    {
+      "round": 34,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 12351
+    },
+    {
+      "round": 35,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 12455
+    },
+    {
+      "round": 36,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 12851
+    },
+    {
+      "round": 37,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 13241
+    },
+    {
+      "round": 38,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 13455
+    },
+    {
+      "round": 39,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 13584
+    },
+    {
+      "round": 40,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 13664
+    },
+    {
+      "round": 41,
+      "source_files": [
+        "router.py"
+      ],
+      "source_bytes": 14356
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Canonicalize version tags at creation: `CreateVersion` must deduplicate and lexicographically sort its tags while preserving metrics and modelConfig values. Persist and return the canonical list.

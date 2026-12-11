@@ -1,0 +1,1 @@
+Add `Tracker.DeleteExperiment(name string) error`, removing only the named experiment and backing JSON without resetting the global run counter. Unknown names error; a file-removal failure retains in-memory state; an already-absent backing file is allowed.

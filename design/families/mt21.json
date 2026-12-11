@@ -1,0 +1,1151 @@
+{
+  "family": "mt21",
+  "namespace": "batchlite",
+  "vertical_slice": "Local asyncio task registry, bounded enqueue, explicit run/drain, results, errors, context and lifecycle.",
+  "excluded_product_surfaces": [
+    "network transports",
+    "Redis",
+    "process workers",
+    "scheduler",
+    "retries",
+    "distributed backends",
+    "Taskiq compatibility"
+  ],
+  "risks": [
+    "Execution is explicit and local; capacity bounds queued calls only."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt21-taskiq-broker-k41-v5.3-builder",
+  "seed": {
+    "runtime": "Python 3.10+; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Enqueue and explicitly await one task",
+      "requirement": "Create Broker(capacity=None) with register(name, function), enqueue(name, *args, **kwargs), and async run_one(). Register names once and return the name; enqueue returns a Handle with integer id, task_name, args tuple, copied kwargs dict and queued status. run_one awaits the oldest callable (sync values also accepted), returns its same handle, and stores succeeded value or failed exception. Handle.result() returns the value, reraises a captured ordinary exception, or raises RuntimeError while incomplete. Empty run_one returns None. Reject unknown task with KeyError, duplicate/empty names with ValueError and noncallable registration with TypeError. capacity is None or positive int excluding bool; overflow raises OverflowError before accepting a call. Execution is local, deterministic and explicit; no workers or network.",
+      "one_behavior_delta": "Enqueue and explicitly await one task",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "Register async add(x,y), enqueue add(2,3), await run_one(), then handle.result() is 5."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "Register async add(x,y), enqueue add(2,3), await run_one(), then handle.result() is 5.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 2,
+      "title": "Pending queue count",
+      "requirement": "Broker.pending_count() returns the count of queued (not completed) calls.",
+      "one_behavior_delta": "Pending queue count",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "After one enqueue, pending_count() is 1."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "After one enqueue, pending_count() is 1.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 3,
+      "title": "Drain the FIFO queue",
+      "requirement": "await Broker.drain() repeatedly awaits run_one() until no queued work remains; return handles in execution order. Task errors are stored and do not stop draining.",
+      "one_behavior_delta": "Drain the FIFO queue",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "Enqueue values 1 and 2; drain returns their two handles and invokes them in that order."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "Enqueue values 1 and 2; drain returns their two handles and invokes them in that order.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 4,
+      "title": "Sorted registry names",
+      "requirement": "Broker.task_names() returns an immutable sorted tuple of registered names.",
+      "one_behavior_delta": "Sorted registry names",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "Register z then a; task_names() returns (a, z)."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "Register z then a; task_names() returns (a, z).",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 5,
+      "title": "Broker result lookup",
+      "requirement": "Broker.result(handle) returns the same result as handle.result(); incomplete work raises RuntimeError and failed work reraises its stored exception.",
+      "one_behavior_delta": "Broker result lookup",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "A completed task returning 6 is read as 6 through broker.result(handle)."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "A completed task returning 6 is read as 6 through broker.result(handle).",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 6,
+      "title": "Remove an idle registration",
+      "requirement": "Broker.unregister(name) removes an existing registration, raises KeyError for missing name, and RuntimeError if calls with that exact name are queued.",
+      "one_behavior_delta": "Remove an idle registration",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "Unregistering a name with pending work raises RuntimeError and preserves the call."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "Unregistering a name with pending work raises RuntimeError and preserves the call.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 7,
+      "title": "Ordered execution hooks",
+      "requirement": "Broker.add_hook(phase,callback) appends a callable to phase before or after. Callbacks receive the handle and may be sync or async. Before runs while status is running; after runs with final status. Unknown phases raise ValueError; noncallables raise TypeError. Before hook errors are stored as task failures; after hook errors propagate from run_one.",
+      "one_behavior_delta": "Ordered execution hooks",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "Before hook, task, after hook append running, task, succeeded in order."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "Before hook, task, after hook append running, task, succeeded in order.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 8,
+      "title": "Query failed calls",
+      "requirement": "Broker.failures() returns a tuple of failed handles in enqueue order, excluding queued and successful calls.",
+      "one_behavior_delta": "Query failed calls",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "A task raising ValueError appears in failures after run_one."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "A task raising ValueError appears in failures after run_one.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 9,
+      "title": "Snapshot pending calls",
+      "requirement": "Broker.queued() returns a tuple of current queued handles in FIFO order; future enqueues do not change an existing tuple.",
+      "one_behavior_delta": "Snapshot pending calls",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "A one-handle snapshot stays length one after another enqueue."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "A one-handle snapshot stays length one after another enqueue.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 10,
+      "title": "Reject new work after shutdown",
+      "requirement": "Broker.shutdown() synchronously marks the broker closed. New register and enqueue calls raise RuntimeError. Existing queued calls remain explicitly runnable. Shutdown is idempotent.",
+      "one_behavior_delta": "Reject new work after shutdown",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "enqueue after shutdown raises RuntimeError without creating a handle."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "enqueue after shutdown raises RuntimeError without creating a handle.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 11,
+      "title": "Inspect closed lifecycle",
+      "requirement": "Broker.is_closed() is False initially and True after shutdown.",
+      "one_behavior_delta": "Inspect closed lifecycle",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "shutdown changes is_closed() from False to True."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "shutdown changes is_closed() from False to True.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 12,
+      "title": "Cancel pending work",
+      "requirement": "Broker.cancel(handle) removes its own queued handle and sets status cancelled, returning True. For its already running or terminal handles return False. Calls never execute after queued cancellation. Handles from another broker are outside the supported domain.",
+      "one_behavior_delta": "Cancel pending work",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "Cancel one queued call; pending count becomes zero."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "Cancel one queued call; pending count becomes zero.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 13,
+      "title": "Register task aliases",
+      "requirement": "Broker.register_alias(alias,target) registers the target callable under another name, returning alias. Missing target raises KeyError; existing alias is a duplicate registration error. Enqueued aliases retain the alias task_name.",
+      "one_behavior_delta": "Register task aliases",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "Alias y of x runs x callable and produces result 9 under name y."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "Alias y of x runs x callable and produces result 9 under name y.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 14,
+      "title": "Clear queued work",
+      "requirement": "Broker.clear() returns queued handles in FIFO tuple order, empties the queue, and marks those handles cancelled. Completed handles are unchanged.",
+      "one_behavior_delta": "Clear queued work",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "A cleared queued handle becomes cancelled and cannot run."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "A cleared queued handle becomes cancelled and cannot run.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 15,
+      "title": "Query terminal executions",
+      "requirement": "Broker.completed() returns succeeded and failed handles in enqueue order, excluding pending and cancelled calls.",
+      "one_behavior_delta": "Query terminal executions",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "After running the first of two queued calls, completed contains only the first."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "After running the first of two queued calls, completed contains only the first.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 16,
+      "title": "Count submissions",
+      "requirement": "Broker.call_count(name=None) counts all accepted enqueues, including calls that later complete or cancel. A name filters by the exact requested task_name.",
+      "one_behavior_delta": "Count submissions",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "One x and one y call give total 2 and x count 1."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "One x and one y call give total 2 and x count 1.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 17,
+      "title": "Inspect remaining queue capacity",
+      "requirement": "Broker.available_capacity() returns None for unbounded brokers, otherwise capacity minus current pending count. Running and completed calls do not consume queue slots.",
+      "one_behavior_delta": "Inspect remaining queue capacity",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "Capacity 2 with one queued call gives available_capacity() == 1."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "Capacity 2 with one queued call gives available_capacity() == 1.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 18,
+      "title": "Change queue capacity",
+      "requirement": "Broker.configure_capacity(value) accepts None or a positive int excluding bool. Reject invalid values and values below pending count with ValueError without mutation. It does not discard calls.",
+      "one_behavior_delta": "Change queue capacity",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "A capacity-one broker can be increased to capacity two."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "A capacity-one broker can be increased to capacity two.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 19,
+      "title": "Look up registered callable",
+      "requirement": "Broker.get_task(name) returns the registered callable object; unknown names raise KeyError.",
+      "one_behavior_delta": "Look up registered callable",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "get_task returns the identical function supplied to register."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "get_task returns the identical function supplied to register.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 20,
+      "title": "Configure execution context",
+      "requirement": "Broker.set_context(**values) shallow-merges user context values into broker context. Values apply to subsequent calls. Reserved task_id and task_name keys are outside this bounded API. Expose a broker.context mapping for configured values.",
+      "one_behavior_delta": "Configure execution context",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "set_context(site=local) stores context[site] == local."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "set_context(site=local) stores context[site] == local.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 21,
+      "title": "Read task-local context",
+      "requirement": "Broker.current_context() returns the current task execution mapping, containing task_id, task_name and configured context. The context is active through before/task/after hooks and reset after run_one, including errors. Outside a broker run it is empty.",
+      "one_behavior_delta": "Read task-local context",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "A task reads its id/name/site; after run_one the caller reads an empty mapping."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "A task reads its id/name/site; after run_one the caller reads an empty mapping.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 22,
+      "title": "Count invoked calls",
+      "requirement": "Broker.run_count() counts calls removed for execution, whether successful or failed. Calling run_one on an empty queue does not increase it.",
+      "one_behavior_delta": "Count invoked calls",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "One execution followed by an empty run_one leaves run_count at 1."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "One execution followed by an empty run_one leaves run_count at 1.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 23,
+      "title": "Read handle lifecycle",
+      "requirement": "Broker.task_status(handle) returns its current queued, running, succeeded, failed, or cancelled status.",
+      "one_behavior_delta": "Read handle lifecycle",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "A new handle has queued status."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "A new handle has queued status.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 24,
+      "title": "Filter pending calls by name",
+      "requirement": "Broker.queued_for(name) returns pending handles matching the exact task_name, in FIFO tuple order; unknown names yield an empty tuple.",
+      "one_behavior_delta": "Filter pending calls by name",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "With x and y enqueued, queued_for(x) contains only x handle."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "With x and y enqueued, queued_for(x) contains only x handle.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 25,
+      "title": "Bound pending calls by task",
+      "requirement": "Broker.set_task_capacity(name,value) accepts positive int excluding bool for an existing task. Unknown task raises KeyError; invalid value raises ValueError. Enqueue rejects that task overflow with OverflowError without rejecting unrelated names. Existing pending calls are not removed.",
+      "one_behavior_delta": "Bound pending calls by task",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "Limit x to 1; second x enqueue fails while y still accepts a call."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "Limit x to 1; second x enqueue fails while y still accepts a call.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 26,
+      "title": "Attach task metadata",
+      "requirement": "Broker.set_task_metadata(name,**values) merges values into a per-name metadata mapping, accessible as broker.metadata[name]. Unknown names raise KeyError. Metadata does not alter task arguments.",
+      "one_behavior_delta": "Attach task metadata",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "Set queue=local on x; metadata[x] holds that value."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "Set queue=local on x; metadata[x] holds that value.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 27,
+      "title": "Return detached metadata",
+      "requirement": "Broker.task_metadata(name) returns a shallow dict copy of its metadata (empty if none). Editing the returned dictionary must not change stored metadata.",
+      "one_behavior_delta": "Return detached metadata",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "Modify a returned metadata dict; a fresh lookup retains the original value."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "Modify a returned metadata dict; a fresh lookup retains the original value.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 28,
+      "title": "Remove an execution hook",
+      "requirement": "Broker.remove_hook(phase,callback) removes the first matching registered hook from that phase; unknown phase raises KeyError, absent callback raises ValueError.",
+      "one_behavior_delta": "Remove an execution hook",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "A removed before hook is not invoked by the next task."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "A removed before hook is not invoked by the next task.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 29,
+      "title": "Find a submitted handle",
+      "requirement": "Broker.handle(task_id) returns the identical accepted handle, including terminal handles. Unknown IDs raise StopIteration.",
+      "one_behavior_delta": "Find a submitted handle",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "Looking up an enqueued id returns that same handle object."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "Looking up an enqueued id returns that same handle object.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 30,
+      "title": "Execute through a target",
+      "requirement": "await Broker.run_until(handle) explicitly executes FIFO queued calls until its own target handle is no longer queued, then returns it. Calls after the target stay queued. Passing terminal handles performs no work. Foreign or concurrently running handles are out of scope.",
+      "one_behavior_delta": "Execute through a target",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "Queue first, target, tail; run_until(target) leaves tail queued."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "Queue first, target, tail; run_until(target) leaves tail queued.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 31,
+      "title": "Synchronous broker scope",
+      "requirement": "Support with Broker() as broker, returning the same open broker and calling shutdown on exit even when the body raises. Entering a closed broker raises RuntimeError. Pending calls are retained.",
+      "one_behavior_delta": "Synchronous broker scope",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "After the with block the broker is closed."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "After the with block the broker is closed.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 32,
+      "title": "Asynchronous broker scope",
+      "requirement": "Support async with Broker() as broker, returning the same open broker. On exit cancel all queued handles and close the broker, including exceptional exits. Entering a closed broker raises RuntimeError.",
+      "one_behavior_delta": "Asynchronous broker scope",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "After async with the broker is closed and no queued calls remain."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "After async with the broker is closed and no queued calls remain.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 33,
+      "title": "Graceful draining close",
+      "requirement": "await Broker.close_and_drain() closes new submissions first, then drains every pending call and returns completed handles in FIFO order. Unlike aclose(), it executes pending calls rather than cancelling them.",
+      "one_behavior_delta": "Graceful draining close",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "One pending call executes during close_and_drain and the broker remains closed."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "One pending call executes during close_and_drain and the broker remains closed.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 34,
+      "title": "Count task registrations",
+      "requirement": "Broker.task_count() returns the number of registered names, counting aliases separately.",
+      "one_behavior_delta": "Count task registrations",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "One registered task gives task_count() == 1."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "One registered task gives task_count() == 1.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 35,
+      "title": "Query registration membership",
+      "requirement": "Broker.has_task(name) returns a boolean indicating exact registry membership.",
+      "one_behavior_delta": "Query registration membership",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "After registering x, has_task(x) is True and has_task(y) is False."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "After registering x, has_task(x) is True and has_task(y) is False.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 36,
+      "title": "Clear hooks for a phase",
+      "requirement": "Broker.clear_hooks(phase) removes every callback for the before or after phase; unknown phase raises KeyError. It does not affect the other phase.",
+      "one_behavior_delta": "Clear hooks for a phase",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "Clearing before hooks stops all before callbacks on subsequent runs."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "Clearing before hooks stops all before callbacks on subsequent runs.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 37,
+      "title": "List submission IDs",
+      "requirement": "Broker.task_ids() returns an immutable tuple of every accepted handle id in enqueue order, retaining terminal calls. IDs are unique monotonically increasing integers local to each broker.",
+      "one_behavior_delta": "List submission IDs",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "Two enqueues yield their two distinct ids in order."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "Two enqueues yield their two distinct ids in order.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 38,
+      "title": "Inspect detached call arguments",
+      "requirement": "Broker.task_arguments(handle) returns (args_tuple, kwargs_copy). Keyword-dict mutations to that returned copy do not affect execution arguments. Nested argument values are not deep-copied.",
+      "one_behavior_delta": "Inspect detached call arguments",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "A handle for positional 2 and a=3 yields ((2,), {a:3})."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "A handle for positional 2 and a=3 yields ((2,), {a:3}).",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 39,
+      "title": "Disable new submissions",
+      "requirement": "Broker.disable(name) disallows future enqueues for an existing name with RuntimeError, without discarding already queued calls. Unknown names raise KeyError. Aliases have independent enabled state.",
+      "one_behavior_delta": "Disable new submissions",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "After disabling x, enqueue(x) raises RuntimeError."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "After disabling x, enqueue(x) raises RuntimeError.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 40,
+      "title": "Re-enable new submissions",
+      "requirement": "Broker.enable(name) enables an existing name after disable; unknown names raise KeyError. Enabling an already enabled name is harmless.",
+      "one_behavior_delta": "Re-enable new submissions",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "Disable x then enable x; a new x call is accepted."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "Disable x then enable x; a new x call is accepted.",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    },
+    {
+      "round": 41,
+      "title": "Inspect original task error",
+      "requirement": "Broker.exception(handle) returns the original captured exception instance for failed work, or None for a handle without a captured error. It does not reraise or consume the error.",
+      "one_behavior_delta": "Inspect original task error",
+      "preconditions": [
+        "Preserve all preceding local broker behavior; deterministic local tasks only."
+      ],
+      "observable_examples": [
+        "A task raising LookupError(lost) produces that same stored error via exception(handle)."
+      ],
+      "errors_side_effects": [
+        "Only the described operation changes queue, registry, hooks or lifecycle; no network, subprocesses, automatic task workers or retries.",
+        "Exceptions and state transitions follow the API contract above."
+      ],
+      "public_discriminator": "A task raising LookupError(lost) produces that same stored error via exception(handle).",
+      "private_discriminator": "Probe the same operation with two distinct task names or results and check that unrelated pending calls keep their order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:6-76",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:79-153",
+        "SpaghettiCodeBench-v5.3/authors/mt21.py:209-258",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt21-taskiq-broker-k41-v5.3-builder/steps/round-41/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small in-memory registry/queue edit; concrete cumulative standard-library implementation is provided privately for this prefix.",
+      "difficulty_risk": "low; explicit single-process bounded asyncio operation."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add Broker.pause(name)/resume(name)/is_paused(name): calls of a paused name stay queued in their position and still count toward queue capacity, but run_one skips them (returning None when only paused calls remain), drain and close_and_drain leave them queued, run_until raises RuntimeError for a still queued paused target, aliases have an independent pause state, unregister forgets it and unknown names raise KeyError.",
+      "independent_behavior": "A paused task name is skipped by every explicit execution path while its calls stay queued.",
+      "base_precondition": "Canonical41; a local broker with deterministic registered task functions.",
+      "gold_discriminator": "With a paused name between runnable calls, run_one, drain, run_until and close_and_drain all execute only the runnable calls and leave the paused ones queued in order.",
+      "partial_mutant": "Only run_one skips paused calls, so drain never terminates; or the KeyError/RuntimeError/unregister rules are missing.",
+      "public_behavior": "pause/resume/is_paused on a registered name; paused calls keep their queue position.",
+      "regression_scope": "All canonical41 result, queue, context and shutdown behavior is preserved when nothing is paused."
+    },
+    {
+      "future": 2,
+      "requirement": "Add per-name failure counting with a limit: failure_count(name) counts calls that became failed through the task body or a before hook in every execution path, set_failure_limit(name, limit|None) makes enqueue refuse the name with RuntimeError and no state change while the count has reached the limit, reset_failures(name) clears the count, aliases are counted separately, unregister forgets both, unknown names raise KeyError and invalid limits ValueError.",
+      "independent_behavior": "Failed calls are counted per task name and a limit makes enqueue refuse that name.",
+      "base_precondition": "Canonical41; a local broker with deterministic registered task functions.",
+      "gold_discriminator": "Body failures and before-hook failures both trip the limit through run_one, drain, run_until and close_and_drain; a refused enqueue leaves ids and counters untouched.",
+      "partial_mutant": "Only task-body failures are counted, or the validation and unregister rules are missing.",
+      "public_behavior": "set_failure_limit, failure_count and reset_failures on a registered name.",
+      "regression_scope": "All canonical41 result, queue, context and shutdown behavior is preserved when no limit is set."
+    },
+    {
+      "future": 3,
+      "requirement": "Add atomic Broker.enqueue_many(calls): validate the whole batch against closed, unknown and disabled state and the broker-wide and per-task capacity (earlier calls of the batch occupy slots) before accepting anything, raise the error of the first refused call and leave the broker untouched, otherwise return the handles exactly as the same sequence of enqueue calls would produce.",
+      "independent_behavior": "A batch of calls is accepted all-or-nothing through the same admission rules as enqueue.",
+      "base_precondition": "Canonical41; a local broker with deterministic registered task functions.",
+      "gold_discriminator": "A batch that overflows or names an unknown/disabled task leaves queue, ids and counters exactly as before, while a fitting batch matches sequential enqueue.",
+      "partial_mutant": "The batch is enqueued call by call and fails half way, or capacity is checked per call without the earlier batch calls.",
+      "public_behavior": "enqueue_many(calls) returns the handles in order or raises with no trace.",
+      "regression_scope": "All canonical41 result, queue, context and shutdown behavior is preserved."
+    },
+    {
+      "future": 4,
+      "requirement": "Add Broker.cancel_running(handle): it interrupts a call whose before hooks or body are suspended, the execution path running it (run_one, drain, run_until or close_and_drain) finishes the call as cancelled without raising and carries on, after hooks still run with status cancelled, run_count counts the call, completed and failures exclude it, and every handle that is not in flight yields False.",
+      "independent_behavior": "A call that is running can be interrupted while the broker keeps working.",
+      "base_precondition": "Canonical41; a local broker with deterministic registered task functions.",
+      "gold_discriminator": "An interrupted body or before hook leaves a cancelled handle and drain/run_until/close_and_drain continue with the next queued call.",
+      "partial_mutant": "Only the task body is interruptible (not before hooks), or edge cases (second cancel, finished handles, recorded error) are not honored.",
+      "public_behavior": "cancel_running(handle) -> bool.",
+      "regression_scope": "All canonical41 result, queue, context and shutdown behavior is preserved."
+    },
+    {
+      "future": 5,
+      "requirement": "Add task-scoped hooks: add_task_hook(name, phase, callback) and remove_task_hook run after the broker-wide hooks of the same phase for calls of that exact name in every execution path with the broker-wide error rules, aliases do not share them, remove_hook and clear_hooks never see them and unregister discards them.",
+      "independent_behavior": "Hooks can be attached to a single registered name and run inside the shared hook pipeline.",
+      "base_precondition": "Canonical41; a local broker with deterministic registered task functions.",
+      "gold_discriminator": "Broker-wide then task hooks run in registration order in both phases for every runner; a before task hook error becomes a stored failure.",
+      "partial_mutant": "Task hooks run only in the before phase, or validation and unregister cleanup are missing.",
+      "public_behavior": "add_task_hook/remove_task_hook on a registered name.",
+      "regression_scope": "All canonical41 result, queue, context and shutdown behavior is preserved when no task hook exists."
+    }
+  ],
+  "review_status": "draft"
+}

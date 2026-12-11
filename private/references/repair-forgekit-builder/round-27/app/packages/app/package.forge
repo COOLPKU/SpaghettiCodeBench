@@ -1,0 +1,6 @@
+name=app
+version=1.0
+type=executable
+deps=libbase
+command=make
+output=build/app

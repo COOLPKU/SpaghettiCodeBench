@@ -1,0 +1,22 @@
+{
+  "schema_version": "spaghetticodebench.builder_provenance.draft1",
+  "release_version": "1",
+  "task_family": "sparse-pde",
+  "task_id": "sparse-pde-builder",
+  "checkpoint": 41,
+  "rounds": 41,
+  "source_category": "greenfield",
+  "package_status": "draft-unqualified",
+  "qualification": {
+    "status": "unqualified",
+    "evidence": null
+  },
+  "reference_implementation": {
+    "status": "not-included",
+    "reason": "No complete evaluator-only reference prefix was feasible within this authoring task."
+  },
+  "visibility": "public_task_definition_public_evaluator",
+  "model_calls": 0,
+  "prior_epoch_artifacts_modified": false,
+  "contract_source": "design/families/sparse-pde.json"
+}

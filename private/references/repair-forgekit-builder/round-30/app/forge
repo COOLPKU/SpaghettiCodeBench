@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# ForgeKit command line entry point.
+set -uo pipefail
+
+FORGE_ROOT=$(cd -P -- "$(dirname -- "$0")" && pwd) || exit 1
+export LC_ALL=C
+
+. "$FORGE_ROOT/lib/common.sh"
+. "$FORGE_ROOT/lib/manifest.sh"
+. "$FORGE_ROOT/lib/depgraph.sh"
+. "$FORGE_ROOT/lib/builder.sh"
+. "$FORGE_ROOT/lib/cache.sh"
+
+usage() {
+  printf 'usage: forge <command> [options]\n' >&2
+}
+
+main() {
+  local cmd=${1:-}
+  if [ "$#" -gt 0 ]; then
+    shift
+  fi
+  case $cmd in
+    list) cmd_list "$@" ;;
+    show) cmd_show "$@" ;;
+    deps) cmd_deps "$@" ;;
+    graph) cmd_graph "$@" ;;
+    tree) cmd_tree "$@" ;;
+    plan) cmd_plan "$@" ;;
+    rdeps) cmd_rdeps "$@" ;;
+    impact) cmd_impact "$@" ;;
+    build) cmd_build "$@" ;;
+    cache) cmd_cache "$@" ;;
+    clean) cmd_clean "$@" ;;
+    '')
+      usage
+      exit 2
+      ;;
+    *)
+      die "unknown command: $cmd"
+      ;;
+  esac
+}
+
+main "$@"

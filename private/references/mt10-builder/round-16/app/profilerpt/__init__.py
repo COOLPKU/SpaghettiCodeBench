@@ -1,0 +1,43 @@
+
+
+def make_frame(function, file, line, time):
+    return {'frames': [{'function': function, 'file': file, 'line': line, 'time': time}]}
+
+def report_duration(report):
+    return sum(frame['time'] for frame in report['frames'])
+
+def validate_report(report):
+    if not isinstance(report, dict) or not isinstance(report.get('frames'), list): raise ValueError('invalid report')
+    for frame in report['frames']:
+        if not isinstance(frame, dict) or not {'function','file','line','time'} <= frame.keys() or not isinstance(frame['function'],str) or not frame['function'] or frame['time'] < 0: raise ValueError('invalid frame')
+    return report
+
+def make_report(frames):
+    return {'frames': list(frames)}
+
+def summarize(report):
+    times={}
+    for f in report['frames']: times[f['function']]=times.get(f['function'],0)+f['time']
+    return {'frame_count':len(report['frames']),'total_time':sum(f['time'] for f in report['frames']),'function_times':times}
+
+def function_summary(report, limit=None):
+    if limit is not None and (not isinstance(limit,int) or isinstance(limit,bool) or limit<0): raise ValueError('invalid limit')
+    totals={}
+    for f in report['frames']: totals[f['function']]=totals.get(f['function'],0)+f['time']
+    rows=sorted(totals.items(),key=lambda item:(-item[1],item[0]))
+    return rows if limit is None else rows[:limit]
+
+def filter_function(report, name):
+    return {'frames':[f for f in report['frames'] if f['function']==name]}
+
+def filter_file(report, suffix):
+    return {'frames':[f for f in report['frames'] if f['file'].endswith(suffix)]}
+
+def filter_min_time(report, threshold):
+    return {'frames':[f for f in report['frames'] if f['time']>=threshold]}
+
+def order_frames(report):
+    return {'frames':sorted(report['frames'],key=lambda f:-f['time'])}
+
+def render_text(report):
+    return '\n'.join(f"{f['function']} {f['time']}" for f in report['frames'])

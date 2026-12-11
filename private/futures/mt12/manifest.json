@@ -1,0 +1,93 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt12",
+  "base_reference": "private/references/mt12-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add a keyword-only omit_defaults=False option to asdict_shallow, asdict_encoded_shallow and asdict: when true, a field is left out if it has a literal default (FieldInfo.default is not MISSING) and the current value == that default; required fields and default_factory fields are never omitted and factories never run. Remaining entries keep declaration order and the usual keys (Python names, or encoded names for asdict_encoded_shallow); the shallow readers keep value identity, and asdict applies the same rule to every nested model it converts (in models, lists, tuples and mapping values). Class or non-model input still raises TypeError and the instance is never mutated.",
+      "independent_behavior": "A serialization policy that all three instance readers must honor identically, including recursive conversion.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt12-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add fieldwire.field_summary(type_or_instance) returning a new dict with exactly the keys required, defaulted, aliased in that order. Each value is a tuple of Python field names in declaration order: required lists FieldInfo.required fields, defaulted lists FieldInfo.has_default fields, and the two tuples partition the model's fields; aliased is an independent cross-cutting tuple of fields whose encode_name differs from the Python name (metadata aliases and rename styles). Inputs follow fields (dataclass class or instance, TypeError otherwise), factories are never called, and every call returns fresh containers.",
+        "reason": "All-pass: the old field_summary was a 9-line stand-alone projection over fields(); the replacement is a policy that must apply consistently across three existing readers and recursive conversion."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Extend from_mapping so nested mappings are converted according to the field annotation: list[T] (list value -> new list), dict[str, T] (mapping value -> new dict with the same key order), T | None / Optional[T] (None stays None) and direct dataclass T, recursively composable; annotations without a dataclass keep the caller's object by identity, values that do not match the annotation shape pass through unchanged, a union with several non-None branches is not converted; every nested conversion uses the outer encoded setting and now also the outer strict setting, so unexpected, missing, or colliding keys inside any nested mapping raise ValueError (strict only for unexpected keys).",
+      "independent_behavior": "A parse-pipeline extension: nested model conversion through container annotations with propagated encoded and strict settings.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt12-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add fieldwire.encode_name_map(type_or_instance) returning a fresh dict from every Python field name to its encode_name in declaration order, including unaliased fields that map to themselves. Metadata aliases win over wire(rename='camel'|'kebab') styles; an empty model returns {}; non-dataclass input raises TypeError; mutating the result never affects later calls.",
+        "reason": "All-pass: the old encode_name_map was a 4-line projection of fields(); the replacement changes the shared from_mapping conversion pipeline (container annotations, encoded and strict propagation)."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add a keyword-only encoded=False option to field_paths, get_path and replace_path: with encoded=True every dotted segment is an encoded name of the model at that level (metadata alias, then wire rename style, then Python name), with the same recursion/leaf rules, identity, copy-on-path and error classes (KeyError unknown segment including a differing Python name, TypeError scalar intermediate or non-string path or non-model, ValueError empty/malformed path); default mode is unchanged and replace_fields is not given the keyword.",
+      "independent_behavior": "A name-domain policy that field_paths, get_path and replace_path must honor identically.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt12-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add fieldwire.validate_mapping(obj, mapping, *, encoded=False) returning a tuple of problem strings: first 'missing required field <python name>' for each absent required field in declaration order, then 'unexpected field <key>' for each mapping key not accepted by the selected (alias when encoded=True) key set, in mapping iteration order. Empty tuple when clean. The model is never constructed and factories never run; a non-mapping mapping or non-dataclass obj raises TypeError, and content problems never raise ValueError.",
+        "reason": "All-pass: the old validate_mapping was a 16-line diagnostic over missing_required/unexpected_fields; the replacement is an option that three existing path operations must apply consistently."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add fieldwire.schema_leaf_paths(type_or_instance) returning encoded dotted leaf paths from canonical json_schema output in document order. Object properties extend paths with the defining class's encode_name; local #/ refs are followed into the same document and stop when the reference is already active on the current chain; arrays recurse into items with no extra segment; additionalProperties recurses with a '*' segment; anyOf expands concrete branches and skips a lone {'type':'null'} branch when others exist; repeated paths appear once at first occurrence. Non-dataclass input raises TypeError and unsupported annotations propagate the canonical ValueError naming the field.",
+      "independent_behavior": "A schema-side leaf path listing that reuses canonical projection, alias metadata, and local pointer resolution.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt12-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": {
+        "old": "Add fieldwire.schema_leaf_paths(cls) returning encoded dotted leaf paths from the canonical JSON Schema, following local $ref definitions.",
+        "new": "Defined the traversal precisely: encoded segments from field metadata, one expansion per active $ref chain for cycles, array items without a new segment, '*' for additionalProperties, concrete anyOf branches with null skipped, first-occurrence deduplication, and TypeError/ValueError failure modes.",
+        "reason": "Contract clarified to the published behavior and boundaries."
+      },
+      "test_revisions": [
+        {
+          "revision": "2-discrimination",
+          "kind": "test-only",
+          "reason": "Stopped pinning whether the root model's own definition counts as an already-expanded reference (the instruction says only that a reference already being expanded contributes nothing); the root-recursive case now asserts termination, first-field order, deduplication and instance parity, and the exact cyclic expectations moved to non-root cycles (Holder->Link, Entry->Left<->Right) where both readings agree."
+        }
+      ]
+    },
+    {
+      "future": 5,
+      "requirement": "Add fieldwire.pointer_apply(document, operations): operations is an iterable of mappings applied in order, each seeing the previous result; 'add', 'replace', 'remove' behave exactly as pointer_add, pointer_set, pointer_remove and 'test' requires resolve_pointer(current, path) == value (empty path allowed); untouched branches keep identity, added values are stored as given, input document/operations/values are never mutated and a failure is all-or-nothing; a non-mapping operation, non-string path, or non-iterable/str/bytes/mapping operations raises TypeError, an unknown or missing op, missing path, missing value or failed test raises ValueError, and pointer failures keep their published KeyError/IndexError/ValueError/TypeError classes.",
+      "independent_behavior": "An ordered batch over the existing pointer helpers, inheriting their escape, index and error contracts at every step.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt12-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add fieldwire.pointer_merge(document, pointer, patch) returning a new document in which the resolved mapping target is shallowly merged with the mapping patch: patch keys add or replace members, other target keys keep their value identity, nested mappings are replaced wholesale rather than deep-merged, and only containers along the pointer path are copied. An empty pointer merges the document root when it is a mapping. Target and patch must both be mappings (TypeError otherwise); the document and patch are not mutated; nonempty pointers keep canonical KeyError/IndexError/ValueError/TypeError classes and ~0/~1 escapes.",
+        "reason": "All-pass: the old pointer_merge was a 13-line wrapper over resolve_pointer/_set_in; the replacement batches add/replace/remove/test through all the existing pointer helpers and their error contracts."
+      }
+    }
+  ]
+}

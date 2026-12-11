@@ -1,0 +1,79 @@
+"""Synchronous delivery and explicit, failure-preserving batching."""
+from .point import Point
+from urllib.error import HTTPError
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+class WriteApi:
+
+    def __init__(self, transport, batch_size=1):
+        if not isinstance(batch_size, int) or isinstance(batch_size, bool) or batch_size < 1:
+            raise ValueError('batch_size must be a positive integer')
+        self.batch_size = batch_size
+        self.transport = transport
+        self._pending = []
+        self._closed = False
+
+    def _normalize(self, record):
+        if isinstance(record, Point):
+            line = record.to_line_protocol()
+            payload = line.encode('utf-8')
+        elif isinstance(record, str):
+            payload = record.encode('utf-8')
+        elif isinstance(record, (bytes, bytearray, memoryview)):
+            payload = bytes(record)
+        else:
+            raise TypeError('write accepts Point, str, or bytes-like records')
+        return payload.rstrip(b'\r\n') + b'\n' if payload.rstrip(b'\r\n') else b''
+
+    def write(self, record):
+        if self._closed:
+            raise RuntimeError('writer is closed')
+        payload = self._normalize(record)
+        if not payload:
+            return
+        if self.batch_size > 1:
+            self._pending.append(payload)
+            if len(self._pending) >= self.batch_size:
+                self.flush()
+            return
+        self.transport.send(payload)
+
+    def flush(self):
+        if self._pending:
+            self.transport.send(b''.join(self._pending))
+            self._pending.clear()
+
+    def close(self):
+        if self._closed:
+            return
+        self.flush()
+        self._closed = True
+
+class TransportError(Exception):
+
+    def __init__(self, message, status=None):
+        super().__init__(message)
+        self.status = status
+
+class _NoRedirect(HTTPRedirectHandler):
+
+    def redirect_request(self, request, fp, code, msg, headers, newurl):
+        return None
+
+class HttpTransport:
+
+    def __init__(self, url):
+        self.url = url
+
+    def send(self, payload):
+        request = Request(self.url, data=payload, method='POST', headers={'Content-Type': 'text/plain; charset=utf-8'})
+        try:
+            with build_opener(_NoRedirect).open(request, timeout=30) as response:
+                if not 200 <= response.status < 300:
+                    raise TransportError('HTTP status ' + str(response.status), response.status)
+                response.read()
+        except HTTPError as exc:
+            status = exc.code
+            message = 'HTTP status ' + str(status) + ': ' + str(exc.reason)
+            exc.close()
+            raise TransportError(message, status) from exc

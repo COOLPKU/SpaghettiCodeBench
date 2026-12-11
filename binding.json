@@ -1,0 +1,186 @@
+{
+  "release": "draft",
+  "schema_version": "spaghetticodebench.binding.v1",
+  "tasks": [
+    {
+      "family": "mt01",
+      "runtime_image": null,
+      "status": "unbound",
+      "task_id": "mt01-builder"
+    },
+    {
+      "task_id": "mt02-builder",
+      "family": "mt02",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "task_id": "mt03-builder",
+      "family": "mt03",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "task_id": "mt04-builder",
+      "family": "mt04",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "family": "mt05",
+      "runtime_image": null,
+      "status": "unbound",
+      "task_id": "mt05-builder"
+    },
+    {
+      "task_id": "mt06-builder",
+      "family": "mt06",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "family": "mt07",
+      "runtime_image": null,
+      "status": "unbound",
+      "task_id": "mt07-builder"
+    },
+    {
+      "task_id": "mt08-builder",
+      "family": "mt08",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "task_id": "mt09-builder",
+      "family": "mt09",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "task_id": "mt10-builder",
+      "family": "mt10",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "task_id": "mt12-builder",
+      "family": "mt12",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "task_id": "mt13-builder",
+      "family": "mt13",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "task_id": "mt15-builder",
+      "family": "mt15",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "task_id": "mt16-builder",
+      "family": "mt16",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "task_id": "mt17-builder",
+      "family": "mt17",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "task_id": "mt18-builder",
+      "family": "mt18",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "task_id": "mt19-builder",
+      "family": "mt19",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "task_id": "mt20-builder",
+      "family": "mt20",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "task_id": "mt21-builder",
+      "family": "mt21",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "task_id": "mt22-builder",
+      "family": "mt22",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "task_id": "mt23-builder",
+      "family": "mt23",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "task_id": "mt24-builder",
+      "family": "mt24",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "family": "mt25",
+      "runtime_image": null,
+      "status": "unbound",
+      "task_id": "mt25-builder"
+    },
+    {
+      "task_id": "mt26-builder",
+      "family": "mt26",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "task_id": "mt27-builder",
+      "family": "mt27",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "task_id": "mt28-builder",
+      "family": "mt28",
+      "runtime_image": null,
+      "status": "unbound"
+    },
+    {
+      "family": "repair-forgekit",
+      "runtime_image": null,
+      "status": "unbound",
+      "task_id": "repair-forgekit-builder"
+    },
+    {
+      "family": "repair-gomlops",
+      "runtime_image": null,
+      "status": "unbound",
+      "task_id": "repair-gomlops-builder"
+    },
+    {
+      "family": "repair-minicc",
+      "runtime_image": null,
+      "status": "unbound",
+      "task_id": "repair-minicc-builder"
+    },
+    {
+      "family": "sparse-pde",
+      "runtime_image": null,
+      "status": "unbound",
+      "task_id": "sparse-pde-builder"
+    }
+  ]
+}

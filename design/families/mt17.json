@@ -1,0 +1,1024 @@
+{
+  "family": "mt17",
+  "namespace": "convertlite",
+  "vertical_slice": "Convert bounded primitive collection annotations with explicit scalar policy, hooks, path-aware errors, and reversible plain values.",
+  "excluded_product_surfaces": [
+    "dataclasses and attrs class conversion: a separate family",
+    "tagged unions and polymorphic dispatch",
+    "full cattrs compatibility, generated converters, and matrix helpers",
+    "annotations outside int, float, str, bool, list, set, tuple, dict, and Generator"
+  ],
+  "risks": [
+    "Generator conversion is finite and eagerly materialized before iteration; unbounded streams are outside scope.",
+    "Supported scalar targets are the four primitives; arbitrary callables and TypeVar-parametrised annotations are outside scope."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt17",
+  "seed": {
+    "runtime": "Python 3.12; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Strict integer conversion",
+      "requirement": "Add ConvertLite Converter() with structure(value, int) under an initial strict policy that is the default. An exact int is returned unchanged; every other value raises ConversionError.",
+      "one_behavior_delta": "Strict integer conversion",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter().structure(3, int) == 3",
+        "Converter().structure('3', int) raises ConversionError",
+        "Converter().strict is True"
+      ],
+      "errors_side_effects": "Mismatched input raises ConversionError, a ValueError subclass; the input is never mutated.",
+      "public_discriminator": "The round test asserts: Converter().structure(3, int) == 3; Converter().structure('3', int) raises ConversionError; Converter().strict is True",
+      "private_discriminator": "The preceding reference prefix fails this round test because strict integer conversion is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:125-142"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (strict integer conversion) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 2,
+      "title": "Boolean target exactness",
+      "requirement": "Publish the bool target: structure(True, bool) returns True and structure(1, bool) raises ConversionError, so an integer is never accepted where a boolean is declared.",
+      "one_behavior_delta": "Boolean target exactness",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter().structure(True, bool) is True",
+        "Converter().structure(1, bool) raises ConversionError"
+      ],
+      "errors_side_effects": "Any non-bool input for a bool target raises ConversionError under strict policy.",
+      "public_discriminator": "The round test asserts: Converter().structure(True, bool) is True; Converter().structure(1, bool) raises ConversionError",
+      "private_discriminator": "The preceding reference prefix fails this round test because boolean target exactness is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:125-142"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (boolean target exactness) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 3,
+      "title": "Float target and widening",
+      "requirement": "Publish the float target: 1.5 stays 1.5, an int widens to a float, and a string raises ConversionError under strict policy.",
+      "one_behavior_delta": "Float target and widening",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter().structure(1.5, float) == 1.5",
+        "Converter().structure(2, float) == 2.0",
+        "Converter().structure('2.0', float) raises ConversionError"
+      ],
+      "errors_side_effects": "Inputs that are neither float nor int raise ConversionError for a float target.",
+      "public_discriminator": "The round test asserts: Converter().structure(1.5, float) == 1.5; Converter().structure(2, float) == 2.0; Converter().structure('2.0', float) raises ConversionError",
+      "private_discriminator": "The preceding reference prefix fails this round test because float target and widening is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:39-52",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (float target and widening) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 4,
+      "title": "String target identity",
+      "requirement": "Publish the str target: an exact string is returned unchanged and any non-str value raises ConversionError.",
+      "one_behavior_delta": "String target identity",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter().structure('ok', str) == 'ok'",
+        "Converter().structure(2, str) raises ConversionError"
+      ],
+      "errors_side_effects": "Numbers and containers are rejected for a str target rather than stringified.",
+      "public_discriminator": "The round test asserts: Converter().structure('ok', str) == 'ok'; Converter().structure(2, str) raises ConversionError",
+      "private_discriminator": "The preceding reference prefix fails this round test because string target identity is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:125-142"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (string target identity) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 5,
+      "title": "Lenient scalar policy",
+      "requirement": "Publish Converter(strict=False). Lenient conversion applies the primitive constructor: \"2\" becomes 2, \"2.5\" becomes 2.5 and 0 becomes False. A strict converter still rejects the same input.",
+      "one_behavior_delta": "Lenient scalar policy",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter(strict=False).structure(\"2\", int) == 2",
+        "Converter(strict=False).structure(\"2.5\", float) == 2.5",
+        "Converter().structure('2', int) raises ConversionError"
+      ],
+      "errors_side_effects": "Constructor failures are converted into ConversionError; strict instances are unaffected by other instances.",
+      "public_discriminator": "The round test asserts: Converter(strict=False).structure(\"2\", int) == 2; Converter(strict=False).structure(\"2.5\", float) == 2.5; Converter().structure('2', int) raises ConversionError",
+      "private_discriminator": "The preceding reference prefix fails this round test because lenient scalar policy is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:54-65",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (lenient scalar policy) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 6,
+      "title": "Lossless integer guarantee",
+      "requirement": "Integer conversion never truncates silently: with strict=False, structure(2.0, int) == 2 succeeds while structure(2.5, int) raises ConversionError. Under strict policy both float inputs raise ConversionError.",
+      "one_behavior_delta": "Lossless integer guarantee",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter(strict=False).structure(2.0, int) == 2",
+        "Converter(strict=False).structure(2.5, int) raises ConversionError",
+        "Converter().structure(2.0, int) raises ConversionError"
+      ],
+      "errors_side_effects": "A float whose int() result differs from the original raises ConversionError instead of rounding.",
+      "public_discriminator": "The round test asserts: Converter(strict=False).structure(2.0, int) == 2; Converter(strict=False).structure(2.5, int) raises ConversionError; Converter().structure(2.0, int) raises ConversionError",
+      "private_discriminator": "The preceding reference prefix fails this round test because lossless integer guarantee is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:54-65",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (lossless integer guarantee) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 7,
+      "title": "Primitive conversion hooks",
+      "requirement": "Add register_structure_hook(target, hook). It returns the same Converter instance so registrations may be chained fluently. A hook receives (value, target) and its result replaces built-in conversion for that exact target, for example an int hook that adds one turns 2 into 3 while str keeps built-in behavior.",
+      "one_behavior_delta": "Primitive conversion hooks",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "converter.register_structure_hook(int, lambda value, _: value + 1)",
+        "converter.structure(2, int) == 3",
+        "converter.structure('x', str) == 'x'"
+      ],
+      "errors_side_effects": "Hooks apply only to the registered target; other targets keep built-in conversion.",
+      "public_discriminator": "The round test asserts: converter.register_structure_hook(int, lambda value, _: value + 1); converter.structure(2, int) == 3; converter.structure('x', str) == 'x'",
+      "private_discriminator": "The preceding reference prefix fails this round test because primitive conversion hooks is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:39-52",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:68-92"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (primitive conversion hooks) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 8,
+      "title": "Hook failure wrapping",
+      "requirement": "A hook exception must not escape as its original type: structure converts it into ConversionError whose cause is the original exception, while a hook that succeeds still returns its result.",
+      "one_behavior_delta": "Hook failure wrapping",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "an int hook raising ZeroDivisionError makes structure(1, int) raise ConversionError",
+        "the ConversionError cause is the ZeroDivisionError"
+      ],
+      "errors_side_effects": "The original exception is chained, never replaced silently.",
+      "public_discriminator": "The round test asserts: an int hook raising ZeroDivisionError makes structure(1, int) raise ConversionError; the ConversionError cause is the ZeroDivisionError",
+      "private_discriminator": "The preceding reference prefix fails this round test because hook failure wrapping is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:68-92",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (hook failure wrapping) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 9,
+      "title": "Hook failure path reporting",
+      "requirement": "A wrapped hook failure keeps the caller position: structure(value, target, path=(\"row\", 2)) produces ConversionError.path == (\"row\", 2) and the rendered message ends with the same position.",
+      "one_behavior_delta": "Hook failure path reporting",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "error.path == ('row', 2)",
+        "str(error).endswith(\" @ $['row'][2]\")"
+      ],
+      "errors_side_effects": "Path parts appear in order, strings with quotes and indices bare.",
+      "public_discriminator": "The round test asserts: error.path == ('row', 2); str(error).endswith(\" @ $['row'][2]\")",
+      "private_discriminator": "The preceding reference prefix fails this round test because hook failure path reporting is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:68-92"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (hook failure path reporting) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 10,
+      "title": "List target from list input",
+      "requirement": "Publish list[T] for list input: every element is converted with T and a new list is returned in encounter order.",
+      "one_behavior_delta": "List target from list input",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter().structure([1, 2], list[int]) == [1, 2]",
+        "Converter().structure(['1'], list[int]) raises ConversionError",
+        "Converter(strict=False).structure([\"1\", \"2\"], list[int]) == [1, 2]"
+      ],
+      "errors_side_effects": "An element failure raises ConversionError; the source list is not mutated.",
+      "public_discriminator": "The round test asserts: Converter().structure([1, 2], list[int]) == [1, 2]; Converter().structure(['1'], list[int]) raises ConversionError; Converter(strict=False).structure([\"1\", \"2\"], list[int]) == [1, 2]",
+      "private_discriminator": "The preceding reference prefix fails this round test because list target from list input is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:6-19",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (list target from list input) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 11,
+      "title": "List target from tuple input",
+      "requirement": "A list target also accepts a finite tuple and returns a list, including the empty tuple, while non-sequences stay rejected.",
+      "one_behavior_delta": "List target from tuple input",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter().structure((1, 2), list[int]) == [1, 2]",
+        "Converter().structure((), list[int]) == []",
+        "Converter().structure(3, list[int]) raises ConversionError"
+      ],
+      "errors_side_effects": "Scalar input raises ConversionError; the tuple input is not converted in place.",
+      "public_discriminator": "The round test asserts: Converter().structure((1, 2), list[int]) == [1, 2]; Converter().structure((), list[int]) == []; Converter().structure(3, list[int]) raises ConversionError",
+      "private_discriminator": "The preceding reference prefix fails this round test because list target from tuple input is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:95-105",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:6-19"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (list target from tuple input) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 12,
+      "title": "Set target",
+      "requirement": "Publish set[T]: elements are converted then collected into a set, so duplicate converted values collapse and the result is a set.",
+      "one_behavior_delta": "Set target",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter().structure([1, 1], set[int]) == {1}",
+        "Converter().structure([1, 'x'], set[int]) raises ConversionError"
+      ],
+      "errors_side_effects": "Element failures raise ConversionError; a set is returned rather than a list.",
+      "public_discriminator": "The round test asserts: Converter().structure([1, 1], set[int]) == {1}; Converter().structure([1, 'x'], set[int]) raises ConversionError",
+      "private_discriminator": "The preceding reference prefix fails this round test because set target is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:6-19",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:21-36"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (set target) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 13,
+      "title": "Variable tuple target",
+      "requirement": "Publish tuple[T, ...]: all elements use T and the result is an immutable tuple.",
+      "one_behavior_delta": "Variable tuple target",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter().structure([1, 2], tuple[int, ...]) == (1, 2)",
+        "Converter().structure(['1'], tuple[int, ...]) raises ConversionError"
+      ],
+      "errors_side_effects": "Element failures raise ConversionError; the result type is tuple.",
+      "public_discriminator": "The round test asserts: Converter().structure([1, 2], tuple[int, ...]) == (1, 2); Converter().structure(['1'], tuple[int, ...]) raises ConversionError",
+      "private_discriminator": "The preceding reference prefix fails this round test because variable tuple target is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:6-19",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (variable tuple target) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 14,
+      "title": "Fixed heterogeneous tuple target",
+      "requirement": "Publish fixed tuple annotations such as tuple[int, str]: each position uses its own target and a length mismatch raises ConversionError before any element is converted.",
+      "one_behavior_delta": "Fixed heterogeneous tuple target",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter().structure([1, 'x'], tuple[int, str]) == (1, 'x')",
+        "Converter().structure([1], tuple[int, str]) raises ConversionError"
+      ],
+      "errors_side_effects": "Arity mismatch raises ConversionError; element hooks are not invoked for a rejected shape.",
+      "public_discriminator": "The round test asserts: Converter().structure([1, 'x'], tuple[int, str]) == (1, 'x'); Converter().structure([1], tuple[int, str]) raises ConversionError",
+      "private_discriminator": "The preceding reference prefix fails this round test because fixed heterogeneous tuple target is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:54-65",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:125-142"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (fixed heterogeneous tuple target) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 15,
+      "title": "Dictionary target",
+      "requirement": "Publish dict[K, V]: keys are converted with K and values with V into a new dict, for example {\"1\": \"2\"} becoming {1: 2} under lenient policy.",
+      "one_behavior_delta": "Dictionary target",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter(strict=False).structure({\"1\": \"2\"}, dict[int, int]) == {1: 2}",
+        "Converter().structure({\"1\": 2}, dict[int, int]) raises ConversionError"
+      ],
+      "errors_side_effects": "Key or value failures raise ConversionError; the input mapping is not mutated.",
+      "public_discriminator": "The round test asserts: Converter(strict=False).structure({\"1\": \"2\"}, dict[int, int]) == {1: 2}; Converter().structure({\"1\": 2}, dict[int, int]) raises ConversionError",
+      "private_discriminator": "The preceding reference prefix fails this round test because dictionary target is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:39-52",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (dictionary target) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 16,
+      "title": "Dictionary key error path",
+      "requirement": "A failing dictionary key reports the raw input key as the final path part, so the offending entry is identifiable.",
+      "one_behavior_delta": "Dictionary key error path",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "structure({'bad': '1'}, dict[int, int]) raises ConversionError with error.path == ('bad',)"
+      ],
+      "errors_side_effects": "The path part is the unconverted key.",
+      "public_discriminator": "The round test asserts: structure({'bad': '1'}, dict[int, int]) raises ConversionError with error.path == ('bad',)",
+      "private_discriminator": "The preceding reference prefix fails this round test because dictionary key error path is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:68-92"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (dictionary key error path) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 17,
+      "title": "Dictionary value error path",
+      "requirement": "A failing dictionary value reports the converted key as the final path part, so the path reflects the produced mapping rather than the raw input key.",
+      "one_behavior_delta": "Dictionary value error path",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "structure({'1': 'bad'}, dict[int, int]) raises ConversionError with error.path == (1,)"
+      ],
+      "errors_side_effects": "The path part is the converted key, not the raw string key.",
+      "public_discriminator": "The round test asserts: structure({'1': 'bad'}, dict[int, int]) raises ConversionError with error.path == (1,)",
+      "private_discriminator": "The preceding reference prefix fails this round test because dictionary value error path is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:68-92",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (dictionary value error path) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 18,
+      "title": "List index error path",
+      "requirement": "A failing list element reports its index as the final path part, and elements after the failure are not converted.",
+      "one_behavior_delta": "List index error path",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "structure(['1', 'bad'], list[int]) raises ConversionError with error.path == (1,)"
+      ],
+      "errors_side_effects": "The path part is the zero-based position of the failing element.",
+      "public_discriminator": "The round test asserts: structure(['1', 'bad'], list[int]) raises ConversionError with error.path == (1,)",
+      "private_discriminator": "The preceding reference prefix fails this round test because list index error path is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:68-92"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (list index error path) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 19,
+      "title": "Lists nested in lists",
+      "requirement": "Publish list targets as list elements so list[list[int]] converts inner lists element-wise.",
+      "one_behavior_delta": "Lists nested in lists",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter(strict=False).structure([[\"1\"]], list[list[int]]) == [[1]]",
+        "Converter().structure([[\"1\"]], list[list[int]]) raises ConversionError"
+      ],
+      "errors_side_effects": "Strictness still applies at the innermost leaf.",
+      "public_discriminator": "The round test asserts: Converter(strict=False).structure([[\"1\"]], list[list[int]]) == [[1]]; Converter().structure([[\"1\"]], list[list[int]]) raises ConversionError",
+      "private_discriminator": "The preceding reference prefix fails this round test because lists nested in lists is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:39-52",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:6-19"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (lists nested in lists) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 20,
+      "title": "Dictionaries nested in lists",
+      "requirement": "Publish dict targets as list elements so list[dict[int, int]] converts each mapping independently.",
+      "one_behavior_delta": "Dictionaries nested in lists",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter(strict=False).structure([{\"1\": \"2\"}], list[dict[int, int]]) == [{1: 2}]"
+      ],
+      "errors_side_effects": "A failing mapping inside the list raises ConversionError.",
+      "public_discriminator": "The round test asserts: Converter(strict=False).structure([{\"1\": \"2\"}], list[dict[int, int]]) == [{1: 2}]",
+      "private_discriminator": "The preceding reference prefix fails this round test because dictionaries nested in lists is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:39-52",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (dictionaries nested in lists) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 21,
+      "title": "Lists nested in dictionaries",
+      "requirement": "Publish list targets as dictionary values so dict[str, list[int]] converts every value list with the declared element target.",
+      "one_behavior_delta": "Lists nested in dictionaries",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter(strict=False).structure({\"a\": [\"1\"]}, dict[str, list[int]]) == {\"a\": [1]}"
+      ],
+      "errors_side_effects": "A failing element inside the value list raises ConversionError.",
+      "public_discriminator": "The round test asserts: Converter(strict=False).structure({\"a\": [\"1\"]}, dict[str, list[int]]) == {\"a\": [1]}",
+      "private_discriminator": "The preceding reference prefix fails this round test because lists nested in dictionaries is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:39-52",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:6-19"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (lists nested in dictionaries) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 22,
+      "title": "Carried caller path in nested failures",
+      "requirement": "A caller-supplied path prefix is carried into nested conversions: structure(value, target, path=(\"root\",)) reports that prefix first, followed by every enclosing index and key down to the failing leaf.",
+      "one_behavior_delta": "Carried caller path in nested failures",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "structure([{'a': ['bad']}], list[dict[str, list[int]]], path=('root',)) raises ConversionError with error.path == ('root', 0, 'a', 0)"
+      ],
+      "errors_side_effects": "The caller prefix stays first; container parts follow in encounter order.",
+      "public_discriminator": "The round test asserts: structure([{'a': ['bad']}], list[dict[str, list[int]]], path=('root',)) raises ConversionError with error.path == ('root', 0, 'a', 0)",
+      "private_discriminator": "The preceding reference prefix fails this round test because carried caller path in nested failures is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:68-92"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (carried caller path in nested failures) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 23,
+      "title": "Generator target",
+      "requirement": "Publish Generator[T, None, None]: a finite sequence input converts to an iterable of converted items in order.",
+      "one_behavior_delta": "Generator target",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "list(Converter(strict=False).structure([\"1\"], Generator[int, None, None])) == [1]",
+        "Converter().structure('1', Generator[int, None, None]) raises ConversionError"
+      ],
+      "errors_side_effects": "Non-sequence input raises ConversionError; element failures raise ConversionError.",
+      "public_discriminator": "The round test asserts: list(Converter(strict=False).structure([\"1\"], Generator[int, None, None])) == [1]; Converter().structure('1', Generator[int, None, None]) raises ConversionError",
+      "private_discriminator": "The preceding reference prefix fails this round test because generator target is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:6-19",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:95-105"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (generator target) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 24,
+      "title": "Generator iterator input",
+      "requirement": "A Generator target also accepts a finite iterator: it is consumed exactly once, in order, and never re-iterated.",
+      "one_behavior_delta": "Generator iterator input",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "a generator yielding \"1\", \"2\" converts to [1, 2] and records each value once"
+      ],
+      "errors_side_effects": "A non-iterable value raises ConversionError instead of leaking TypeError.",
+      "public_discriminator": "The round test asserts: a generator yielding \"1\", \"2\" converts to [1, 2] and records each value once",
+      "private_discriminator": "The preceding reference prefix fails this round test because generator iterator input is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:6-19",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:54-65"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (generator iterator input) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 25,
+      "title": "Lazy generator conversion",
+      "requirement": "A Generator target defers element conversion until iteration: creating the result never converts, and a failing element raises ConversionError only when the result is consumed.",
+      "one_behavior_delta": "Lazy generator conversion",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "structure(['1', 'bad'], Generator[int, None, None]) returns before any element is converted",
+        "consuming that result raises ConversionError",
+        "consuming a valid input yields [1, 2]"
+      ],
+      "errors_side_effects": "No error at call time; the element failure surfaces during iteration.",
+      "public_discriminator": "The round test asserts: structure(['1', 'bad'], Generator[int, None, None]) returns before any element is converted; consuming that result raises ConversionError; consuming a valid input yields [1, 2]",
+      "private_discriminator": "The preceding reference prefix fails this round test because lazy generator conversion is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:6-19",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:95-105"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (lazy generator conversion) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 26,
+      "title": "Sets nested in lists",
+      "requirement": "Publish set targets as list elements so list[set[int]] deduplicates each inner group and yields real set objects.",
+      "one_behavior_delta": "Sets nested in lists",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter().structure([[1, 1]], list[set[int]]) == [{1}]",
+        "Converter().structure([['1']], list[set[int]]) raises ConversionError"
+      ],
+      "errors_side_effects": "Each converted nested set is a set; element failures raise ConversionError.",
+      "public_discriminator": "The round test asserts: Converter().structure([[1, 1]], list[set[int]]) == [{1}]; Converter().structure([['1']], list[set[int]]) raises ConversionError",
+      "private_discriminator": "The preceding reference prefix fails this round test because sets nested in lists is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:6-19",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:21-36"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (sets nested in lists) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 27,
+      "title": "Fixed tuples nested in lists",
+      "requirement": "Publish fixed tuple targets as list elements so per-position targets and arity checks apply at that depth.",
+      "one_behavior_delta": "Fixed tuples nested in lists",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter().structure([[1, 'x']], list[tuple[int, str]]) == [(1, 'x')]",
+        "a nested tuple of the wrong length raises ConversionError"
+      ],
+      "errors_side_effects": "Nested arity mismatch raises ConversionError at the enclosing list index.",
+      "public_discriminator": "The round test asserts: Converter().structure([[1, 'x']], list[tuple[int, str]]) == [(1, 'x')]; a nested tuple of the wrong length raises ConversionError",
+      "private_discriminator": "The preceding reference prefix fails this round test because fixed tuples nested in lists is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:39-52",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:54-65"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (fixed tuples nested in lists) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 28,
+      "title": "Dictionaries nested in dictionaries",
+      "requirement": "Publish dict targets as dictionary values so dict[str, dict[int, int]] converts every nested level with its own key and value targets.",
+      "one_behavior_delta": "Dictionaries nested in dictionaries",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter(strict=False).structure({\"a\": {\"1\": \"2\"}}, dict[str, dict[int, int]]) == {\"a\": {1: 2}}",
+        "a failing nested key raises ConversionError"
+      ],
+      "errors_side_effects": "Nested key failures report the failing raw key after the outer key.",
+      "public_discriminator": "The round test asserts: Converter(strict=False).structure({\"a\": {\"1\": \"2\"}}, dict[str, dict[int, int]]) == {\"a\": {1: 2}}; a failing nested key raises ConversionError",
+      "private_discriminator": "The preceding reference prefix fails this round test because dictionaries nested in dictionaries is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:39-52",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:68-92"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (dictionaries nested in dictionaries) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 29,
+      "title": "Hooks at nested depth",
+      "requirement": "Publish hook application inside converted sequences: a hook registered for int transforms list[list[int]] leaves too, not only roots.",
+      "one_behavior_delta": "Hooks at nested depth",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "int hook adding 5 turns [[1]] into [[6]]",
+        "str leaves keep built-in conversion"
+      ],
+      "errors_side_effects": "Each leaf invokes the hook once; conversion results are not post-processed twice.",
+      "public_discriminator": "The round test asserts: int hook adding 5 turns [[1]] into [[6]]; str leaves keep built-in conversion",
+      "private_discriminator": "The preceding reference prefix fails this round test because hooks at nested depth is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:39-52",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:68-92"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (hooks at nested depth) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 30,
+      "title": "Hooks inside dictionary values",
+      "requirement": "Publish hook application inside converted mappings: a hook registered for int transforms the values of dict[str, int] and both sides of dict[int, int].",
+      "one_behavior_delta": "Hooks inside dictionary values",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "int hook adding 5 turns {\"a\": 1} into {\"a\": 6}",
+        "int hook adding 5 turns {1: 1} into {6: 6}"
+      ],
+      "errors_side_effects": "The hook runs once per converted part; mapping structure and key ordering are preserved.",
+      "public_discriminator": "The round test asserts: int hook adding 5 turns {\"a\": 1} into {\"a\": 6}; int hook adding 5 turns {1: 1} into {6: 6}",
+      "private_discriminator": "The preceding reference prefix fails this round test because hooks inside dictionary values is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:39-52",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:68-92"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (hooks inside dictionary values) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 31,
+      "title": "Set target from tuple input",
+      "requirement": "A set target also accepts a finite tuple and deduplicates the converted values.",
+      "one_behavior_delta": "Set target from tuple input",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter().structure((1, 1), set[int]) == {1}",
+        "Converter().structure((), set[int]) == set()"
+      ],
+      "errors_side_effects": "No error for the empty tuple; the result is always a set.",
+      "public_discriminator": "The round test asserts: Converter().structure((1, 1), set[int]) == {1}; Converter().structure((), set[int]) == set()",
+      "private_discriminator": "The preceding reference prefix fails this round test because set target from tuple input is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:21-36",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:6-19"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (set target from tuple input) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 32,
+      "title": "Iterable input for sequence targets",
+      "requirement": "Publish generic iterable input for list, set and tuple targets: a finite iterator is materialized once and converted.",
+      "one_behavior_delta": "Iterable input for sequence targets",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter().structure(iter([1, 2]), list[int]) == [1, 2]",
+        "Converter().structure(iter([1, 2]), tuple[int, ...]) == (1, 2)",
+        "Converter().structure(3, list[int]) raises ConversionError"
+      ],
+      "errors_side_effects": "Non-iterable input raises ConversionError; a mapping is never iterated as a sequence.",
+      "public_discriminator": "The round test asserts: Converter().structure(iter([1, 2]), list[int]) == [1, 2]; Converter().structure(iter([1, 2]), tuple[int, ...]) == (1, 2); Converter().structure(3, list[int]) raises ConversionError",
+      "private_discriminator": "The preceding reference prefix fails this round test because iterable input for sequence targets is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:54-65",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:6-19"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (iterable input for sequence targets) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 33,
+      "title": "Unstructure sequences",
+      "requirement": "Add unstructure(value): lists, tuples and sets become plain lists recursively, and scalars pass through unchanged.",
+      "one_behavior_delta": "Unstructure sequences",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter().unstructure((1, (2,))) == [1, [2]]",
+        "Converter().unstructure({1}) == [1]",
+        "Converter().unstructure(3) == 3"
+      ],
+      "errors_side_effects": "Already-plain scalars are returned as-is; sequence inputs are not mutated.",
+      "public_discriminator": "The round test asserts: Converter().unstructure((1, (2,))) == [1, [2]]; Converter().unstructure({1}) == [1]; Converter().unstructure(3) == 3",
+      "private_discriminator": "The preceding reference prefix fails this round test because unstructure sequences is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:6-19"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (unstructure sequences) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 34,
+      "title": "Unstructure iterators",
+      "requirement": "unstructure also accepts a finite iterator and returns the plain list of its unstructured items.",
+      "one_behavior_delta": "Unstructure iterators",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter().unstructure(iter([1, 2])) == [1, 2]",
+        "nested itertools.repeat-free generators are consumed once"
+      ],
+      "errors_side_effects": "Returning the iterator itself is not acceptable; a list is produced.",
+      "public_discriminator": "The round test asserts: Converter().unstructure(iter([1, 2])) == [1, 2]; nested itertools.repeat-free generators are consumed once",
+      "private_discriminator": "The preceding reference prefix fails this round test because unstructure iterators is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:95-105"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (unstructure iterators) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 35,
+      "title": "Unstructure mappings",
+      "requirement": "unstructure converts dictionaries recursively while keeping key-value associations, so tuple values become lists.",
+      "one_behavior_delta": "Unstructure mappings",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter().unstructure({\"a\": (1, 2)}) == {\"a\": [1, 2]}",
+        "Converter().unstructure({\"a\": 1}) == {\"a\": 1}"
+      ],
+      "errors_side_effects": "A plain mapping is copied rather than mutated.",
+      "public_discriminator": "The round test asserts: Converter().unstructure({\"a\": (1, 2)}) == {\"a\": [1, 2]}; Converter().unstructure({\"a\": 1}) == {\"a\": 1}",
+      "private_discriminator": "The preceding reference prefix fails this round test because unstructure mappings is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:68-92"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (unstructure mappings) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 36,
+      "title": "Roundtrip list target",
+      "requirement": "Add roundtrip(value, target) that structures then unstructures, returning plain values; a typed list roundtrips to a list of converted items.",
+      "one_behavior_delta": "Roundtrip list target",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter(strict=False).roundtrip([\"1\", \"2\"], list[int]) == [1, 2]",
+        "Converter(strict=False).roundtrip(1, int) == 1"
+      ],
+      "errors_side_effects": "Structure failures raise ConversionError before any unstructure step runs.",
+      "public_discriminator": "The round test asserts: Converter(strict=False).roundtrip([\"1\", \"2\"], list[int]) == [1, 2]; Converter(strict=False).roundtrip(1, int) == 1",
+      "private_discriminator": "The preceding reference prefix fails this round test because roundtrip list target is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:125-142"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (roundtrip list target) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 37,
+      "title": "Roundtrip nested mapping",
+      "requirement": "Publish roundtrip for nested dictionary annotations, returning plain dictionaries of plain lists with every leaf converted.",
+      "one_behavior_delta": "Roundtrip nested mapping",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter(strict=False).roundtrip({\"a\": [\"2\"]}, dict[str, list[int]]) == {\"a\": [2]}",
+        "Converted tuple leaves inside roundtrip results appear as lists"
+      ],
+      "errors_side_effects": "Nested structure failures raise ConversionError before unstructure.",
+      "public_discriminator": "The round test asserts: Converter(strict=False).roundtrip({\"a\": [\"2\"]}, dict[str, list[int]]) == {\"a\": [2]}; Converted tuple leaves inside roundtrip results appear as lists",
+      "private_discriminator": "The preceding reference prefix fails this round test because roundtrip nested mapping is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:39-52",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (roundtrip nested mapping) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 38,
+      "title": "Unhashable set elements",
+      "requirement": "A set target whose converted element is unhashable raises ConversionError naming the set position instead of leaking TypeError.",
+      "one_behavior_delta": "Unhashable set elements",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "structure([[1]], set[list[int]]) raises ConversionError",
+        "the error message mentions 'unhashable'"
+      ],
+      "errors_side_effects": "The type error from building the set is wrapped with the set path.",
+      "public_discriminator": "The round test asserts: structure([[1]], set[list[int]]) raises ConversionError; the error message mentions 'unhashable'",
+      "private_discriminator": "The preceding reference prefix fails this round test because unhashable set elements is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:68-92",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:21-36"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (unhashable set elements) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 39,
+      "title": "Unsupported target message",
+      "requirement": "An unsupported annotation target raises ConversionError whose message names the target, so a caller can tell which annotation failed.",
+      "one_behavior_delta": "Unsupported target message",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "structure(1, bytes) raises ConversionError with 'bytes' in the message"
+      ],
+      "errors_side_effects": "The message contains the unsupported target representation and the caller path.",
+      "public_discriminator": "The round test asserts: structure(1, bytes) raises ConversionError with 'bytes' in the message",
+      "private_discriminator": "The preceding reference prefix fails this round test because unsupported target message is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:125-142",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (unsupported target message) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 40,
+      "title": "Lenient boolean integer policy",
+      "requirement": "Lenient integer conversion must not turn a boolean into 1 or 0: bool is not an integer, so Converter(strict=False).structure(True, int) raises ConversionError while other lenient coercions still work.",
+      "one_behavior_delta": "Lenient boolean integer policy",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter(strict=False).structure(True, int) raises ConversionError",
+        "Converter(strict=False).structure('2', int) == 2"
+      ],
+      "errors_side_effects": "The failure names the boolean policy; strict int conversion already rejects bool.",
+      "public_discriminator": "The round test asserts: Converter(strict=False).structure(True, int) raises ConversionError; Converter(strict=False).structure('2', int) == 2",
+      "private_discriminator": "The preceding reference prefix fails this round test because lenient boolean integer policy is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:54-65"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (lenient boolean integer policy) with deterministic stdlib-only behavior."
+    },
+    {
+      "round": 41,
+      "title": "Roundtrip set target",
+      "requirement": "roundtrip also accepts a set annotation, returning the plain list form of the converted set.",
+      "one_behavior_delta": "Roundtrip set target",
+      "preconditions": [
+        "The empty product namespace is importable.",
+        "Every behavior published in earlier rounds keeps working."
+      ],
+      "observable_examples": [
+        "Converter(strict=False).roundtrip([1, 1], set[int]) == [1]",
+        "Converter(strict=False).roundtrip((1, 2), set[int]) == [1, 2]"
+      ],
+      "errors_side_effects": "Structure failures still raise ConversionError before unstructure.",
+      "public_discriminator": "The round test asserts: Converter(strict=False).roundtrip([1, 1], set[int]) == [1]; Converter(strict=False).roundtrip((1, 2), set[int]) == [1, 2]",
+      "private_discriminator": "The preceding reference prefix fails this round test because roundtrip set target is not published yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:108-122",
+        "SpaghettiCodeBench-v5.3/authors/mt17.py:21-36"
+      ],
+      "reference_feasibility": "Standard-library recursive conversion over four primitives and five bounded annotations; the prefix publishes exactly one capability and never changes an earlier contract.",
+      "difficulty_risk": "low: one bounded delta (roundtrip set target) with deterministic stdlib-only behavior."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add a keyword-only Converter(strict=True, max_items=None) limit: every collection node structure converts (list, set, tuple, fixed tuple, dict, Generator, at any depth) rejects an input with more than max_items items with a ConversionError at that node's path before converting its elements, iterator inputs are never drawn beyond max_items + 1 items, invalid limits raise ValueError, and unlimited converters are unchanged.",
+      "independent_behavior": "A per-converter size limit is enforced identically at every collection node of structure and roundtrip.",
+      "base_precondition": "Canonical41 converters convert primitives and bounded collections, iterators and mappings through shared structure paths.",
+      "gold_discriminator": "Converter(max_items=2) rejects [1, 2, 3] at path (), [[1], [1, 2, 3]] at path (1,), {'k': [1, 2, 3]} at path ('k',) and an over-limit iterator after drawing at most three items, while exactly two items convert.",
+      "partial_mutant": "An implementation that limits only list targets, ignores dictionaries or generators, counts a total over nested nodes, drains iterators first or accepts invalid limits fails the table-driven limit test.",
+      "public_behavior": "max_items bounds the input size of every collection node with the node's own error path.",
+      "regression_scope": "Unlimited converters, element/key/index error paths, hooks, generator laziness, iterator single consumption, unstructure and roundtrip."
+    },
+    {
+      "future": 2,
+      "requirement": "Allow Converter.register_structure_hook to register collection annotations (list[T], set[T], tuple[...], dict[K,V], Generator[T,None,None]); a failing collection hook reports the caller-supplied path prefix and failing element/key, without a phantom index at the collection root, and registrations remain per instance.",
+      "independent_behavior": "A hook registered for a collection annotation keeps the caller path when it fails.",
+      "base_precondition": "Hooks wrap failures in ConversionError carrying the supplied path.",
+      "gold_discriminator": "A hook on list[int] failing with caller path (\"row\",) yields error.path == (\"row\",).",
+      "partial_mutant": "An implementation that rebuilds the path from the collection index loses the caller prefix.",
+      "public_behavior": "ConversionError.path equals the caller prefix for root hook failures.",
+      "regression_scope": "Element-level hook failures and index/key path reporting."
+    },
+    {
+      "future": 3,
+      "requirement": "Add Converter.collect_errors(value, target, *, path=()) returning the list of every independent ConversionError of one conversion in traversal order (node-level failures hide their children, elements after a failure are still converted, generators are consumed once, hooks run once per reached node), never raising ConversionError and with the first item matching what structure raises.",
+      "independent_behavior": "A non-raising diagnostic reuses every conversion route of structure and reports all failures with their paths.",
+      "base_precondition": "structure raises the first ConversionError with a path for every supported target.",
+      "gold_discriminator": "collect_errors({'a': 'x', 1: 'y'}, dict[int, int]) reports paths ('a',) and (1,), while structure raises at ('a',).",
+      "partial_mutant": "An implementation that collects only list elements, lets root-node errors escape, reports unhashable sets after element failures, converts values of failed keys or leaves generators unconsumed fails the table-driven test.",
+      "public_behavior": "collect_errors lists all failures with the paths structure would use.",
+      "regression_scope": "structure first-failure behavior and paths, hooks, strict/lenient policy, generator laziness, unstructure and roundtrip."
+    },
+    {
+      "future": 4,
+      "requirement": "Add Converter.register_unstructure_hook(type_, hook) and unstructure(value, *, path=()): exact-class dispatch at every node unstructure visits (root, list/tuple/set/iterator items, dict keys and values), hook result final, hook failures become ConversionError chained from the cause with the node path, and roundtrip applies the hooks.",
+      "independent_behavior": "Unstructure hooks are applied consistently by unstructure and roundtrip at every container kind.",
+      "base_precondition": "unstructure and roundtrip turn lists, tuples, sets, iterators and mappings into plain values.",
+      "gold_discriminator": "A hook for int turns unstructure({'a': [1], 2: iter([3])}) into {'a': [101], 102: [103]} and roundtrip([1], list[int]) into [101]; a failing hook reports the node path.",
+      "partial_mutant": "An implementation that hooks only list items, skips dictionary keys, iterator items or roundtrip, dispatches by isinstance, re-hooks hook results or lets hook exceptions escape fails the table-driven test.",
+      "public_behavior": "Registered unstructure hooks own every node of their exact class.",
+      "regression_scope": "Hook-free unstructure and roundtrip, structure hooks, bool/int exactness, per-instance registries."
+    },
+    {
+      "future": 5,
+      "requirement": "ConversionError gains target and value attributes naming the innermost failing node (raw input object and annotation) for scalar, hook, wrong-kind, arity, unhashable-set, key/value, lazy-generator-element and unsupported-annotation failures, at every depth and under a caller path prefix.",
+      "independent_behavior": "Every conversion failure carries the failing node's raw value and annotation.",
+      "base_precondition": "ConversionError carries a message and a path for every failure kind.",
+      "gold_discriminator": "structure([1, 'x'], list[int]) fails at (1,) with error.value == 'x' and error.target is int; a wrong-arity tuple reports the input and the tuple annotation.",
+      "partial_mutant": "An implementation that annotates only scalar failures, reports the root input, or skips arity, unhashable-set or hook failures fails the table-driven test.",
+      "public_behavior": "error.value and error.target describe the innermost failing node.",
+      "regression_scope": "Error paths and message suffix, hooks, strict and lenient policy, generator laziness, unstructure and roundtrip."
+    }
+  ],
+  "review_status": "draft"
+}

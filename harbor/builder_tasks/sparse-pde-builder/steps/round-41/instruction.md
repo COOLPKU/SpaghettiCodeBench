@@ -1,0 +1,3 @@
+# Round 41 — canonical bounded Poisson report
+
+Complete the documented vertical slice with the canonical 3x3 mixed-boundary fixture assembled via the symmetric all-node graph and boundary operations, then solved by bounded Jacobi. Optional solution/history output and deterministic report include dimensions, convergence, iterations, true residual, and reason. A separate symmetric Dirichlet-only fixture may use CG. Check finite solution values within fixed tolerances, history length ≤ maxiter+1, deterministic bytes, input immutability, and true residual. Never use CG for mixed nonsymmetric systems or add a full PDE product.

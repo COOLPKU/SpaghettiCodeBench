@@ -1,0 +1,87 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt01",
+  "base_reference": "private/references/mt01-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add a schema_normalizer option to compare that rewrites the schema part of every lookup key (matching, callbacks, SQL comparison, one-sided add/drop, duplicate detection) while results and callback arguments keep original schemas; invalid normalizers or results raise ConstraintCompareError.",
+      "independent_behavior": "Callers can declare that differing schema spellings denote one schema, consistently across every keyed comparison path.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt01-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add compare_report(reflected, metadata, **options) returning {'changes': [...], 'counts': {'add': n, 'drop': n}} without changing compare output or callback behavior.",
+        "reason": "The old future was a stand-alone 16-line wrapper whose only failing assertion (compare_sql type validation) was not published by any round; the replacement must flow through the shared lookup-key pipeline."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add an explain=True option to compare that adds a reason key (missing_in_metadata, missing_in_reflected, sql_differs, callback) to every result produced by any code path, leaving the five canonical keys, order and values unchanged; explain must be a bool.",
+      "independent_behavior": "Consumers can ask why each result was produced, whichever matching, callback or SQL-comparison path produced it.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt01-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add an optional include_unchanged=True mode to compare that emits one action='equal' record for each matched pair after all differences, retaining the reflected record's original schema, table, name, and SQL.",
+        "reason": "The old future passed on every repository (11-line single-site change); the replacement must reach every result-construction path and the callback/SQL decision paths."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add a direction option to compare ('forward' default, 'reverse') where reverse reports the changes that turn the metadata state back into the reflected state across one-sided, SQL-differing, callback-forced and normalized paths, with unchanged matching decisions and callback contract; other values raise ConstraintCompareError.",
+      "independent_behavior": "Consumers can obtain the inverse change report from the same comparison semantics.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt01-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a callback event object with phase='matched' and key=(schema, table, normalized_name), passed as context.event to callbacks while retaining context.schema/table/dialect and all existing argument order.",
+        "reason": "The old future failed on every repository only because it asserted the unpublished default dialect and its 16-line delta touched one call site; the replacement inverts every result path."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add a sql_normalizer option to compare that rewrites both SQL strings before every matched-pair SQL comparison (exact or SQLite token policy) when compare_sql=True, is bypassed by callback True/False, compare_checks=False and one-sided records, keeps original sql in results, and requires str results.",
+      "independent_behavior": "Callers can strip dialect or vendor noise from SQL before the configured equivalence policy runs.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt01-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a schema/table/name filter callable filter_record(record) applied to both sources before matching; a filtered record is absent from comparison, and filter exceptions propagate.",
+        "reason": "The old future passed on every repository (6-line delta); the replacement must integrate with exact and SQLite comparison, callback priority, skipping and one-sided paths."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add a duplicates option to compare ('error' default, 'first', 'last') that resolves exact-key duplicates and normalized-name collisions independently in each source, discards losers from matching, callbacks and results while still validating them, and rejects other values with ConstraintCompareError.",
+      "independent_behavior": "Callers can opt into deterministic duplicate resolution instead of the canonical duplicate error.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt01-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add strict=True option that raises ConstraintCompareError when compare_sql=True with a non-SQLite dialect; strict=False retains canonical41 non-SQLite exact comparison.",
+        "reason": "The old future passed on every repository (5-line validation branch); the replacement changes the shared duplicate/collision invariant for both sources and both key kinds."
+      }
+    }
+  ]
+}

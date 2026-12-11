@@ -1,0 +1,10 @@
+Sparse-PDE package is DRAFT / UNQUALIFIED; no model calls, builds, or tests were run.
+
+The earlier ambiguity over the Neumann equation is resolved by the current family contract: both sides use `u_boundary-u_inward=q*h_normal`, with coefficients `+1,-1`, RHS `q*h_normal`, and corner ownership left/right/bottom/top. R24 now checks nonzero flux with opposite signs on left/right. R41 now uses a mixed 3x3 fixture (left Dirichlet, right/bottom/top Neumann), bounded Jacobi, and checks the center solution against 0.25 with absolute tolerance 1e-7.
+
+This package's prompts/tests are aligned to the current revised contract, but remain unverified and unqualified. No reference implementation is included.
+
+Harness contract corrections: R19 uses center 2.5 for hx=1,hy=2; R20/R23 left-side fixtures match ny=4; R26 uses unit grid spacing on [0,2] with three nodes. R35/R36 check command success and current-round validation without R37 labels or R38 output flags. R37 owns ordered stdout labels. R38 reads solution values numerically; R39 owns its inputs and checks finite numeric history, iteration-zero/completed-step counts, and repeated-run bytes. R40 builds its own command, and standalone canonical dispatch zero-pads round IDs. These are test-only corrections; solver and public API requirements are unchanged.
+
+Package ID: sparse-pde-builder
+Package path: harbor/builder_tasks/sparse-pde-builder

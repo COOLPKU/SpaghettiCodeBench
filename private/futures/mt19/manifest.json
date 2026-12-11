@@ -1,0 +1,82 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt19",
+  "base_reference": "private/references/mt19-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "make_json_response(value, accept, offers=('application/json',)) and success_response(value, accept, offers=...) negotiate over a non-empty list/tuple of parameter-free concrete media types with the existing ranking (quality, specificity, offered order) and return/advertise the selected offer; SchemaRegistry.register(name, schema, media_type=None) stores an optional media type exposed by the new SchemaRegistry.media_type(name) (None when absent, KeyError for unknown names); make_validated_response negotiates valid values over (registered media_type, 'application/json') and keeps the canonical 400 application/json error for invalid values without consulting Accept; empty offers, wildcard/malformed/parameterised offers or media types raise ValueError, non-list offers or non-string offers/media types raise TypeError before negotiation, and a failing register stores nothing.",
+      "independent_behavior": "Configurable response media-type offers per call and per registered schema flowing through registry, negotiation and response construction.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt19-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "make_validated_response(value, registry, schema_name, accept) must validate the response body before serialization: after the canonical schema check passes, a value that is not JSON-serializable (object instances, sets, functions, NaN/Infinity floats) returns exactly (400, {'Content-Type': 'application/json'}, b'{\"error\":\"response is not JSON-serializable\"}') instead of raising or emitting 200; schema-invalid values still return 400 with the canonical '; '-joined diagnostics and valid JSON values still return 200 with canonical Content-Type, Content-Length and compact UTF-8 bytes. make_json_response keeps its canonical contract for serializable values.",
+        "reason": "Old future was a 13-line single-function change whose only failures were an unpublished error-message wording; replaced by a registry-to-negotiation-to-response capability."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "A property spec with type 'object' is validated as a nested object by the same rules as the top level (properties, required, additionalProperties false) to any depth, with diagnostics using the dotted path in place of the field name ('missing required field: user.id', 'unknown field: user.extra', 'field user.address.zip must be string'); a present non-object value gives 'field <path> must be object' and skips inner checks; parent diagnostics come first, then keys in value order with nested diagnostics right after their key; the result is identical through validate, SchemaRegistry.validate, parse_json_request and make_validated_response, and example_from_schema output validates.",
+      "independent_behavior": "Recursive nested-object validation with dotted field paths through the shared validation pipeline.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt19-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "validate() must support exactly one additional JSON-schema property constraint: exclusiveMinimum. For a numeric int/float (never bool) property value, v <= exclusiveMinimum yields the diagnostic 'field <name> is not above exclusive minimum'; v > exclusiveMinimum is accepted, the bound is rejected at equality, other property types are never compared, and minimum/maximum diagnostics keep their own wording and order. The keyword works through SchemaRegistry.validate unchanged.",
+        "reason": "Old future was a single-line keyword addition that every repository solved; replaced by a recursive change to the shared validator observable through four entry points."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Accept parsing is bounded: a header longer than 1024 characters, with more than 16 quote-aware comma-separated ranges, or with any range carrying more than 4 parameters (q and duplicates counted) raises ValueError from parse_accept, media_type_quality, negotiate_content_type, negotiate_headers, require_response_type, make_json_response, success_response and the success path of make_validated_response; limits are inclusive, None/blank still mean */*, make_validated_response still returns the canonical 400 for schema-invalid values without examining Accept, and parse_content_type, format_content_type, replace_content_type_parameters and content_type_charset keep accepting any number of parameters.",
+      "independent_behavior": "A uniform size policy on Accept headers enforced at the shared parsing step for every negotiation consumer.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt19-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "media_type_quality, negotiate_content_type and negotiate_headers must aggregate duplicate Accept ranges of equal specificity by maximum q: when several exact, type/*+suffix, type/* or */* ranges match the same offer, the highest q among that specificity class decides, so duplicated application/*+json ranges such as q=0.2,...,q=0.9 select application/problem+json over a text/plain offer at q=0.5. Specificity still dominates (exact q=0 excludes an offer despite a higher-q suffix wildcard); all-zero duplicates still select None; parse_accept q grammar and errors are unchanged.",
+        "reason": "Old future was a one-line duplicate-q aggregation that every repository solved; replaced by a limit that must hold at every consumer of the Accept parser."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "A property spec whose items is an object is applied to every element of a list value (keywords type, enum, minLength, maxLength, minimum, maximum, pattern with canonical semantics), reporting canonical wording with the field name replaced by '<name>[<index>]' (zero-based); the property's own diagnostics come first, then elements by ascending index in canonical keyword order, properties in value key order; items is ignored for non-list values; the result is identical through validate, SchemaRegistry.validate, parse_json_request and make_validated_response, and example_from_schema keeps returning [] for arrays.",
+      "independent_behavior": "Per-element validation of array properties reusing the property checks with indexed field names.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt19-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "make_json_response and success_response must advertise the charset named by the selecting Accept range: Content-Type becomes 'application/json; charset=<resolved>', codec aliases normalize (UTF8/uTf-8 -> utf-8), the most specific matching range supplies the charset and the last equally specific duplicate wins, a charset on a non-matching range is ignored, and a charset-free or None Accept keeps the canonical bare 'application/json'. Only UTF-8 is supported: any other or unknown codec raises ValueError('unsupported response charset'). Body bytes and Content-Length stay canonical UTF-8.",
+        "reason": "Old future was a response-charset wording-pinned change that every repository solved once the unpublished 'no acceptable representation'/'invalid q' wording pins were removed; replaced by a capability that must reuse the per-property checks of the shared validator."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "A property's type may be a non-empty list of the scalar names string/integer/number/boolean/null meaning 'any of these' under the canonical per-type rules (bool is neither integer nor number); a violation reads 'field <name> must be <t1> or <t2>' with the names in listed order (a one-element list reads like the scalar), other keywords keep their wording and order (type first), the result is identical through validate, SchemaRegistry.validate, parse_json_request and make_validated_response, and example_from_schema of a list type uses the first listed type (explicit example/enum still win) and validates.",
+      "independent_behavior": "Union property types shared by validation and example generation.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt19-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "parse_json_request must raise mediaforge.SchemaValidationError (a ValueError subclass) for schema violations. The exception exposes schema_name and errors, a tuple of {'path','message'} mappings in canonical diagnostic order: field name for required/unknown/property diagnostics, '' plus 'expected object' for a non-object root; str() is 'schema validation failed for <schema>: ' plus '<path>: <message>' (or bare message for '') joined by '; '. Valid requests still return the decoded value, and unsupported media types/malformed JSON stay plain ValueError. validate/SchemaRegistry.validate string diagnostics are unchanged.",
+        "reason": "Old future was a 25-line single-entry-point structured-error change whose only failure was an ambiguous str() reading by the maintainer; replaced by a union-type capability spanning validation and example generation."
+      }
+    }
+  ]
+}

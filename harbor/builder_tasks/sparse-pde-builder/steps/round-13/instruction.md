@@ -1,0 +1,3 @@
+# Round 13 — Matrix Market coordinate reader
+
+Add `Csr *mm_read_csr(const char *path)`. Accept Matrix Market `matrix coordinate real general`, `%` comments/whitespace, nonnegative dimensions and 1-based in-range finite entries; feed entries through COO accumulation and return canonical CSR. Reject unreadable, malformed, truncated, nonfinite, out-of-range, wrong-header, or trailing-invalid input without publishing a partial matrix. Never modify the input file.

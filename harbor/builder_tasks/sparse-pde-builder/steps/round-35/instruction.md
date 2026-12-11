@@ -1,0 +1,3 @@
+# Round 35 — sparse-solve CLI
+
+Add `numsim sparse-solve --input matrix.mtx --rhs rhs.mtx --solver cg --precond none|jacobi --tol t --maxiter n`, loading rounds 13–16 formats and invoking bounded CG. Validate required/malformed flags, dimensions, solver/preconditioner, finite tol, and maxiter; exit nonzero with stable stderr on input errors, never modify inputs, and return the report/solution in memory. Do not add GMRES or unrelated commands.

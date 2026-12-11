@@ -1,0 +1,3 @@
+# Round 15 — Matrix Market vector reader
+
+Add `int mm_read_vector(const char *path,double **values,size_t *n)` for Matrix Market `array real general` vectors. Require a declared shape `n 1`, finite values, exact value count, comments between tokens, and no trailing tokens. Allocate only after successful parsing (n=0 is valid), return ownership to caller, and leave output pointers unchanged on failure.

@@ -1,0 +1,3 @@
+# Round 29 — bounded Jacobi solve
+
+Add `int solve_jacobi(const Csr *A,const double *b,const SolveOptions *options,SolveReport *report)`. Start from zero, record relative residual at iteration zero, apply simultaneous unit-weight Jacobi steps, stop when tolerance is met or maxiter is exhausted, and record exactly one residual per completed step. Return nonconvergence as a report, not a process error; reject singular diagonals and invalid inputs before publishing any report.

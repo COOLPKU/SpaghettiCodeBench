@@ -1,0 +1,123 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt16",
+  "base_reference": "private/references/mt16-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Treat None as 'this source did not supply the setting' uniformly in published load_config source layers, settings_files and JSON null in loaded files, Config.from_mapping, with_overrides and from_env keyword settings. Config.from_mapping behaves exactly as if None-valued keys were absent, falsy real values stay values and a None for an unknown setting still raises ValueError.",
+      "independent_behavior": "A None value behaves exactly as an absent key at every entry point, keeping lower-layer values, provenance labels and profile composition.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt16-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": {
+        "old": "Config.from_mapping(mapping) omits None keys from the resulting configuration (no value, no provenance entry).",
+        "new": "Config.from_mapping(mapping) produces the same values and provenance as the mapping with None-valued keys removed, preserving existing default materialization.",
+        "reason": "R14 requires normalization and explicit labels for supplied keys but permits implementations to materialize defaults. The private reference already satisfies absent-key equivalence."
+      },
+      "test_revisions": [
+        {
+          "revision": "3-plan-a",
+          "kind": "contract-alignment",
+          "reason": "Compare from_mapping exports and provenance to the same mapping with None keys absent. Compare file-profile values and provenance with the same non-None composition, preserving existing source-specific expansion and label spelling. Retain the published explicit-profile composed value and all None semantics."
+        }
+      ],
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Config.merge(other) returning a new immutable Config that overlays every setting whose other.provenance is not 'default' (explicit, file, environment or expanded-profile value) with the argument value and provenance 'explicit'; keys still at the argument's default leave the receiver unchanged. The result's config_file is None, merges chain, self is never mutated, and a non-Config argument raises TypeError.",
+        "reason": "The old merge was a 12-line stand-alone method that all three saved repositories passed; the replacement must flow through every existing layer/entry point and the shared validation."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Canonicalize setting names (strip, lower-case, '-' to '_') in every source layer of load_config, in TOML/JSON file keys read by load_config_file, discover_config and settings_files, in Config.from_mapping, with_overrides keywords and from_env keyword settings; colliding, unknown or non-string names raise ValueError and downstream values, provenance and to_dict use canonical names only.",
+      "independent_behavior": "Every spelling of a setting name resolves to the same canonical setting at every entry point, with duplicates and unknown names rejected.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt16-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "test_revisions": [
+        {
+          "revision": "3-plan-a",
+          "kind": "test-only",
+          "reason": "Preserve each existing values, provenance and export key set independently, compare alias mappings with canonical mappings, and compare profile provenance with canonical-profile input. R14 and R40 do not prescribe sparse exports or exact profile-label spelling."
+        }
+      ],
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add load_config_file(..., overrides=...) so per-file callers can layer explicit values without a second call.",
+        "reason": "The old overrides keyword delegated to load_config(explicit=...) in 10 lines and all three repositories passed; the replacement changes a shared input invariant that every entry point must honor."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add Config.explain(name) returning the ordered labels of sources that actually contributed to one setting, preserving existing source labels and profile contents through published configuration entry points.",
+      "independent_behavior": "explain returns the default label followed by every contributing source in application order, including repeated profiles and environment input before keyword overrides.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt16-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": {
+        "old": "Require defaults= and env= layers in load_config, combine settings_files with file_values, and always include google profile and compact profile for line_length.",
+        "new": "Explain contributions through published entry points, use from_env for environment input, preserve existing source labels, and include only profiles whose expand_profile mapping supplies the setting.",
+        "reason": "Published rounds do not expose load_config(defaults=...) or load_config(env=...), permit rejecting combined settings locations, or fix every profile's setting map and label spelling. The private reference already supports the clarified contribution rules."
+      },
+      "test_revisions": [
+        {
+          "revision": "2-discrimination",
+          "kind": "test-only",
+          "reason": "Removed the assertion that a single (non-composed) profile name leaves line_length at its default history; published rounds and the instruction do not say whether single profile names expand, so the pin was an unpublished reference quirk that made every repository fail."
+        },
+        {
+          "revision": "3-plan-a",
+          "kind": "contract-alignment",
+          "reason": "Exercise settings_files and from_env separately through published APIs, derive profile contributors from expand_profile and existing labels, avoid pinning interleaving of profile and file layers, and retain full-history discrimination with repeated profiles and environment-plus-keyword contributions."
+        }
+      ]
+    },
+    {
+      "future": 4,
+      "requirement": "Add Config.to_snapshot() and Config.from_snapshot(data): a JSON-serializable lossless snapshot of values, provenance and config_file that restores through the published normalization and validation (TypeError for a non-mapping, ValueError for malformed or invalid snapshots).",
+      "independent_behavior": "A snapshot round-trips every resolved configuration, including provenance labels, config_file and typed fields, and restored configurations keep behaving like resolved ones.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt16-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add discover_config(..., filenames=...) to restrict discovery to a caller-supplied filename order.",
+        "reason": "The old filenames keyword was a 14-line change confined to discover_config that all repositories passed; the replacement is a serialization capability consistent with to_dict/from_mapping across all configuration producers."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Resolve relative src_paths against the directory of the file they came from (load_config_file, discover_config, settings_files entries) and against a new base_dir keyword of load_config and Config.from_mapping for non-file layers; globs, ordering and deduplication keep the published rules and a non-str/Path base_dir raises TypeError.",
+      "independent_behavior": "Relative src_paths from files are anchored at the file's directory and other layers at base_dir or the process directory, independent of the process directory for files.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt16-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "test_revisions": [
+        {
+          "revision": "3-plan-a",
+          "kind": "test-only",
+          "reason": "Compare an unrelated from_mapping value with and without base_dir, preserving the implementation's existing exported defaults and provenance instead of requiring an exact one-key dictionary."
+        }
+      ],
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add is_skipped(..., root=...) so relative selection globs resolve against an explicit root instead of the process directory.",
+        "reason": "The old root keyword touched only is_skipped (16 lines) and all repositories passed; the replacement must thread per-layer anchoring through the shared src_paths expansion used by every file and non-file entry point."
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+from __future__ import annotations
+
+import gzip
+
+class HeadersMiddleware:
+    def __init__(self, app, additions=(), removals=(), replacements=(), append=(), request_additions=()):
+        self.app = app
+        self.additions = tuple((name.lower().encode('latin1'), value.encode('latin1')) for name, value in additions)
+        self.removals = frozenset(name.lower().encode('latin1') for name in removals)
+        self.replacements = tuple((name.lower().encode('latin1'), value.encode('latin1')) for name, value in replacements)
+        self.append = tuple((name.lower().encode('latin1'), value.encode('latin1')) for name, value in append)
+        self.request_additions = tuple((name.lower().encode('latin1'), value.encode('latin1')) for name, value in request_additions)
+
+    async def __call__(self, scope, receive, send):
+        if scope['type'] != 'http':
+            return await self.app(scope, receive, send)
+
+        async def send_wrapper(message):
+            if message['type'] == 'http.response.start':
+                message = dict(message)
+                headers = list(message.get('headers', []))
+                headers.extend(self.additions)
+                message['headers'] = headers
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)

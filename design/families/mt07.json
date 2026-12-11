@@ -1,0 +1,927 @@
+{
+  "family": "mt07",
+  "vertical_slice": "Flux-like annotated and ordinary CSV records become schema-aware tables and editable points, which serialize to line protocol and are delivered through synchronous or batching writers to a real loopback HTTP endpoint.",
+  "excluded_product_surfaces": [
+    "Full generated InfluxDB client, query language/compiler, authentication, async transport, delete/query APIs, and server-side storage are excluded; the slice owns only the parser, table/point bridge, writer lifecycle, and a real HTTP loopback exchange."
+  ],
+  "seed": {
+    "runtime": "Python 3.12 with pytest and only standard-library networking/CSV/datetime facilities",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "pytest harness",
+      "fixtures",
+      "empty importable fluxslice namespace"
+    ],
+    "first_round_execution": "Tests import fluxslice only inside test bodies; R1 calls fluxslice.parse_flux_csv on a one-table annotated CSV and asserts the missing behavior in the test, so R0 collection and setup remain valid."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Parse one annotated CSV table",
+      "requirement": "Add parse_flux_csv(text) returning a TableList for one minimal Flux-style annotated CSV stream with a header and one data row.",
+      "one_behavior_delta": "Classify one annotation header and data row into one FluxTable with ordered column labels and a FluxRecord mapping.",
+      "preconditions": [
+        "Input has one table and a complete header/data row"
+      ],
+      "observable_examples": [
+        "parse_flux_csv('#datatype,string,long,string\\n#group,false,false,false\\n#default,_result,,\\nresult,table,_value\\n_result,0,7\\n') has one table and record values result=_result, table=0, _value='7'"
+      ],
+      "errors_side_effects": "Malformed row width raises ValueError; input text and returned row containers are independent.",
+      "public_discriminator": "One public table, schema labels, and record values are returned in source order.",
+      "private_discriminator": "A header-only stream yields a table with schema and no records, while a short row fails with ValueError rather than indexing past cells.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:15-28",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt07-influx-flux-k41-v5.3-builder/steps/round-1/instruction.md:1-2"
+      ],
+      "reference_feasibility": "Small CSV reader and four native containers; feasible from the empty namespace.",
+      "difficulty_risk": "low; exact annotated-row grammar must be stated in the tests"
+    },
+    {
+      "round": 2,
+      "title": "Classify comments and tables",
+      "requirement": "Make the Flux parser ignore blank/comment lines, classify #datatype/#group/#default annotations, and start a new table at each result/table boundary without treating a complete error row as data.",
+      "one_behavior_delta": "CSV row classification produces separate tables and parser errors for explicit error records.",
+      "preconditions": [
+        "R1 parser exists; annotated rows use the declared columns"
+      ],
+      "observable_examples": [
+        "Two result/table groups become two FluxTables; blank lines do not add records; an error row raises FluxQueryException with its message."
+      ],
+      "errors_side_effects": "Malformed error payloads raise FluxCsvParserException; no partial table is returned on the failing call.",
+      "public_discriminator": "Table count, record order, and explicit error exception/message are observable.",
+      "private_discriminator": "A short non-error row remains a parser ValueError while a complete error row uses FluxQueryException.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt07-influx-flux-k41-v5.3-builder/steps/round-1/instruction.md:1-2",
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:432-446"
+      ],
+      "reference_feasibility": "Extend the row classifier and table accumulator only.",
+      "difficulty_risk": "low; boundaries between annotations and data are explicit"
+    },
+    {
+      "round": 3,
+      "title": "Convert Flux cell datatypes",
+      "requirement": "Convert declared boolean, long, double, string and RFC3339 timestamp cells to native values; booleans are case-insensitive and unsupported datatypes raise FluxCsvParserException naming the datatype.",
+      "one_behavior_delta": "Typed CSV cell conversion replaces raw strings for supported declarations.",
+      "preconditions": [
+        "R2 parser classification works; #datatype aligns with columns"
+      ],
+      "observable_examples": [
+        "TRUE becomes True, 12 becomes int 12, 1.5 becomes float 1.5, and a timestamp becomes timezone-aware datetime."
+      ],
+      "errors_side_effects": "Unsupported datatype is a parser exception; conversion does not mutate source text.",
+      "public_discriminator": "Typed values survive in FluxRecord.values.",
+      "private_discriminator": "FALSE/TRUE and an unknown datatype exercise case folding and named failure independently.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt07-influx-flux-k41-v5.3-builder/steps/round-2/instruction.md:1-2",
+        "SpaghettiCodeBench-v4/private/family-revisions/mt07-influx-flux-k9-builder.json:18-24"
+      ],
+      "reference_feasibility": "One conversion dispatch table and focused conversion tests.",
+      "difficulty_risk": "low; timestamp parsing and unsupported-type wording are bounded"
+    },
+    {
+      "round": 4,
+      "title": "Preserve schema metadata",
+      "requirement": "Represent each table column with index, label, datatype, group flag and default; align every record row to that schema and use defaults only for empty cells. At this round the default schema value and a default-filled row cell retain their stored text spelling; typed conversion of default text is not part of this round.",
+      "one_behavior_delta": "Schema metadata and positional rows become first-class alongside record mappings.",
+      "preconditions": [
+        "R3 typed parser exists"
+      ],
+      "observable_examples": [
+        "FluxColumn indexes are consecutive; group flags follow #group; #default fills an empty cell and row equals values in schema order."
+      ],
+      "errors_side_effects": "Conflicting metadata lengths raise ValueError; source mappings are not aliased.",
+      "public_discriminator": "Columns and rows expose exact order, flags, defaults, and typed values.",
+      "private_discriminator": "A falsey value (0/False/'') is retained rather than replaced by the default.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:21-27",
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:232-250"
+      ],
+      "reference_feasibility": "Add metadata fields and row materialization to existing parser.",
+      "difficulty_risk": "low; aliasing and default semantics are localized"
+    },
+    {
+      "round": 5,
+      "title": "Collect multiple Flux tables",
+      "requirement": "Return a TableList preserving table identifiers and source order when one annotated CSV stream contains multiple result/table groups, including empty groups.",
+      "one_behavior_delta": "The parser accumulates multiple schema-aware tables without flattening them.",
+      "preconditions": [
+        "R4 table schema metadata exists"
+      ],
+      "observable_examples": [
+        "Two groups produce two tables; each record.table is its declared numeric table id; an empty group retains its schema."
+      ],
+      "errors_side_effects": "Inconsistent row widths fail the parse; no records move between tables.",
+      "public_discriminator": "TableList order and per-table identifiers are stable.",
+      "private_discriminator": "An empty middle table is preserved between nonempty tables.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:385-416",
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:447-465"
+      ],
+      "reference_feasibility": "Use an ordered table accumulator; no new dependency.",
+      "difficulty_risk": "low; group transition state is the only added state"
+    },
+    {
+      "round": 6,
+      "title": "Expose safe record access",
+      "requirement": "Add FluxRecord mapping access, table identifier, values, and row properties; missing mapping keys raise KeyError and indexed schema access returns None for absent values.",
+      "one_behavior_delta": "Records have predictable mapping and positional access used by table and point code.",
+      "preconditions": [
+        "R4 records carry schema-aligned rows"
+      ],
+      "observable_examples": [
+        "record['_value'] returns its value; record.table is stable; record.row follows schema; record['missing'] raises KeyError."
+      ],
+      "errors_side_effects": "Returned values/rows are shallow independent copies when copied; source table is not changed by access.",
+      "public_discriminator": "Mapping, values, row, and table interfaces agree on a record.",
+      "private_discriminator": "False, zero, and None remain distinguishable from missing keys.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:186-215",
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:232-250"
+      ],
+      "reference_feasibility": "Small mapping facade over the existing record containers.",
+      "difficulty_risk": "low; avoid inventing query behavior"
+    },
+    {
+      "round": 7,
+      "title": "Bridge records to points",
+      "requirement": "Add Point.from_flux_record(record) using _measurement, _field, _value and optional _time; copy remaining non-system columns as tags and return an editable Point.",
+      "one_behavior_delta": "One narrow Flux record converts to one point without mutating the record.",
+      "preconditions": [
+        "R6 record access exists; record has measurement, field, and value"
+      ],
+      "observable_examples": [
+        "A record with host='a' becomes measurement m, field v, tag host=a, and its timestamp."
+      ],
+      "errors_side_effects": "Missing/empty measurement or field raises ValueError; underscore-prefixed, result, and table metadata are not tags.",
+      "public_discriminator": "Point fields/tags/time preserve typed parser values.",
+      "private_discriminator": "Converted TRUE remains boolean and result/table are omitted from tags.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:676-695",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt07-influx-flux-k41-v5.3-builder/steps/round-9/instruction.md:1-12"
+      ],
+      "reference_feasibility": "One factory composing existing point construction and record iteration.",
+      "difficulty_risk": "medium; metadata exclusion must be exact"
+    },
+    {
+      "round": 8,
+      "title": "Validate point dimensions",
+      "requirement": "Reject missing or empty measurement, field keys, and tag keys with ValueError while preserving valid replacement semantics.",
+      "one_behavior_delta": "Point construction and dimension insertion enforce non-empty names.",
+      "preconditions": [
+        "R7 Point and bridge exist"
+      ],
+      "observable_examples": [
+        "Point('m').field('v',1).field('v',2) has one replacement; None or '' measurement/field/tag key raises ValueError."
+      ],
+      "errors_side_effects": "Invalid insertion leaves prior point state unchanged.",
+      "public_discriminator": "Valid names still escape and replace as before.",
+      "private_discriminator": "Bridge rejects an empty _field and an empty ordinary tag key, not merely direct Point calls.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt07-influx-flux-k41-v5.3-builder/steps/round-3/instruction.md:1-2",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt07-influx-flux-k41-v5.3-builder/steps/round-8/instruction.md:1-2"
+      ],
+      "reference_feasibility": "Validation at three existing point boundaries.",
+      "difficulty_risk": "low; validation must not reject non-string values that stringify"
+    },
+    {
+      "round": 9,
+      "title": "Serialize point line protocol",
+      "requirement": "Add Point.to_line_protocol() with escaped measurement/tag/field text, deterministic tag and field order, and Influx-style bool/string/integer/float encoding.",
+      "one_behavior_delta": "An editable Point becomes one valid line-protocol line.",
+      "preconditions": [
+        "R8 valid point names"
+      ],
+      "observable_examples": [
+        "Point('a b').tag('host','x,y').field('v',2) serializes as escaped measurement/tag and v=2i."
+      ],
+      "errors_side_effects": "A point with no fields returns an empty string; no state is mutated by serialization.",
+      "public_discriminator": "Exact line bytes/text expose escaping and value typing.",
+      "private_discriminator": "Quotes, commas, spaces, backslashes, False, and integer suffixes are all exercised.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:49-84",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt07-influx-flux-k41-v5.3-builder/steps/round-9/instruction.md:5-12"
+      ],
+      "reference_feasibility": "Reuse one escaping helper and deterministic insertion order.",
+      "difficulty_risk": "medium; escaping is format-sensitive"
+    },
+    {
+      "round": 10,
+      "title": "Honor point timestamps",
+      "requirement": "Allow Point.time(value, precision) and serialize integer or datetime timestamps at the requested ns/us/ms/s precision, preserving timezone-aware datetime conversion.",
+      "one_behavior_delta": "Point line protocol includes correctly scaled optional timestamps.",
+      "preconditions": [
+        "R9 line serialization exists"
+      ],
+      "observable_examples": [
+        "time(42,'s') ends with 42; a UTC datetime at millisecond precision emits its epoch milliseconds."
+      ],
+      "errors_side_effects": "Unsupported precision or naive/invalid timestamp raises ValueError; point remains unchanged on error.",
+      "public_discriminator": "Timestamp and precision are visible in the line.",
+      "private_discriminator": "No timestamp omits the trailing space, and a datetime conversion preserves fractional precision.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:49-65",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt07-influx-flux-k41-v5.3-builder/steps/round-9/instruction.md:5-12"
+      ],
+      "reference_feasibility": "Small timestamp formatter with standard datetime arithmetic.",
+      "difficulty_risk": "medium; timezone and unit rounding need focused tests"
+    },
+    {
+      "round": 11,
+      "title": "Copy points independently",
+      "requirement": "Add Point.copy() preserving measurement, time, precision, fields, tags, and type overrides while shallow-copying each mutable mapping.",
+      "one_behavior_delta": "Point edits can branch without aliasing the original.",
+      "preconditions": [
+        "R10 point serialization and time exist"
+      ],
+      "observable_examples": [
+        "Editing clone field/tag changes only clone line protocol."
+      ],
+      "errors_side_effects": "Nested values may be shared; source point is not changed.",
+      "public_discriminator": "clone == original but clone is not original and mappings are independent.",
+      "private_discriminator": "Integer type overrides survive copying and an empty point copies correctly.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:49-65",
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:594-605"
+      ],
+      "reference_feasibility": "Copy constructor plus three mapping copies.",
+      "difficulty_risk": "low; straightforward ownership boundary"
+    },
+    {
+      "round": 12,
+      "title": "Export and restore point dictionaries",
+      "requirement": "Add Point.to_dict() and Point.from_dict() round-trip with exactly measurement, tags, fields, time and field_types, using independent mappings.",
+      "one_behavior_delta": "Points can be represented and reconstructed without losing typed field overrides.",
+      "preconditions": [
+        "R11 independent Point.copy exists"
+      ],
+      "observable_examples": [
+        "Point.from_dict(point.to_dict(), precision) has identical line protocol and timestamp."
+      ],
+      "errors_side_effects": "Malformed dictionaries raise ValueError; editing exported mappings does not edit the point.",
+      "public_discriminator": "Dictionary keys and values are stable and complete.",
+      "private_discriminator": "None field values and datetime timestamps survive, and field_types int/uint/float round-trip.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:66-84",
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:607-613"
+      ],
+      "reference_feasibility": "Serialize existing state and feed existing constructors.",
+      "difficulty_risk": "low; exact key set is explicit"
+    },
+    {
+      "round": 13,
+      "title": "Merge narrow Flux records",
+      "requirement": "Add Point.from_flux_records(records) requiring one measurement/time/tag series, merging distinct fields and rejecting conflicting values or empty input.",
+      "one_behavior_delta": "Multiple narrow records for one series/timestamp become one point.",
+      "preconditions": [
+        "R7 bridge and R11 copy exist"
+      ],
+      "observable_examples": [
+        "user and idle records merge into one line with both fields."
+      ],
+      "errors_side_effects": "Series/time mismatch or conflicting field raises ValueError; input records are unchanged.",
+      "public_discriminator": "Merged field set and order are visible in line protocol.",
+      "private_discriminator": "Equal duplicate fields succeed while differing values fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:170-185",
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:676-695"
+      ],
+      "reference_feasibility": "Loop over existing bridge and compare four dimensions.",
+      "difficulty_risk": "medium; conflict and metadata comparison"
+    },
+    {
+      "round": 14,
+      "title": "Project records by schema labels",
+      "requirement": "Add FluxRecord.select(columns, default=None) returning an independent record with unique requested keys in request order and rebuilt row.",
+      "one_behavior_delta": "A record can be projected to an explicitly ordered schema.",
+      "preconditions": [
+        "R6 record mapping exists"
+      ],
+      "observable_examples": [
+        "select(['_value','missing'], default='NA') returns values and row in that order."
+      ],
+      "errors_side_effects": "Duplicate requests collapse; source record remains unchanged.",
+      "public_discriminator": "Values order, row order, table id, and default are observable.",
+      "private_discriminator": "False and None are retained instead of receiving the default.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:186-199",
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:697-703"
+      ],
+      "reference_feasibility": "One ordered dict comprehension and row rebuild.",
+      "difficulty_risk": "low; falsey defaults are a common trap"
+    },
+    {
+      "round": 15,
+      "title": "Build tables from records",
+      "requirement": "Add FluxTable.from_records(records, columns=None, table_id=0), inferring first-appearance labels or copying a supplied unique schema and filling missing cells with None.",
+      "one_behavior_delta": "Arbitrary record mappings become independent schema-aware tables.",
+      "preconditions": [
+        "R4 columns and R14 projection exist"
+      ],
+      "observable_examples": [
+        "Rows {a:1},{b:2,a:3} infer columns a,b and rows [1,None],[3,2]."
+      ],
+      "errors_side_effects": "Duplicate supplied labels raise ValueError; undeclared keys are discarded and inputs are not aliased.",
+      "public_discriminator": "Column metadata, row alignment, and table ids are exact.",
+      "private_discriminator": "A one-pass generator works and supplied metadata is copied/reindexed.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:232-250",
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:721-727"
+      ],
+      "reference_feasibility": "Materialize records once, infer labels, then use the existing schema path.",
+      "difficulty_risk": "medium; one-pass iterable and ownership"
+    },
+    {
+      "round": 16,
+      "title": "Select complete table schemas",
+      "requirement": "Add FluxTable.select(columns) returning a new table with unique requested labels, copied metadata, None for absent values, and rebuilt rows. A requested label absent from the source creates a new column whose values are None; duplicate requested labels or duplicate source schema labels raise ValueError.",
+      "one_behavior_delta": "Whole tables can be projected without mutating source schema or records.",
+      "preconditions": [
+        "R15 table factory exists"
+      ],
+      "observable_examples": [
+        "select(['v','host']) reorders columns and rows while retaining table ids."
+      ],
+      "errors_side_effects": "Unknown/repeated labels and duplicate source schema labels raise ValueError.",
+      "public_discriminator": "Output metadata and row order match requested labels.",
+      "private_discriminator": "Empty projection retains one empty-valued record per source row and independent containers.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:251-263"
+      ],
+      "reference_feasibility": "Copy selected columns and route rows through R14.",
+      "difficulty_risk": "low; schema validation is bounded"
+    },
+    {
+      "round": 17,
+      "title": "Filter table records",
+      "requirement": "Add FluxTable.filter_records(predicate) evaluating once per record in source order and returning an independent table with matching rows and unchanged schema.",
+      "one_behavior_delta": "Tables support deterministic predicate filtering.",
+      "preconditions": [
+        "R16 independent table projection exists"
+      ],
+      "observable_examples": [
+        "Filtering v>=2 keeps matching records in original order and preserves empty schema."
+      ],
+      "errors_side_effects": "Predicate exceptions propagate; source records and columns are not changed.",
+      "public_discriminator": "Call order, retained rows, and copied metadata are visible.",
+      "private_discriminator": "A falsey value is filtered by predicate result, and predicate is not called for nonexistent records.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:287-303"
+      ],
+      "reference_feasibility": "List comprehension plus table copy helper.",
+      "difficulty_risk": "low; evaluate exactly once"
+    },
+    {
+      "round": 18,
+      "title": "Concatenate heterogeneous tables",
+      "requirement": "Add TableList.concat_tables() unioning columns in first declaration order, resetting group flags false, filling missing values None, and flattening records independently.",
+      "one_behavior_delta": "Multiple table schemas become one deterministic table.",
+      "preconditions": [
+        "R15 table factory and R17 table copy exist"
+      ],
+      "observable_examples": [
+        "Tables [host,x] and [y] yield host,x,y and two aligned rows."
+      ],
+      "errors_side_effects": "Duplicate labels within a source table raise ValueError; empty list yields empty table.",
+      "public_discriminator": "Union order, row order, metadata copy, and preserved record.table are observable.",
+      "private_discriminator": "An empty table contributes its schema before later records.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:447-465"
+      ],
+      "reference_feasibility": "Two passes over a finite TableList and existing row materializer.",
+      "difficulty_risk": "medium; duplicate-schema and empty-table cases"
+    },
+    {
+      "round": 19,
+      "title": "Group tables by keys",
+      "requirement": "Add FluxTable.group_by(columns) returning TableList partitions in first-key appearance order, retaining record order and marking selected columns grouped.",
+      "one_behavior_delta": "Schema-aware records can be partitioned into independent grouped tables.",
+      "preconditions": [
+        "R18 table flattening and R16 schema validation exist"
+      ],
+      "observable_examples": [
+        "Grouping host a,b,a creates tables [a rows 1,3] then [b row 2]."
+      ],
+      "errors_side_effects": "Unknown/duplicate labels or unhashable keys raise ValueError; empty input yields no tables.",
+      "public_discriminator": "Group order, rows, and group flags are exact.",
+      "private_discriminator": "Empty key list combines all nonempty rows into one table and None is a key value.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:333-350"
+      ],
+      "reference_feasibility": "Ordered dict keyed by selected tuple and table copy.",
+      "difficulty_risk": "medium; hashability and metadata flags"
+    },
+    {
+      "round": 20,
+      "title": "Reduce nullable columns",
+      "requirement": "Add FluxTable.aggregate(column, operation) for count/sum/min/max/mean, ignoring None/missing values and returning defined empty results.",
+      "one_behavior_delta": "A table exposes null-aware scalar reductions.",
+      "preconditions": [
+        "R19 grouped tables exist"
+      ],
+      "observable_examples": [
+        "[2,None,4] gives count 2, sum 6, mean 3, min 2, max 4."
+      ],
+      "errors_side_effects": "Unknown column/operation raises ValueError; incompatible native values raise TypeError; no mutation.",
+      "public_discriminator": "Each operation result and empty behavior are exact.",
+      "private_discriminator": "False and zero count as values; empty min/max/mean are None while count/sum are zero.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:351-367"
+      ],
+      "reference_feasibility": "One value collection and five ordinary reductions.",
+      "difficulty_risk": "low; null versus falsey handling"
+    },
+    {
+      "round": 21,
+      "title": "Convert query tables to points",
+      "requirement": "Add TableList.to_points() producing one new Point per flattened record via Point.from_flux_record, preserving order and typed values.",
+      "one_behavior_delta": "Complete query results bridge to editable points without merging.",
+      "preconditions": [
+        "R7 bridge, R18 flattening, R20 tables exist"
+      ],
+      "observable_examples": [
+        "Two tables produce two independent points whose lines follow flattened record order."
+      ],
+      "errors_side_effects": "Invalid source records propagate ValueError; empty input returns []; source records are unchanged.",
+      "public_discriminator": "Point count, lines, and edit independence are observable.",
+      "private_discriminator": "A point edit does not alter its originating record and table order is preserved.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:466-479"
+      ],
+      "reference_feasibility": "Flatten then invoke the already-tested bridge.",
+      "difficulty_risk": "low; avoid accidental record mutation"
+    },
+    {
+      "round": 22,
+      "title": "Export ordinary CSV",
+      "requirement": "Add TableList.to_csv(columns=None, delimiter=',') producing ordinary quoted CSV with LF endings, inferred first-seen headers or explicit headers, and empty cells for None/missing.",
+      "one_behavior_delta": "Schema-aware query results can be exported as standard CSV.",
+      "preconditions": [
+        "R18 heterogeneous flattening exists"
+      ],
+      "observable_examples": [
+        "Comma, quote, newline, datetime, None, and explicit missing columns round-trip through csv.reader."
+      ],
+      "errors_side_effects": "Empty inferred table returns ''; explicit headers emit a header; source is unchanged.",
+      "public_discriminator": "CSV header/order, quoting, and line ending are exact.",
+      "private_discriminator": "False and zero serialize as text rather than empty cells.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:417-431"
+      ],
+      "reference_feasibility": "Standard-library csv.writer over flattened records.",
+      "difficulty_risk": "low; quoting is delegated to stdlib"
+    },
+    {
+      "round": 23,
+      "title": "Read ordinary CSV tables",
+      "requirement": "Add TableList.from_csv(text, delimiter=',') parsing a headered ordinary CSV into one string-typed table, preserving quoted delimiters/newlines and skipping physically blank rows.",
+      "one_behavior_delta": "Ordinary CSV becomes a schema-aware table distinct from annotated Flux CSV.",
+      "preconditions": [
+        "R15 table factory and R22 export exist"
+      ],
+      "observable_examples": [
+        "Exported CSV with a,b and quoted newline parses to the same strings and row order."
+      ],
+      "errors_side_effects": "Empty input returns empty TableList; duplicate headers or nonblank width mismatch raise ValueError; header-only yields empty table.",
+      "public_discriminator": "Column labels, string values, row lists, and table id 0 are exact.",
+      "private_discriminator": "An empty cell remains '' rather than None and physically blank rows are skipped.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:432-446"
+      ],
+      "reference_feasibility": "Standard-library csv.reader and one table constructor.",
+      "difficulty_risk": "low; explicit blank-row policy"
+    },
+    {
+      "round": 24,
+      "title": "Map records without aliasing",
+      "requirement": "Add FluxTable.map_records(function) applying once in source order and rebuilding a table from returned mappings while preserving the declared schema.",
+      "one_behavior_delta": "A narrow table transform can derive values without exposing internal containers.",
+      "preconditions": [
+        "R16 table projection and R17 filtering exist"
+      ],
+      "observable_examples": [
+        "Mapping each record to add rate produces a new aligned column or declared-schema value."
+      ],
+      "errors_side_effects": "Function exceptions propagate; source table remains unchanged; returned values are copied.",
+      "public_discriminator": "Call order and transformed rows are observable.",
+      "private_discriminator": "A function returning an extra key cannot silently change declared schema; it is discarded or rejected per stated schema contract (reject with ValueError).",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:216-231",
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:251-263"
+      ],
+      "reference_feasibility": "Apply callback then reuse from_records/select.",
+      "difficulty_risk": "medium; schema retention must be explicit"
+    },
+    {
+      "round": 25,
+      "title": "Difference adjacent values",
+      "requirement": "Add FluxTable.difference(column, non_negative=False) returning rows after the first with current-minus-previous, null propagation, and optional negative-to-None behavior.",
+      "one_behavior_delta": "Adjacent time-series differences are computed without sorting or mutation.",
+      "preconditions": [
+        "R24 table transforms exist"
+      ],
+      "observable_examples": [
+        "[2,5,1] becomes [3,-4], and non_negative makes -4 None."
+      ],
+      "errors_side_effects": "Unknown column raises ValueError; missing/None operands yield None; source unchanged.",
+      "public_discriminator": "Output row count, values, schema, and source order are exact.",
+      "private_discriminator": "Nulls are not skipped and a falsey value participates in subtraction.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:509-523"
+      ],
+      "reference_feasibility": "Single adjacent loop and table copy.",
+      "difficulty_risk": "low; null propagation boundary"
+    },
+    {
+      "round": 26,
+      "title": "Fill nullable values",
+      "requirement": "Add FluxTable.fill(column, value=None, use_previous=False) with constant or carry-forward modes, preserving leading nulls and rejecting conflicting options.",
+      "one_behavior_delta": "Missing/None cells can be filled deterministically.",
+      "preconditions": [
+        "R25 adjacent transform exists"
+      ],
+      "observable_examples": [
+        "[None,0,None,2,None] fills to [9,0,9,2,9] or previous mode [None,0,0,2,2]."
+      ],
+      "errors_side_effects": "Unknown column or value+use_previous raises ValueError; source remains unchanged.",
+      "public_discriminator": "False/zero/empty-string are retained and row/schema metadata are copied.",
+      "private_discriminator": "Previous mode does not treat False as missing and does not invent a leading value.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:524-540"
+      ],
+      "reference_feasibility": "One loop carrying last non-null value.",
+      "difficulty_risk": "low; falsey handling"
+    },
+    {
+      "round": 27,
+      "title": "Stream flattened records",
+      "requirement": "Add TableList.iter_records() as a lazy iterator yielding original records in table then record order, skipping empty tables and deferring traversal until iteration.",
+      "one_behavior_delta": "Callers can stream records without materializing or copying them.",
+      "preconditions": [
+        "R18 TableList order exists"
+      ],
+      "observable_examples": [
+        "next(iter_records()) is the original first record; appending a table before advancing is observed."
+      ],
+      "errors_side_effects": "Edits through yielded records affect their source; no iteration starts at method call.",
+      "public_discriminator": "Identity, order, laziness, and empty behavior are observable.",
+      "private_discriminator": "An empty middle table is skipped and a generator sees a table appended after iterator creation.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:385-402"
+      ],
+      "reference_feasibility": "Nested generator loops only.",
+      "difficulty_risk": "low; laziness is testable"
+    },
+    {
+      "round": 28,
+      "title": "Find first matching record",
+      "requirement": "Add TableList.find_record(predicate, default=None) returning the first truthy match in flattened order, stopping immediately or returning default.",
+      "one_behavior_delta": "A query result supports short-circuit record lookup.",
+      "preconditions": [
+        "R27 lazy iterator exists"
+      ],
+      "observable_examples": [
+        "Predicate sees [1,2] and returns record 2 without evaluating later records."
+      ],
+      "errors_side_effects": "Predicate exceptions propagate; no source mutation.",
+      "public_discriminator": "Identity of returned record, call order, and default are exact.",
+      "private_discriminator": "False is a legitimate record value and an empty TableList returns the exact sentinel default.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:403-416"
+      ],
+      "reference_feasibility": "Loop over R27 and return at first truthy predicate.",
+      "difficulty_risk": "low; short circuit"
+    },
+    {
+      "round": 29,
+      "title": "Collect distinct values",
+      "requirement": "Add TableList.distinct_values(column) returning first-seen distinct values using equality, including unhashable values and None/missing.",
+      "one_behavior_delta": "Query results expose stable distinct column values.",
+      "preconditions": [
+        "R27 iteration exists"
+      ],
+      "observable_examples": [
+        "[3,None,3,0,2,missing] returns [3,None,0,2]."
+      ],
+      "errors_side_effects": "Returned list is new; source records are unchanged; empty input returns [].",
+      "public_discriminator": "First-seen order and falsey/unhashable preservation are exact.",
+      "private_discriminator": "Lists and dictionaries deduplicate by equality rather than requiring hashability.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:497-508"
+      ],
+      "reference_feasibility": "Small equality-based seen list; no external dependency.",
+      "difficulty_risk": "low; intentionally avoid set-only implementation"
+    },
+    {
+      "round": 30,
+      "title": "Write one Point synchronously",
+      "requirement": "Add WriteApi(transport) with one synchronous write(Point) path that serializes one Point to line protocol and sends it immediately to the configured transport.",
+      "one_behavior_delta": "A single Point can be serialized and delivered synchronously through one writer call.",
+      "preconditions": [
+        "R9 Point line protocol and R21 point bridge exist"
+      ],
+      "observable_examples": [
+        "write(Point('m').field('v', 2)) sends exactly the bytes for 'm v=2i\\n' before write returns."
+      ],
+      "errors_side_effects": "A non-Point argument raises TypeError; transport errors propagate and no batch state is retained.",
+      "public_discriminator": "The transport observes one exact newline-terminated Point line before the call returns.",
+      "private_discriminator": "The writer does not defer, duplicate, or reorder the Point and does not accept raw strings or bytes yet.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/private/family-revisions/mt07-influx-flux-k9-builder.json:18-24"
+      ],
+      "reference_feasibility": "One normalizer and direct synchronous send path.",
+      "difficulty_risk": "medium; byte ownership and ordering"
+    },
+    {
+      "round": 31,
+      "title": "Write one line string synchronously",
+      "requirement": "Extend synchronous WriteApi.write to accept one str line-protocol record, encode it as UTF-8 with exactly one trailing newline, and send it immediately.",
+      "one_behavior_delta": "One textual line-protocol record joins the existing synchronous Point path.",
+      "preconditions": [
+        "R30 synchronous Point writes exist"
+      ],
+      "observable_examples": [
+        "write('m v=2i') sends b'm v=2i\\n' once; an input already ending in newline is not doubled."
+      ],
+      "errors_side_effects": "Non-string/non-Point arguments still raise TypeError; the input string is not mutated.",
+      "public_discriminator": "The transport observes the exact UTF-8 line and one delimiter.",
+      "private_discriminator": "The writer does not enqueue the string or treat a newline already present as a second record.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/private/family-revisions/mt07-influx-flux-k9-builder.json:18-24"
+      ],
+      "reference_feasibility": "Three constructor guards.",
+      "difficulty_risk": "low; exact bound semantics"
+    },
+    {
+      "round": 32,
+      "title": "Write one bytes-like record synchronously",
+      "requirement": "Extend synchronous WriteApi.write to accept one bytes, bytearray, or memoryview line-protocol record, normalize it to immutable bytes with exactly one trailing newline, and send it immediately.",
+      "one_behavior_delta": "One bytes-like line-protocol record uses the same immediate synchronous send path.",
+      "preconditions": [
+        "R31 synchronous Point and string writes exist"
+      ],
+      "observable_examples": [
+        "write(bytearray(b'm v=2i')) sends b'm v=2i\\n'; a memoryview is snapshotted before the call returns."
+      ],
+      "errors_side_effects": "Unsupported objects raise TypeError; mutable byte inputs are copied and later mutation cannot alter the sent payload.",
+      "public_discriminator": "The transport observes one exact bytes payload with one delimiter.",
+      "private_discriminator": "Bytes-like input is not iterated as multiple records and no batching state is introduced.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/private/family-revisions/mt07-influx-flux-k9-builder.json:18-24"
+      ],
+      "reference_feasibility": "Queue list plus existing serializer; no background thread required.",
+      "difficulty_risk": "medium; threshold and mode separation"
+    },
+    {
+      "round": 33,
+      "title": "Configure batch size",
+      "requirement": "Add a positive integer batch_size option to WriteApi while retaining synchronous mode as the default; store the validated value for later batching.",
+      "one_behavior_delta": "Writer construction accepts and validates one batching threshold without changing synchronous writes.",
+      "preconditions": [
+        "R32 synchronous input normalization exists"
+      ],
+      "observable_examples": [
+        "WriteApi(transport, batch_size=2) exposes batch_size == 2; batch_size=0 and batch_size=True raise ValueError."
+      ],
+      "errors_side_effects": "Invalid construction performs no transport I/O; the default batch_size remains one immediate record.",
+      "public_discriminator": "Valid threshold values are observable and a default writer still sends each record immediately.",
+      "private_discriminator": "Only batch_size is introduced here; flush interval, retry count, and transport options remain absent.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt07-influx-flux-k41-v5.3-builder/steps/round-5/instruction.md:1-2",
+        "SpaghettiCodeBench-v4/private/family-revisions/mt07-influx-flux-k9-builder.json:23-24"
+      ],
+      "reference_feasibility": "Drain queue through existing send method.",
+      "difficulty_risk": "medium; failure retention is lifecycle-sensitive"
+    },
+    {
+      "round": 34,
+      "title": "Accumulate records to a batch threshold",
+      "requirement": "When batch_size is greater than one, queue normalized records in input order and send exactly one newline-delimited batch when the threshold is reached; synchronous batch_size=1 remains immediate.",
+      "one_behavior_delta": "A configured threshold controls deterministic batch accumulation and dispatch.",
+      "preconditions": [
+        "R33 validated batch_size exists"
+      ],
+      "observable_examples": [
+        "With batch_size=2, the first write sends nothing and the second sends both lines in order."
+      ],
+      "errors_side_effects": "The queue is cleared only after a successful send; source inputs are not mutated.",
+      "public_discriminator": "Transport observes one payload at the threshold with ordered lines.",
+      "private_discriminator": "Point, string, and bytes-like records each count as one queued record; no flush or close behavior is added.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt07-influx-flux-k41-v5.3-builder/steps/round-5/instruction.md:1-2",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt07-influx-flux-k41-v5.3-builder/steps/round-6/instruction.md:1-2"
+      ],
+      "reference_feasibility": "Boolean closed flag and reuse of flush.",
+      "difficulty_risk": "medium; pending-data failure semantics"
+    },
+    {
+      "round": 35,
+      "title": "Flush one pending batch",
+      "requirement": "Implement WriteApi.flush() for batching writers to send all currently queued records once and clear them only after success; flush on a synchronous writer is a no-op.",
+      "one_behavior_delta": "Explicit flush drains a partial batch without creating duplicates.",
+      "preconditions": [
+        "R34 threshold batching exists"
+      ],
+      "observable_examples": [
+        "One queued record is delivered by flush; a second flush sends nothing; synchronous flush adds no payload."
+      ],
+      "errors_side_effects": "A transport failure leaves queued records available for a later explicit flush; the call returns only after the send completes.",
+      "public_discriminator": "Payload count and body are observed at the transport.",
+      "private_discriminator": "Flush before any write is safe and does not create a marker or empty request.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt07-influx-flux-k41-v5.3-builder/steps/round-6/instruction.md:1-2"
+      ],
+      "reference_feasibility": "Closed guard before normalization and separate control method.",
+      "difficulty_risk": "low; prevents marker leakage"
+    },
+    {
+      "round": 36,
+      "title": "Close a batching writer",
+      "requirement": "Implement WriteApi.close() for batching writers to flush pending records once, mark the writer closed after success, and make repeated close calls safe.",
+      "one_behavior_delta": "A writer can enter an explicit terminal state after draining pending data.",
+      "preconditions": [
+        "R35 flush exists"
+      ],
+      "observable_examples": [
+        "close() sends one partial batch and a second close sends nothing."
+      ],
+      "errors_side_effects": "Successful close prevents later writes; a failed close leaves pending data and the writer retryable.",
+      "public_discriminator": "Close side effects and repeat-close idempotence are visible at the transport.",
+      "private_discriminator": "Close on an empty writer is safe and does not send an empty payload.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt07-influx-flux-k41-v5.3-builder/steps/round-7/instruction.md:1-2"
+      ],
+      "reference_feasibility": "Use urllib.parse.urlencode and one request builder.",
+      "difficulty_risk": "medium; URL encoding boundary"
+    },
+    {
+      "round": 37,
+      "title": "Post line protocol through HTTP transport",
+      "requirement": "Add an HTTP transport that POSTs an already serialized newline-delimited line-protocol payload to a configured URL using standard-library urllib, and raises the documented transport error for non-2xx responses. Keep batching, flush, close, and input normalization out of this transport-only round.",
+      "one_behavior_delta": "The writer can perform one real loopback HTTP exchange through a concrete transport.",
+      "preconditions": [
+        "R30 writer send path exists; tests provide a local HTTP server"
+      ],
+      "observable_examples": [
+        "A loopback server receives one POST body and returns 204; a 400 response raises the writer transport error."
+      ],
+      "errors_side_effects": "Network and HTTP failures propagate; the server is test-owned and shut down by its fixture.",
+      "public_discriminator": "The server observes the POST method, configured path, exact body, and response handling.",
+      "private_discriminator": "No mocked service method, response echo, batching branch, or generated client is used.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/private/family-revisions/mt07-influx-flux-k9-builder.json:37-41",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt07-influx-flux-k41-v5.3-builder/steps/round-9/instruction.md:14-17"
+      ],
+      "reference_feasibility": "One urllib request adapter and a real loopback fixture.",
+      "difficulty_risk": "medium; cleanup and error propagation"
+    },
+    {
+      "round": 38,
+      "title": "Encode writer request metadata",
+      "requirement": "Encode configured bucket, organization, and precision as deterministic URL query parameters for HTTP writes while leaving newline-delimited body order unchanged.",
+      "one_behavior_delta": "HTTP requests carry destination metadata independently of payload serialization.",
+      "preconditions": [
+        "R37 HTTP transport exists"
+      ],
+      "observable_examples": [
+        "A request includes bucket=b, org=o, precision=ms and body lines remain ordered."
+      ],
+      "errors_side_effects": "Metadata mode activates when any of bucket/org/precision is supplied; then bucket and org are required together, precision is optional, and incomplete metadata raises ValueError before network I/O. Omitting all metadata retains R37 URL/body behavior. Query values are URL-encoded once.",
+      "public_discriminator": "The loopback server observes exact query values and unchanged body bytes.",
+      "private_discriminator": "Spaces and reserved characters are encoded once rather than concatenated into a raw URL.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/private/family-revisions/mt07-influx-flux-k9-builder.json:23-24",
+        "SpaghettiCodeBench-v4/private/family-revisions/mt07-influx-flux-k9-builder.json:37-41"
+      ],
+      "reference_feasibility": "Compose the existing normalizer with one body join.",
+      "difficulty_risk": "medium; atomic preflight versus partial send"
+    },
+    {
+      "round": 39,
+      "title": "Write points from grouped tables",
+      "requirement": "Add WriteApi.write_points(points) for a finite iterable of Point objects, sending their line-protocol records in iterable order through the existing synchronous writer; TableList.to_points() output is accepted without mutating source tables.",
+      "one_behavior_delta": "Grouped table results have one ordered point-to-writer integration path.",
+      "preconditions": [
+        "R21 TableList.to_points and R37 HTTP transport exist"
+      ],
+      "observable_examples": [
+        "Points from two tables arrive at loopback in flattened table/record order."
+      ],
+      "errors_side_effects": "Invalid point input fails before network I/O; source tables and points remain unchanged.",
+      "public_discriminator": "The endpoint sees only the ordered point lines produced from the iterable.",
+      "private_discriminator": "Empty tables contribute no line and a later nonempty table is retained; no implicit merge or reorder occurs.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt07.py:466-479",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt07-influx-flux-k41-v5.3-builder/steps/round-9/instruction.md:5-17"
+      ],
+      "reference_feasibility": "Use the already-tested bridge and writer preflight.",
+      "difficulty_risk": "medium; mixed-table edge behavior"
+    },
+    {
+      "round": 40,
+      "title": "Flush one pending batch over loopback",
+      "requirement": "Exercise batching WriteApi.flush() with the real HTTP transport: one partial pending batch is POSTed once and cleared after a successful response.",
+      "one_behavior_delta": "A pending batch flush has the declared lifecycle behavior at a real endpoint.",
+      "preconditions": [
+        "R34 batching, R35 flush, and R37 HTTP transport exist"
+      ],
+      "observable_examples": [
+        "With batch_size=2, one point remains pending and flush produces exactly one loopback request containing that point."
+      ],
+      "errors_side_effects": "A failed request leaves that one batch pending; a repeated successful flush sends nothing.",
+      "public_discriminator": "Server request count and body for the explicit flush are exact.",
+      "private_discriminator": "Flush does not send an empty request, duplicate an acknowledged body, or close the writer.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt07-influx-flux-k41-v5.3-builder/steps/round-6/instruction.md:1-2",
+        "SpaghettiCodeBench-v4/private/family-revisions/mt07-influx-flux-k9-builder.json:37-41"
+      ],
+      "reference_feasibility": "Integration of established components; no new protocol.",
+      "difficulty_risk": "medium; exactly-once local lifecycle accounting"
+    },
+    {
+      "round": 41,
+      "title": "Close a loopback batching writer",
+      "requirement": "Exercise WriteApi.close() with the real HTTP transport: close drains one pending batch, marks the writer closed after success, and repeated close is idempotent.",
+      "one_behavior_delta": "The terminal writer lifecycle is integrated with one real transport exchange.",
+      "preconditions": [
+        "R36 close and R37 HTTP transport exist"
+      ],
+      "observable_examples": [
+        "close() posts one pending point; a second close posts nothing and a later write raises RuntimeError."
+      ],
+      "errors_side_effects": "A failed close leaves the pending batch available and does not claim delivery.",
+      "public_discriminator": "The endpoint observes one final body and no duplicate on repeated close.",
+      "private_discriminator": "Close behavior is tested separately from transport setup and distinguishes a missing terminal transition.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt07-influx-flux-k41-v5.3-builder/steps/round-41/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small lifecycle extension over R36/R37; one loopback scenario.",
+      "difficulty_risk": "medium; failure retention must be observable."
+    }
+  ],
+  "writer_transport_contract": "WriteApi(transport, batch_size=1) uses transport.send(payload: bytes) -> None; send is synchronous and returns only after delivery or raising its transport error. HttpTransport(url, *, bucket=None, org=None, precision=None) implements the same send contract with urllib POSTs. Its configured URL is the endpoint; metadata mode activates when any of bucket/org/precision is supplied, and then bucket and org are both required while precision remains optional. In metadata mode, values are URL-encoded query parameters. Omitting all metadata preserves the R37 bare-URL behavior. HTTP status failures raise TransportError.",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add WriteApi(max_line_bytes=None) so every write path (write of Point/str/bytes-like and write_points) rejects any normalized record larger than the limit with ValueError and no send/queue effect.",
+      "independent_behavior": "Bound record size uniformly across the synchronous, batching and loopback writer paths without changing Point serialization or HttpTransport.",
+      "base_precondition": "Canonical41 WriteApi normalizes every Point/str/bytes record in one place and write_points validates all points before sending.",
+      "gold_discriminator": "Gold applies the limit per normalized record in the shared normalizer, so write(), write_points() per point, batching and loopback all reject oversize records atomically while an accepted multi-point write may exceed the limit in total.",
+      "partial_mutant": "Mutant checks the limit only in write() (so write_points checks the combined payload), skips constructor validation, or counts characters instead of UTF-8 bytes.",
+      "public_behavior": "Public test checks the exact boundary for Point/str/bytes/bytearray/memoryview records in sync and batching mode.",
+      "private_discriminator": "Private test checks write_points per-point semantics, atomic rejection with queued data preserved, TypeError/RuntimeError precedence, invalid limits, and a real loopback server.",
+      "regression_scope": "Point serialization, write for every record type, batching threshold, flush, close, retry after TransportError, write_points, and loopback transport remain unchanged."
+    },
+    {
+      "future": 2,
+      "requirement": "Add Point.update(fields=None, tags=None) as an atomic fluent update that validates all supplied keys before changing either mapping.",
+      "independent_behavior": "Edit an existing canonical41 point in one operation without altering serialization or writer lifecycle.",
+      "base_precondition": "Canonical41 Point supports validation, copy, dictionaries, and line protocol.",
+      "gold_discriminator": "Gold applies all valid field/tag replacements and leaves the point byte-identical when any key is invalid.",
+      "partial_mutant": "Mutant updates fields before discovering an invalid tag, leaving a partial mutation.",
+      "public_behavior": "Public test checks fluent return, replacement, and invalid atomicity.",
+      "private_discriminator": "Private test uses a generator/mapping snapshot and falsey values; partial mutant changes the original.",
+      "regression_scope": "Existing Point.from_flux_record, to_points, line protocol, and loopback body tests must pass."
+    },
+    {
+      "future": 3,
+      "requirement": "Add an optional tags= column selection to Point.from_flux_record, Point.from_flux_records and TableList.to_points, applied identically by all three bridge entry points.",
+      "independent_behavior": "Choose which query columns become point tags through the record-to-point bridge without changing parsing, tables or the writer.",
+      "base_precondition": "Canonical41 bridge turns every non-system column into a tag in from_flux_record, from_flux_records (series merge) and to_points.",
+      "gold_discriminator": "Gold validates the selection once, restricts tags in the shared conversion, and judges from_flux_records series by selected tags only.",
+      "partial_mutant": "Mutant supports tags only in from_flux_record, skips selection validation, or still merges series by all tags.",
+      "public_behavior": "Public test checks that only listed tags appear, in listed order, for the three entry points.",
+      "private_discriminator": "Private test covers system/duplicate/non-str labels, bare str/set/dict selections, empty tables, series merging across unlisted columns, and no mutation of sources.",
+      "regression_scope": "Default bridge behavior, line protocol, dict round trips, CSV, table transforms and writer behavior remain unchanged."
+    },
+    {
+      "future": 4,
+      "requirement": "Add a null marker to TableList.to_csv(null='') and TableList.from_csv(null=None) so None/missing cells are written as the marker and marker cells are read back as None.",
+      "independent_behavior": "Make ordinary CSV export and import agree on how nulls are spelled without changing parsing of annotated CSV or table transforms.",
+      "base_precondition": "Canonical41 to_csv writes None/missing as empty cells and from_csv returns string-only tables.",
+      "gold_discriminator": "Gold applies the marker symmetrically in both directions, never converts the header, rejects non-str markers and ambiguous non-null values, and round-trips under every delimiter.",
+      "partial_mutant": "Mutant implements only one direction, converts header cells, or skips marker validation and collision detection.",
+      "public_behavior": "Public test checks marker output for None/missing cells and marker input for data cells.",
+      "private_discriminator": "Private test covers all delimiters, explicit columns, multi-table inferred headers, collision rejection, invalid markers on empty inputs, and to_points after import.",
+      "regression_scope": "CSV quoting, delimiters, headers, datetimes, empty/header-only inputs and writer behavior remain unchanged."
+    },
+    {
+      "future": 5,
+      "requirement": "Accept RFC3339 string timestamps in Point.time, Point.from_dict, Point.from_flux_record(s) and TableList.to_points, normalized to the aware datetime they denote.",
+      "independent_behavior": "Let string-typed or CSV-imported timestamps flow through parse, point construction and line protocol exactly like datetimes without changing integer/datetime handling.",
+      "base_precondition": "Canonical41 rejects every str timestamp at Point.time, from_dict and the record bridge.",
+      "gold_discriminator": "Gold parses once in the shared time path so every entry point stores the same aware datetime and compares/merges series by instant.",
+      "partial_mutant": "Mutant accepts strings but stores them unnormalized, or uses a lenient parser that accepts naive/malformed text.",
+      "public_behavior": "Public test checks a handful of spellings through Point.time and the bridge at each precision.",
+      "private_discriminator": "Private test covers offsets, fractional digits, eighteen malformed spellings, series merge by instant, CSV imports and writer bytes.",
+      "regression_scope": "Integer/datetime timestamps, validation, copy, dict round trips, parse_flux_csv datetimes, CSV and writer behavior remain unchanged."
+    }
+  ],
+  "risks": [
+    "The slice defines a small Flux-like grammar rather than reproducing a generated Influx client; fixtures must specify annotation rows and exact errors.",
+    "Loopback transport tests must use a real local HTTP server and clean it up; no mocked response or hidden generated product is permitted.",
+    "Writer failure/flush semantics are intentionally bounded to explicit synchronous and batching lifecycle behavior, not retries or asynchronous workers."
+  ],
+  "review_status": "draft"
+}

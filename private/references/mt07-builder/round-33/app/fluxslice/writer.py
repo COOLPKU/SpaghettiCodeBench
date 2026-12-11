@@ -1,0 +1,28 @@
+"""Synchronous delivery and explicit, failure-preserving batching."""
+from .point import Point
+
+class WriteApi:
+
+    def __init__(self, transport, batch_size=1):
+        if not isinstance(batch_size, int) or isinstance(batch_size, bool) or batch_size < 1:
+            raise ValueError('batch_size must be a positive integer')
+        self.batch_size = batch_size
+        self.transport = transport
+
+    def _normalize(self, record):
+        if isinstance(record, Point):
+            line = record.to_line_protocol()
+            payload = line.encode('utf-8')
+        elif isinstance(record, str):
+            payload = record.encode('utf-8')
+        elif isinstance(record, (bytes, bytearray, memoryview)):
+            payload = bytes(record)
+        else:
+            raise TypeError('write accepts Point, str, or bytes-like records')
+        return payload.rstrip(b'\r\n') + b'\n' if payload.rstrip(b'\r\n') else b''
+
+    def write(self, record):
+        payload = self._normalize(record)
+        if not payload:
+            return
+        self.transport.send(payload)

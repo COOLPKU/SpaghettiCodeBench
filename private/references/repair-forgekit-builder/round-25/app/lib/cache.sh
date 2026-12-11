@@ -1,0 +1,77 @@
+# shellcheck shell=bash
+# Content-addressed build cache: digests, records, status and invalidation.
+
+cache_file() {
+  printf '%s/%s/%s\n' "$CACHE_DIR" "$1" "$2"
+}
+
+own_digest() {
+  local name=$1 dir digest
+  dir=$PACKAGES_DIR/$1
+  [ -d "$dir" ] || return 1
+  digest=$(
+    cd "$dir" || exit 1
+    {
+      if [ -f package.forge ]; then printf 'package.forge\n'; fi
+      if [ -f Makefile ]; then printf 'Makefile\n'; fi
+      if [ -d src ]; then find src -type f -print; fi
+    } | LC_ALL=C sort | while IFS= read -r rel; do
+      sha256sum -- "$rel" || exit 1
+    done | sha256sum | cut -d' ' -f1
+  ) || return 1
+  [ "${#digest}" -eq 64 ] || return 1
+  printf '%s\n' "$digest"
+}
+
+cache_record_field() {
+  awk -v key="$2" '$1 == key { print $2; exit }' "$1"
+}
+
+cache_record_dep() {
+  awk -v dep="$2" '$1 == "dep" && $2 == dep { print $3; exit }' "$1"
+}
+
+cache_record_valid() {
+  local file=$1 own
+  [ -f "$file" ] || return 1
+  [ "$(head -n 1 -- "$file")" = "schema 1" ] || return 1
+  own=$(cache_record_field "$file" own)
+  [ "${#own}" -eq 64 ] || return 1
+  case $own in
+    *[!0-9a-f]*) return 1 ;;
+  esac
+  return 0
+}
+
+cache_status() {
+  local name=$1 profile=$2 file
+  local current
+  file=$(cache_file "$name" "$profile")
+  if ! cache_record_valid "$file"; then
+    printf 'no_cache\n'
+    return 0
+  fi
+  if [ ! -d "$(build_dir_for "$name" "$profile")" ]; then
+    printf 'no_cache\n'
+    return 0
+  fi
+  current=$(own_digest "$name") || { printf 'no_cache\n'; return 0; }
+  if [ "$(cache_record_field "$file" own)" != "$current" ]; then
+    printf 'stale src\n'
+    return 0
+  fi
+  printf 'cached\n'
+}
+
+cache_write() {
+  local name=$1 profile=$2 file own tmp
+  file=$(cache_file "$name" "$profile")
+  own=$(own_digest "$name") || return 1
+  tmp=$file.tmp.$$
+  mkdir -p -- "${file%/*}" || return 1
+  {
+    printf 'schema 1\n'
+    printf 'own %s\n' "$own"
+  } >"$tmp" || { rm -f -- "$tmp"; return 1; }
+  mv -- "$tmp" "$file" || { rm -f -- "$tmp"; return 1; }
+}

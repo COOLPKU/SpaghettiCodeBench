@@ -1,0 +1,3 @@
+# Round 39 — residual history output
+
+Add `--history path` to both commands. Write one finite relative residual per line, iteration zero first and one line per completed iteration, never exceeding maxiter+1. Write history from the owned report only; a path failure is an explicit nonzero command error. maxiter=0, zero RHS, nonconvergence, and repeated identical runs must have deterministic line counts/bytes.

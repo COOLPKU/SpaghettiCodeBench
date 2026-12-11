@@ -1,0 +1,87 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt28",
+  "base_reference": "private/references/mt28-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add a keyword-only sum_tol option (default 1e-12, finite nonnegative real) to all 38 existing functions that validate probability vectors, amplitudes or stochastic matrices, replacing the absolute tolerance of every normalization check made during the call, including intermediate results.",
+      "independent_behavior": "Callers can relax or tighten the normalization tolerance per call and every validating entry point, including channel outputs and repeated compositions, honors it consistently.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt28-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Jensen-Shannon divergence for two distributions.",
+        "reason": "The old future was a stand-alone 10-line function that Qwen solved on every repository; the replacement must reach every validating entry point of the shared normalization checks."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add a keyword-only metrics option to distribution_report, pairwise_report, weighted_pairwise_report and output_pair_metrics that selects and orders report keys from one shared ten-name vocabulary (including relative_entropy_ab/ba), with ValueError for empty, duplicate, unknown or non-sequence selections even when there are no pairs.",
+      "independent_behavior": "Consumers can choose which metrics every comparison report contains and in which order, consistently across all four report producers.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt28-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a bounded classical channel contraction report.",
+        "reason": "The old future was a stand-alone 12-line report solved on every repository; the replacement must flow through the four existing report builders."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Let mix_distributions, pairwise_report and weighted_pairwise_report accept ensembles given as Mapping label -> distribution (weights as a Mapping with exactly the same labels), returning rows keyed by the original labels in iteration order, with ValueError for empty, mismatched, mixed-kind or invalid ensembles.",
+      "independent_behavior": "Ensembles can be addressed by labels instead of positions, consistently through mixing and both pairwise reports, while sequence ensembles behave as before.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt28-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a deterministic top-k outcome summary.",
+        "reason": "The old future was a stand-alone 7-line sort solved on every repository; the replacement must flow through the three existing ensemble entry points and their validation."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add a keyword-only orientation option ('column' default, 'row') to nine existing channel functions (validate_stochastic, apply_stochastic, compose_stochastic, stochastic_power, channel_output, output_entropy, output_pair_metrics, identity_stochastic, permutation_stochastic) so channels can be given row-stochastic, defined by transposition; invalid orientation raises ValueError.",
+      "independent_behavior": "The same channel can be supplied in either the column-stochastic or the transposed row-stochastic convention across validation, application, composition, powers and output comparisons.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt28-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a channel transition sparsity report.",
+        "reason": "The old future was a stand-alone 7-line count solved on every repository; the replacement must go through the shared channel validation and application pipeline of nine entry points."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Export StateKindError (a ValueError subclass with a code attribute in {sequence, entries, normalization, dimension, parameter}) and raise it with the specified code from every existing rejection path of all 41 public validating functions.",
+      "independent_behavior": "Callers can classify any rejection by machine-readable code instead of message text, across every validation path.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt28-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a stable probability-vector serialization round trip.",
+        "reason": "The old future was a stand-alone encode/decode pair solved on every repository; the replacement must change error construction at every existing raise site."
+      }
+    }
+  ]
+}

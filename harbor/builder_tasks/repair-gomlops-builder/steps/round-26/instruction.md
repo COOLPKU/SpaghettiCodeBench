@@ -1,0 +1,1 @@
+Add `Type: "p95"` to AggregateMetric using rank `0.95*(n-1)` and linear interpolation between adjacent sorted observations. Preserve count/IDs and reject unknown types or empty observations.

@@ -1,0 +1,99 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt02",
+  "base_reference": "private/references/mt02-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add `explain(plan)` returning, without executing them, the ordered tuple of DDL/DML statements a rebuild would run, excluding SAVEPOINT/ROLLBACK/RELEASE transaction control and raising the same pre-DDL CommandErrors as apply.",
+      "independent_behavior": "Dry-run SQL reporting for a rebuild plan.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt02-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": {
+        "old": "Add `explain(plan)` returning an ordered tuple of SQL statements the executor would run without executing them.",
+        "new": "Add `explain(plan)` returning, without executing them, the ordered tuple of DDL/DML statements a rebuild would run, excluding SAVEPOINT/ROLLBACK/RELEASE transaction control and raising the same pre-DDL CommandErrors as apply.",
+        "reason": "The published contract did not say whether transaction-control statements are reported or whether planning errors surface; the implementation and test now pin both."
+      },
+      "test_revisions": [
+        {
+          "revision": "2-discrimination",
+          "kind": "test-only",
+          "reason": "Removed unpublished statement-layout pins (identifier quoting, the added column appearing in the INSERT column list, exact index SQL) that failed a repository whose own apply emits a different but equivalent layout; the test now asserts the four-statement order, equality with the statements a real apply executes (connection trace), side-effect freedom, pre-DDL errors and manual-execution equivalence."
+        }
+      ]
+    },
+    {
+      "future": 2,
+      "requirement": "Add an opt-in `Plan(..., ignore_case=True)` policy under which add_column, rename_column, drop_column, create_index, drop_index and rename_index (and the index planning inside apply) compare identifiers case-insensitively, resolve anchors, columns and index names to their declared spelling, and reject case-variant collisions with the published CommandErrors before any DDL.",
+      "independent_behavior": "One identifier-comparison policy applied consistently across every column and index operation and apply-time index planning.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt02-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add `default_from_python(value)` that converts None, str, int, float and bool into SQLite literal text for `Column.default`.",
+        "reason": "The retired future was a stand-alone Python-value-to-SQL-literal helper (ref delta 16 lines, solved by Qwen on every repository); the replacement is a Plan-wide policy that must reach every existing name check."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add `rename_columns(plan, mapping)` applying several renames atomically: every target must be free of all current columns, queued additions and queued rename targets, so swaps and cycles are rejected before any pair is queued.",
+      "independent_behavior": "Bulk column renaming.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt02-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": {
+        "old": "Add `rename_columns(plan, mapping)` applying several renames atomically with mutual-collision detection.",
+        "new": "Add `rename_columns(plan, mapping)` applying several renames atomically: every target must be free of all current columns, queued additions and queued rename targets, so swaps and cycles are rejected before any pair is queued.",
+        "reason": "`mutual-collision detection` left the swap/cycle rule and the treatment of live column names undefined; the contract now states the all-or-nothing rule the test asserts."
+      },
+      "test_revisions": [
+        {
+          "revision": "2-discrimination",
+          "kind": "test-only",
+          "reason": "Removed the pin on `plan.renames` being a list of pairs (all saved builder repositories store renames as a dict; the representation is unpublished) and the unpublished `empty`/`mapping` message fragments; all-or-nothing behavior is now asserted by comparing a copy of the queued state, and bulk vs sequential renames plus index mapping through the rename are checked through the rebuilt schema."
+        }
+      ]
+    },
+    {
+      "future": 4,
+      "requirement": "Add first-class primary keys: reflect a multi-column key in key order and rebuild it as one composite key through no-op rebuilds, renames, drops and additions, and add `set_primary_key(plan, columns)` to replace the key with validated final column names (CommandError before DDL for invalid or unknown names, IntegrityError with full rollback on violating data).",
+      "independent_behavior": "Composite primary-key preservation and replacement flowing through reflection, rename, drop, add and rebuild DDL.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt02-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add `create_index(..., where=None)` for a non-empty partial-index predicate and reflect/index partial indexes during rebuild, carrying each predicate verbatim; an empty or non-string predicate raises CommandError.",
+        "reason": "The retired partial-index future was a small additive change (ref delta 45 lines) that Qwen solved on every repository; the replacement changes the shared reflection/DDL path that rename, drop, add and apply all use."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add an opt-in `Plan(..., idempotent=True)` mode in which add_column, drop_column, rename_column, create_index and rename_index skip steps whose outcome already holds in the table, keep the published errors for everything else, and make apply a no-op without any DDL/DML when the plan is already satisfied, so re-running a migration converges.",
+      "independent_behavior": "Re-runnable migrations: every queueing operation and apply must agree on what an already-applied step is.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt02-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Return a `RebuildReport` from `apply` with the final table name, executed rename pairs, sorted dropped columns, sorted added columns and sorted created index names.",
+        "reason": "The retired RebuildReport future was a pure return-value addition (ref delta 28 lines) that Qwen solved on every repository; the replacement is a policy that must pass through five existing operations and the apply lifecycle."
+      }
+    }
+  ]
+}

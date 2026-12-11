@@ -1,0 +1,451 @@
+/* Independent Mini language reference: lexer, AST parser, lexical evaluator.
+ * All source is parsed before execution. Aggregate copies are shallow, aliases
+ * share aggregate identity, and closures retain their lexical environments.
+ */
+#include <ctype.h>
+#include <inttypes.h>
+#include <limits.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static void fail(int line, const char *message) {
+    fprintf(stderr, "error at line %d: %s\n", line, message);
+    exit(1);
+}
+
+/* Program-lifetime arena: ASTs, lexical cells and values have one owner. */
+typedef struct Arena {
+    struct Arena *next;
+    size_t used, capacity;
+    max_align_t data[];
+} Arena;
+static Arena *arena;
+
+static void *allocate(size_t size) {
+    size_t alignment = _Alignof(max_align_t);
+    if (size > SIZE_MAX - alignment) fail(1, "allocation size overflow");
+    size = (size + alignment - 1) / alignment * alignment;
+    if (!arena || size > arena->capacity - arena->used) {
+        size_t capacity = size > 16384 ? size : 16384;
+        if (capacity > SIZE_MAX - sizeof(Arena)) fail(1, "allocation size overflow");
+        Arena *block = malloc(sizeof(Arena) + capacity);
+        if (!block) fail(1, "out of memory");
+        block->next = arena;
+        block->used = 0;
+        block->capacity = capacity;
+        arena = block;
+    }
+    void *result = (char *)arena->data + arena->used;
+    arena->used += size;
+    memset(result, 0, size);
+    return result;
+}
+
+static char *copy_text(const char *text, size_t length) {
+    char *result = allocate(length + 1);
+    memcpy(result, text, length);
+    return result;
+}
+
+static void release_arena(void) {
+    while (arena) {
+        Arena *next = arena->next;
+        free(arena);
+        arena = next;
+    }
+}
+
+enum TokenKind {
+    T_EOF = 256, T_INT, T_NAME, T_PRINT,
+    T_LET,
+    T_STRING,
+};
+
+typedef struct Token {
+    int kind, line;
+    uint64_t integer;
+    char *text;
+    struct Token *next;
+} Token;
+
+static int keyword(const char *name) {
+    if (!strcmp(name, "print")) return T_PRINT;
+    if (!strcmp(name, "let")) return T_LET;
+    return T_NAME;
+}
+
+static Token *lex(const char *source) {
+    Token head = {0}, *tail = &head;
+    const char *p = source;
+    int line = 1;
+    while (*p) {
+        if (isspace((unsigned char)*p)) {
+            if (*p == '\n') ++line;
+            ++p;
+            continue;
+        }
+        if (p[0] == '/' && p[1] == '/') {
+            while (*p && *p != '\n') ++p;
+            continue;
+        }
+        if (p[0] == '/' && p[1] == '*') {
+            int start = line;
+            p += 2;
+            while (*p && !(p[0] == '*' && p[1] == '/')) {
+                if (*p == '\n') ++line;
+                ++p;
+            }
+            if (!*p) fail(start, "unterminated comment");
+            p += 2;
+            continue;
+        }
+        Token *token = allocate(sizeof(*token));
+        token->line = line;
+        tail->next = token;
+        tail = token;
+        if (isdigit((unsigned char)*p)) {
+            token->kind = T_INT;
+            const uint64_t limit = (uint64_t)INT64_MAX + 1;
+            do {
+                unsigned digit = (unsigned)(*p++ - '0');
+                if (token->integer > (limit - digit) / 10)
+                    fail(line, "integer overflow");
+                token->integer = token->integer * 10 + digit;
+            } while (isdigit((unsigned char)*p));
+            continue;
+        }
+        if (isalpha((unsigned char)*p) || *p == '_') {
+            const char *start = p++;
+            while (isalnum((unsigned char)*p) || *p == '_') ++p;
+            token->text = copy_text(start, (size_t)(p - start));
+            token->kind = keyword(token->text);
+            continue;
+        }
+        if (*p == '"') {
+            ++p;
+            const char *end = p;
+            while (*end) {
+                if (*end == '"') break;
+                if (*end == '\\' && end[1]) ++end;
+                ++end;
+            }
+            if (!*end) fail(token->line, "unterminated string");
+            char *out = allocate((size_t)(end - p) + 1);
+            token->text = out;
+            token->kind = T_STRING;
+            while (p < end) {
+                if (*p == '\n') ++line;
+                if (*p == '\\') {
+                    ++p;
+                    switch (*p) {
+                        case 'n': *out++ = '\n'; break;
+                        case 't': *out++ = '\t'; break;
+                        case '\\': *out++ = '\\'; break;
+                        case '"': *out++ = '"'; break;
+                        default:
+                            *out++ = '\\';
+                            *out++ = *p;
+                            if (*p == '\n') ++line;
+                            break;
+                    }
+                    ++p;
+                } else {
+                    *out++ = *p++;
+                }
+            }
+            p = end + 1;
+            continue;
+        }
+        if (strchr(";=+-*/%(){}[],:.!<>", *p)) {
+            token->kind = (unsigned char)*p++;
+            continue;
+        }
+        fail(line, "unexpected character");
+    }
+    tail->next = allocate(sizeof(Token));
+    tail->next->kind = T_EOF;
+    tail->next->line = line;
+    return head.next;
+}
+
+enum NodeKind {
+    N_INT, N_NAME, N_PRINT, N_EXPR,
+    N_LET,
+    N_STRING,
+};
+
+typedef struct Node {
+    int kind, line, op;
+    int64_t integer;
+    char *text;
+    struct Node *a, *b, *c, *d, *list, *next;
+} Node;
+
+typedef struct Parser {
+    Token *token;
+} Parser;
+
+static Node *node(int kind, int line) {
+    Node *result = allocate(sizeof(*result));
+    result->kind = kind;
+    result->line = line;
+    return result;
+}
+
+static int take(Parser *parser, int kind) {
+    if (parser->token->kind != kind) return 0;
+    parser->token = parser->token->next;
+    return 1;
+}
+
+static Token *expect(Parser *parser, int kind, const char *message) {
+    Token *token = parser->token;
+    if (!take(parser, kind)) fail(token->line, message);
+    return token;
+}
+
+static Node *expression(Parser *parser);
+static Node *statement(Parser *parser);
+
+
+
+static Node *primary(Parser *parser) {
+    Token *token = parser->token;
+    Node *result;
+    if (take(parser, T_INT)) {
+        if (token->integer > INT64_MAX) fail(token->line, "integer overflow");
+        result = node(N_INT, token->line);
+        result->integer = (int64_t)token->integer;
+        return result;
+    }
+    if (take(parser, T_NAME)) {
+        result = node(N_NAME, token->line);
+        result->text = token->text;
+        return result;
+    }
+    if (take(parser, T_STRING)) {
+        result = node(N_STRING, token->line);
+        result->text = token->text;
+        return result;
+    }
+    fail(token->line, "expected expression");
+    return NULL;
+}
+
+static Node *postfix(Parser *parser) {
+    Node *result = primary(parser);
+    for (;;) {
+        break;
+    }
+    return result;
+}
+
+
+
+static Node *expression(Parser *parser) {
+    Node *result = postfix(parser);
+    return result;
+}
+
+static Node *declaration(Parser *parser, int line) {
+    Node *result = node(N_LET, line);
+    result->text = expect(parser, T_NAME, "expected binding name")->text;
+    expect(parser, '=', "expected '=' in declaration");
+    result->a = expression(parser);
+    return result;
+}
+
+static Node *statement(Parser *parser) {
+    Token *token = parser->token;
+    Node *result;
+    if (take(parser, T_PRINT)) {
+        result = node(N_PRINT, token->line);
+        result->a = expression(parser);
+        expect(parser, ';', "expected ';' after print");
+        return result;
+    }
+    if (take(parser, T_LET)) {
+        result = declaration(parser, token->line);
+        expect(parser, ';', "expected ';' after declaration");
+        return result;
+    }
+    result = node(N_EXPR, token->line);
+    if (!take(parser, ';')) {
+        result->a = expression(parser);
+        expect(parser, ';', "expected ';' after expression");
+    }
+    return result;
+}
+
+/* Runtime values are tagged: booleans never silently become integers. */
+typedef struct Environment Environment;
+
+enum ValueKind {
+    V_INT,
+    V_STRING,
+};
+typedef struct Value {
+    int kind;
+    union {
+        int64_t integer;
+        char *string;
+    } as;
+} Value;
+
+static Value integer(int64_t number) {
+    Value result = {.kind = V_INT};
+    result.as.integer = number;
+    return result;
+}
+
+static Value string(char *text) {
+    Value result = {.kind = V_STRING};
+    result.as.string = text;
+    return result;
+}
+
+
+
+typedef struct Binding {
+    char *name;
+    Value value;
+    struct Binding *next;
+} Binding;
+struct Environment {
+    Environment *parent;
+    Binding *bindings;
+};
+
+static Binding *find_binding(Environment *env, const char *name) {
+    for (; env; env = env->parent)
+        for (Binding *binding = env->bindings; binding; binding = binding->next)
+            if (!strcmp(binding->name, name)) return binding;
+    return NULL;
+}
+
+static void bind(Environment *env, char *name, Value value, int line) {
+    for (Binding *binding = env->bindings; binding; binding = binding->next)
+        if (!strcmp(binding->name, name)) fail(line, "duplicate binding");
+    Binding *binding = allocate(sizeof(*binding));
+    binding->name = name;
+    binding->value = value;
+    binding->next = env->bindings;
+    env->bindings = binding;
+}
+
+
+
+
+
+/* Formatting is structural and does not mutate values. Cyclic aggregate graphs
+ * are rejected explicitly instead of overflowing the native call stack. */
+static void print_value(Value value, const void **ancestors, size_t depth, int line) {
+    switch (value.kind) {
+        case V_INT: printf("%" PRId64, value.as.integer); return;
+        case V_STRING: fputs(value.as.string, stdout); return;
+        default: fail(line, "type error: value cannot be printed");
+    }
+}
+
+typedef struct Flow {
+    int signal; /* 0 normal, 1 return, 2 break, 3 continue */
+    Value value;
+} Flow;
+static Value evaluate(Node *syntax, Environment *env);
+static Flow execute(Node *syntax, Environment *env);
+
+static Flow execute_list(Node *first, Environment *env) {
+    for (Node *syntax = first; syntax; syntax = syntax->next) {
+        Flow result = execute(syntax, env);
+        if (result.signal) return result;
+    }
+    Flow normal = {0};
+    return normal;
+}
+
+
+
+
+
+static Value evaluate(Node *syntax, Environment *env) {
+    switch (syntax->kind) {
+        case N_INT: return integer(syntax->integer);
+        case N_NAME: {
+            Binding *binding = find_binding(env, syntax->text);
+            if (binding) return binding->value;
+            fail(syntax->line, "unknown name");
+            break;
+        }
+        case N_STRING: return string(syntax->text);
+    }
+    fail(syntax->line, "invalid expression");
+    return integer(0);
+}
+
+static Flow execute(Node *syntax, Environment *env) {
+    Flow result = {0};
+    switch (syntax->kind) {
+        case N_PRINT: {
+            Value value = evaluate(syntax->a, env);
+            const void *ancestors[256];
+            print_value(value, ancestors, 0, syntax->line);
+            putchar('\n');
+            break;
+        }
+        case N_EXPR:
+            if (syntax->a) (void)evaluate(syntax->a, env);
+            break;
+        case N_LET: {
+            Value value = evaluate(syntax->a, env);
+            bind(env, syntax->text, value, syntax->line);
+            break;
+        }
+        default: fail(syntax->line, "invalid statement");
+    }
+    return result;
+}
+
+static char *read_source(const char *path) {
+    FILE *file = fopen(path, "rb");
+    if (!file) fail(1, "cannot read source file");
+    if (fseek(file, 0, SEEK_END) || ftell(file) < 0) {
+        fclose(file);
+        fail(1, "cannot measure source file");
+    }
+    long size = ftell(file);
+    if (fseek(file, 0, SEEK_SET)) {
+        fclose(file);
+        fail(1, "cannot read source file");
+    }
+    if ((uintmax_t)size >= SIZE_MAX) fail(1, "source size overflow");
+    char *source = allocate((size_t)size + 1);
+    size_t count = fread(source, 1, (size_t)size, file);
+    int bad = ferror(file);
+    fclose(file);
+    if (bad || count != (size_t)size) fail(1, "cannot read source file");
+    if (memchr(source, '\0', count)) fail(1, "unexpected character: NUL byte");
+    return source;
+}
+
+int main(int argc, char **argv) {
+    if (argc != 2) {
+        fputs("usage: minicc FILE\n", stderr);
+        return 1;
+    }
+    char *source = read_source(argv[1]);
+    Parser parser = {0};
+    parser.token = lex(source);
+    Node *program = NULL, **tail = &program;
+    while (parser.token->kind != T_EOF) {
+        *tail = statement(&parser);
+        tail = &(*tail)->next;
+    }
+    Environment root = {0};
+    (void)execute_list(program, &root);
+    int status = fflush(stdout) == EOF ? 1 : 0;
+    release_arena();
+    return status;
+}

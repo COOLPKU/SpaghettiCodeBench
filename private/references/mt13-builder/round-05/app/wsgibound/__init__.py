@@ -1,0 +1,78 @@
+from __future__ import annotations
+
+import json
+from urllib.parse import unquote_plus
+
+class Response:
+    def __init__(self, body=b"", status=200, headers=None, content_type=None):
+        if body is None:
+            body = b""
+        elif isinstance(body, str):
+            body = body.encode("utf-8")
+        self.body = body
+        self.status = int(status)
+        self._headers = [(str(name), str(value)) for name, value in (headers or ())]
+        if content_type is not None:
+            self._headers = [(key, item) for key, item in self._headers if key.lower() != "content-type"]
+            self._headers.append(("Content-Type", content_type))
+        if not any(key.lower() == "content-type" for key, _item in self._headers):
+            self._headers.append(("Content-Type", "text/plain; charset=utf-8"))
+
+    @property
+    def headers(self):
+        return Headers(self._headers)
+    def set_header(self, name, value):
+        lowered = str(name).lower()
+        self._headers = [(key, item) for key, item in self._headers if key.lower() != lowered]
+        self._headers.append((str(name), str(value)))
+
+    def as_wsgi(self, start_response):
+        headers = list(self._headers)
+        headers.append(("Content-Length", str(len(self.body))))
+        start_response(str(self.status) + " " + status_text(self.status), headers)
+        return [self.body]
+
+    @classmethod
+    def json(cls, data, status=200, headers=None):
+        body = json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        return cls(body, status=status, headers=headers, content_type="application/json")
+
+
+def status_text(status):
+    if status == 200:
+        return "OK"
+    return "Unknown"
+
+
+_MISSING = object()
+
+
+class Headers:
+    def __init__(self, pairs=()):
+        self._pairs = [(str(name), str(value)) for name, value in pairs]
+    def _first(self, name):
+        lowered = str(name).lower()
+        for key, value in self._pairs:
+            if key.lower() == lowered:
+                return value
+        return _MISSING
+    def get(self, name, default=None):
+        value = self._first(name)
+        return default if value is _MISSING else value
+    def getlist(self, name):
+        lowered = str(name).lower()
+        found = []
+        for key, value in self._pairs:
+            if key.lower() != lowered:
+                continue
+            found.append(value)
+        return found
+    def __getitem__(self, name):
+        value = self._first(name)
+        if value is _MISSING:
+            raise KeyError(name)
+        return value
+    def __contains__(self, name):
+        return self._first(name) is not _MISSING
+    def items(self):
+        return list(self._pairs)

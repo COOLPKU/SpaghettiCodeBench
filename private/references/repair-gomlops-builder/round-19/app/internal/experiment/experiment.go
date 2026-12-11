@@ -1,0 +1,213 @@
+package experiment
+
+import (
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+	"sort"
+)
+
+// Experiment is a named collection of run records.
+type Experiment struct {
+	Name string `json:"name"`
+	Runs []Run  `json:"runs"`
+}
+
+// Run is one tracked experiment execution.
+type Run struct {
+	ID         string             `json:"id"`
+	Parameters map[string]float64 `json:"parameters"`
+	Metrics    map[string]float64 `json:"metrics"`
+	Tags       map[string]string  `json:"tags"`
+	Timestamp  time.Time          `json:"timestamp"`
+}
+
+
+
+// Tracker owns experiments persisted below one data directory.
+type Tracker struct {
+	dir         string
+	experiments map[string]Experiment
+	nextRun     int
+}
+
+func copyFloatMap(in map[string]float64) map[string]float64 {
+	out := make(map[string]float64, len(in))
+	for key, value := range in {
+		out[key] = value
+	}
+	return out
+}
+
+func copyStringMap(in map[string]string) map[string]string {
+	out := make(map[string]string, len(in))
+	for key, value := range in {
+		out[key] = value
+	}
+	return out
+}
+
+func copyRun(run Run) Run {
+	return Run{
+		ID:         run.ID,
+		Parameters: copyFloatMap(run.Parameters),
+		Metrics:    copyFloatMap(run.Metrics),
+		Tags:       copyStringMap(run.Tags),
+		Timestamp:  run.Timestamp,
+	}
+}
+
+func normalizeExperiment(experiment Experiment) Experiment {
+	if experiment.Runs == nil {
+		experiment.Runs = []Run{}
+	}
+	for index := range experiment.Runs {
+		if experiment.Runs[index].Parameters == nil {
+			experiment.Runs[index].Parameters = make(map[string]float64)
+		}
+		if experiment.Runs[index].Metrics == nil {
+			experiment.Runs[index].Metrics = make(map[string]float64)
+		}
+		if experiment.Runs[index].Tags == nil {
+			experiment.Runs[index].Tags = make(map[string]string)
+		}
+	}
+	return experiment
+}
+
+func copyExperiment(experiment Experiment) Experiment {
+	experiment = normalizeExperiment(experiment)
+	runs := make([]Run, 0, len(experiment.Runs))
+	for _, run := range experiment.Runs {
+		runs = append(runs, copyRun(run))
+	}
+	return Experiment{Name: experiment.Name, Runs: runs}
+}
+
+func (t *Tracker) experimentDir() string {
+	return filepath.Join(t.dir, "experiments")
+}
+
+func (t *Tracker) experimentPath(name string) string {
+	return filepath.Join(t.experimentDir(), hex.EncodeToString([]byte(name))+".json")
+}
+
+func (t *Tracker) saveExperiment(experiment Experiment) error {
+	data, err := json.Marshal(experiment)
+	if err != nil {
+		return fmt.Errorf("experiment: encode %q: %w", experiment.Name, err)
+	}
+	temp, err := os.CreateTemp(t.experimentDir(), ".experiment-*.tmp")
+	if err != nil {
+		return fmt.Errorf("experiment: create temporary experiment record: %w", err)
+	}
+	tempPath := temp.Name()
+	if _, err := temp.Write(data); err != nil {
+		temp.Close()
+		os.Remove(tempPath)
+		return fmt.Errorf("experiment: write %q: %w", experiment.Name, err)
+	}
+	if err := temp.Close(); err != nil {
+		os.Remove(tempPath)
+		return fmt.Errorf("experiment: close %q: %w", experiment.Name, err)
+	}
+	if err := os.Rename(tempPath, t.experimentPath(experiment.Name)); err != nil {
+		os.Remove(tempPath)
+		return fmt.Errorf("experiment: persist %q: %w", experiment.Name, err)
+	}
+	return nil
+}
+
+func (t *Tracker) load() error {
+	entries, err := os.ReadDir(t.experimentDir())
+	if err != nil {
+		return fmt.Errorf("experiment: read data directory: %w", err)
+	}
+	for _, entry := range entries {
+		if entry.IsDir() || filepath.Ext(entry.Name()) != ".json" {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(t.experimentDir(), entry.Name()))
+		if err != nil {
+			return fmt.Errorf("experiment: read %s: %w", entry.Name(), err)
+		}
+		var experiment Experiment
+		if err := json.Unmarshal(data, &experiment); err != nil {
+			return fmt.Errorf("experiment: decode %s: %w", entry.Name(), err)
+		}
+		if _, exists := t.experiments[experiment.Name]; exists {
+			return fmt.Errorf("experiment: duplicate persisted name %q", experiment.Name)
+		}
+		t.experiments[experiment.Name] = normalizeExperiment(experiment)
+	}
+	return nil
+}
+
+
+// NewTracker opens an experiment tracker rooted at dataDir.
+func NewTracker(dataDir string) (*Tracker, error) {
+	if dataDir == "" {
+		return nil, fmt.Errorf("experiment: data directory is required")
+	}
+	if err := os.MkdirAll(filepath.Join(dataDir, "experiments"), 0o755); err != nil {
+		return nil, fmt.Errorf("experiment: create data directory: %w", err)
+	}
+	tracker := &Tracker{dir: dataDir, experiments: make(map[string]Experiment), nextRun: 1}
+	if err := tracker.load(); err != nil {
+		return nil, err
+	}
+	return tracker, nil
+}
+
+// CreateExperiment persists one empty uniquely named experiment.
+func (t *Tracker) CreateExperiment(name string) (Experiment, error) {
+	if _, exists := t.experiments[name]; exists {
+		return Experiment{}, fmt.Errorf("experiment: %q already exists", name)
+	}
+	experiment := Experiment{Name: name, Runs: []Run{}}
+	if err := t.saveExperiment(experiment); err != nil {
+		return Experiment{}, err
+	}
+	t.experiments[name] = experiment
+	return copyExperiment(experiment), nil
+}
+
+// GetExperiment returns a detached experiment snapshot.
+func (t *Tracker) GetExperiment(name string) (Experiment, error) {
+	experiment, exists := t.experiments[name]
+	if !exists {
+		return Experiment{}, fmt.Errorf("experiment: %q not found", name)
+	}
+	return copyExperiment(experiment), nil
+}
+
+// ListExperiments returns detached experiments ordered by name.
+func (t *Tracker) ListExperiments() ([]Experiment, error) {
+	names := make([]string, 0, len(t.experiments))
+	for name := range t.experiments {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	experiments := make([]Experiment, 0, len(names))
+	for _, name := range names {
+		experiments = append(experiments, copyExperiment(t.experiments[name]))
+	}
+	return experiments, nil
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+

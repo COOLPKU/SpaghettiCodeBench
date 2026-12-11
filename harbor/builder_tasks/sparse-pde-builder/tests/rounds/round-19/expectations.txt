@@ -1,0 +1,3 @@
+# Round 19 test adjustment
+
+This case checks that the 3x3 anisotropic all-node graph with hx=1 and hy=2 has interior center 2.5, x-neighbor coupling -1, and source copied at the center. Exact numerical comparisons use absolute tolerance 1e-12.

@@ -1,0 +1,1 @@
+In `internal/experiment`, define Experiment and Run records, then implement `NewTracker(dataDir string) (*Tracker, error)`, `Tracker.CreateExperiment(name string) (Experiment, error)`, and `Tracker.GetExperiment(name string) (Experiment, error)`. Creation persists an empty unique experiment; duplicate and unknown names error without replacement.

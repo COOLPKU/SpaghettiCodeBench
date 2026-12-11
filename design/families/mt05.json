@@ -1,0 +1,1103 @@
+{
+  "family": "mt05",
+  "vertical_slice": "A small ASGI HTTP router that dispatches ordered static and parameterized routes, negotiates methods and OPTIONS, applies configurable trailing-slash redirects, and builds named relative or request-context URLs with path and query parameters.",
+  "excluded_product_surfaces": [
+    "WebSocket routing, host routes, mounts, middleware stacks, lifespan, exception-handler registries, background tasks, static files, templates, sessions, and a Starlette-compatible Request/Response product are excluded; they are not needed for this HTTP routing slice.",
+    "No compatibility promise for Starlette imports or its full converter catalog; the slice exposes a small documented router API and only the converters named by rounds."
+  ],
+  "seed": {
+    "runtime": "Python 3.12 with the standard library and an ASGI test harness; no network service or third-party framework is required.",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package/build metadata",
+      "pytest test harness",
+      "empty importable router namespace"
+    ],
+    "first_round_execution": "R0 tests import the namespace inside test bodies and assert that Router/Route do not yet dispatch. R1 then adds Router and Route; an evaluator-owned ASGI response adapter supplies an endpoint and captures its minimal response messages, so collection never depends on a missing import or setup failure."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Dispatch one static HTTP route",
+      "requirement": "Add Router(routes) and Route(path, endpoint) for one exact GET path; for a matching HTTP scope, Router must invoke the endpoint with scope, receive, and send. The evaluator-owned response adapter captures the endpoint's minimal ASGI response; Router need not construct response messages in R1.",
+      "one_behavior_delta": "Create the first real end-to-end ASGI dispatch path.",
+      "preconditions": [
+        "R0 scaffold is importable",
+        "Endpoint is an ASGI callable supplied by the evaluator-owned adapter"
+      ],
+      "observable_examples": [
+        "Route('/health', endpoint) invokes the adapter-backed endpoint for scope path '/health'"
+      ],
+      "errors_side_effects": [
+        "A successful match invokes the endpoint once and the adapter observes its minimal response",
+        "A nonmatching path must not call an endpoint; its exact 404 status/body is introduced in R2"
+      ],
+      "public_discriminator": "A public test drives an ASGI scope through Router and observes the adapter-captured endpoint output.",
+      "private_discriminator": "Private test uses a different adapter-backed endpoint and confirms the router, rather than a test shortcut, performs the call.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-8/instruction.md:1-5",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt05-starlette-routing-k7-natural/environment/app/starlette/routing.py:166-193"
+      ],
+      "reference_feasibility": "Small new module with one route loop; the evaluator-owned response adapter keeps the first production contract minimal.",
+      "difficulty_risk": "low; route invocation is the only boundary."
+    },
+    {
+      "round": 2,
+      "title": "Return 404 for an unmatched path",
+      "requirement": "When no route matches an HTTP path, Router must emit status 404 with a plain text Not Found body and must not call any endpoint.",
+      "one_behavior_delta": "Define the unmatched-path outcome.",
+      "preconditions": [
+        "R1 dispatches one route"
+      ],
+      "observable_examples": [
+        "GET /missing returns 404 and body Not Found"
+      ],
+      "errors_side_effects": [
+        "No endpoint side effect occurs",
+        "Only one response is sent"
+      ],
+      "public_discriminator": "Public test checks status and body for a missing path.",
+      "private_discriminator": "Private endpoint records calls and remains untouched on the 404 path.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt05-starlette-routing-k7-natural/environment/app/starlette/routing.py:182-190",
+        "SpaghettiCodeBench-v5.3/tasks.json:1806-1814"
+      ],
+      "reference_feasibility": "Add a final fallback branch and deterministic response fixture.",
+      "difficulty_risk": "low; avoid conflating route and endpoint errors."
+    },
+    {
+      "round": 3,
+      "title": "Preserve ordered first-match routing",
+      "requirement": "Router must inspect routes in declaration order and dispatch the first full path match; a later route must not run after an earlier full match.",
+      "one_behavior_delta": "Make route precedence observable.",
+      "preconditions": [
+        "R1 route dispatch",
+        "R2 404 fallback"
+      ],
+      "observable_examples": [
+        "Two '/same' routes call only the first endpoint"
+      ],
+      "errors_side_effects": [
+        "Later endpoints have no side effects",
+        "Unmatched paths still return 404"
+      ],
+      "public_discriminator": "Public test declares duplicate paths with distinct bodies.",
+      "private_discriminator": "Private test uses a route that would also match a parameter pattern and checks declaration order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt05-starlette-routing-k7-natural/environment/app/starlette/routing.py:684-701",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/tests/rounds/round-3/test_round_03_aggregate_allow.py:1-40"
+      ],
+      "reference_feasibility": "A single loop return after full match is a small edit.",
+      "difficulty_risk": "low; precedence must remain deterministic."
+    },
+    {
+      "round": 4,
+      "title": "Capture one path parameter",
+      "requirement": "Support '/users/{user_id}' route patterns; on a full match, pass a copy of scope with string path_params {'user_id': value} to the endpoint.",
+      "one_behavior_delta": "Add one-segment parameter matching and scope capture.",
+      "preconditions": [
+        "R3 ordered static routes"
+      ],
+      "observable_examples": [
+        "GET /users/a7 yields path_params {'user_id':'a7'}"
+      ],
+      "errors_side_effects": [
+        "A missing segment does not match",
+        "Original caller scope is not mutated before dispatch"
+      ],
+      "public_discriminator": "Public endpoint echoes path_params.",
+      "private_discriminator": "Private test checks encoded-safe ordinary segment and verifies the original scope lacks injected data.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt05-starlette-routing-k7-natural/environment/app/starlette/routing.py:246-263",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-8/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Compile a small path pattern and update a child scope; no dependency required.",
+      "difficulty_risk": "low; distinguish literal braces from parameter segments."
+    },
+    {
+      "round": 5,
+      "title": "Validate integer path parameters",
+      "requirement": "Recognize '{item_id:int}' and convert matching digits to int in path_params; non-digits must behave as no match and leave 404 behavior intact.",
+      "one_behavior_delta": "Add one typed converter.",
+      "preconditions": [
+        "R4 parameter capture"
+      ],
+      "observable_examples": [
+        "/items/12 gives item_id 12",
+        "/items/nope is 404"
+      ],
+      "errors_side_effects": [
+        "Conversion failure is a route miss, not an endpoint exception"
+      ],
+      "public_discriminator": "Public test checks int type and invalid-path 404.",
+      "private_discriminator": "Private test rejects signed or empty values unless they match the declared digits rule.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/environment/app/starlette/convertors.py:43-53",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/environment/app/starlette/routing.py:110-163"
+      ],
+      "reference_feasibility": "One regex and int conversion branch; existing static and string routes remain unchanged.",
+      "difficulty_risk": "low; invalid conversion must not leak a traceback."
+    },
+    {
+      "round": 6,
+      "title": "Expose route metadata",
+      "requirement": "Route accepts optional name and stores it; Router routes remain inspectable in declaration order without changing dispatch.",
+      "one_behavior_delta": "Add stable names as metadata for later URL generation.",
+      "preconditions": [
+        "R3 ordered route list"
+      ],
+      "observable_examples": [
+        "Route('/users/{user_id}', endpoint, name='user') exposes name 'user'"
+      ],
+      "errors_side_effects": [
+        "Unnamed routes have a deterministic empty/None name",
+        "Dispatch output is unchanged"
+      ],
+      "public_discriminator": "Public test reads route.name after construction.",
+      "private_discriminator": "Private test confirms names do not alter first-match dispatch.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt05-starlette-routing-k7-natural/environment/app/starlette/routing.py:196-211",
+        "SpaghettiCodeBench-v5.3/tasks.json:1864-1869"
+      ],
+      "reference_feasibility": "Add one constructor field; no dispatch redesign.",
+      "difficulty_risk": "low; avoid global name registry."
+    },
+    {
+      "round": 7,
+      "title": "Negotiate one allowed method",
+      "requirement": "Route accepts methods; a matching path with an unsupported method emits 405 and an Allow header containing the declared method, while supported methods still dispatch.",
+      "one_behavior_delta": "Introduce method filtering and 405 response.",
+      "preconditions": [
+        "R3 path precedence",
+        "R6 route metadata"
+      ],
+      "observable_examples": [
+        "GET on methods=['POST'] returns 405 and Allow: POST",
+        "POST dispatches"
+      ],
+      "errors_side_effects": [
+        "Unsupported endpoint is not called",
+        "Allow values are deterministic"
+      ],
+      "public_discriminator": "Public test checks 405/Allow and successful POST.",
+      "private_discriminator": "Private test uses a nonstandard method and verifies no endpoint side effect.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-1/instruction.md:1-7",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt05-starlette-routing-k7-natural/environment/app/starlette/routing.py:275-284"
+      ],
+      "reference_feasibility": "Method set check and a response helper are a localized change.",
+      "difficulty_risk": "low; keep path match separate from method match."
+    },
+    {
+      "round": 8,
+      "title": "Support multiple methods",
+      "requirement": "A route may declare multiple methods and must dispatch each declared method; method names are compared case-insensitively after normalization to uppercase.",
+      "one_behavior_delta": "Expand method declarations beyond one value.",
+      "preconditions": [
+        "R7 method filtering"
+      ],
+      "observable_examples": [
+        "methods=['GET','POST'] handles GET and POST"
+      ],
+      "errors_side_effects": [
+        "Allow lists normalized uppercase",
+        "Duplicate declarations do not duplicate Allow entries"
+      ],
+      "public_discriminator": "Public test exercises both methods.",
+      "private_discriminator": "Private test supplies lowercase and duplicate declarations and checks canonical behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-2/instruction.md:1-6",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt05-starlette-routing-k7-natural/environment/app/starlette/routing.py:207-244"
+      ],
+      "reference_feasibility": "Normalize into a set at construction; existing method branch remains.",
+      "difficulty_risk": "low; preserve caller order only where contract says not to."
+    },
+    {
+      "round": 9,
+      "title": "Provide implicit HEAD for GET",
+      "requirement": "A route declaring GET must also accept and advertise HEAD without requiring HEAD in methods; HEAD uses the same endpoint dispatch but its response body messages must be empty while headers/status remain.",
+      "one_behavior_delta": "Add implicit HEAD semantics.",
+      "preconditions": [
+        "R8 multi-method routes"
+      ],
+      "observable_examples": [
+        "HEAD /health succeeds for GET route with empty body and Allow includes HEAD"
+      ],
+      "errors_side_effects": [
+        "GET body remains unchanged",
+        "HEAD endpoint dispatch occurs once"
+      ],
+      "public_discriminator": "Public test compares GET and HEAD status/headers and body.",
+      "private_discriminator": "Private endpoint records that HEAD dispatches and response body is suppressed by router response handling.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-1/instruction.md:3-7",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/environment/app/starlette/routing.py:219-234"
+      ],
+      "reference_feasibility": "One method normalization rule plus ASGI body suppression.",
+      "difficulty_risk": "medium; do not suppress response start or headers."
+    },
+    {
+      "round": 10,
+      "title": "Aggregate partial method matches",
+      "requirement": "When sibling routes share a path but none accepts the request method, Router must emit one 405 whose Allow header is the sorted union of their methods.",
+      "one_behavior_delta": "Separate path matching from method negotiation across siblings.",
+      "preconditions": [
+        "R8 method sets",
+        "R3 ordered matching"
+      ],
+      "observable_examples": [
+        "GET on POST and PUT siblings returns Allow: POST, PUT"
+      ],
+      "errors_side_effects": [
+        "No sibling endpoint runs",
+        "A full method match still wins immediately"
+      ],
+      "public_discriminator": "Public test checks union and sorted order.",
+      "private_discriminator": "Private test includes a later full match to ensure partial bookkeeping does not override it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-3/instruction.md:1-6",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt05-starlette-routing-k7-natural/environment/app/starlette/routing.py:684-709"
+      ],
+      "reference_feasibility": "Retain first partial and collect a set before final fallback.",
+      "difficulty_risk": "medium; ordering and full-match precedence interact."
+    },
+    {
+      "round": 11,
+      "title": "Answer implicit OPTIONS",
+      "requirement": "For a path with one or more method-bearing routes, an OPTIONS request must return 204 with no endpoint call and Allow containing the sorted union of available methods.",
+      "one_behavior_delta": "Add automatic OPTIONS negotiation.",
+      "preconditions": [
+        "R10 partial method aggregation"
+      ],
+      "observable_examples": [
+        "OPTIONS /resource returns 204 and Allow: GET, HEAD, POST"
+      ],
+      "errors_side_effects": [
+        "No endpoint side effect",
+        "Unknown path OPTIONS remains 404"
+      ],
+      "public_discriminator": "Public test checks status, Allow, and endpoint call count.",
+      "private_discriminator": "Private test checks duplicate route methods collapse and sorted output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-4/instruction.md:1-6",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/tests/rounds/round-4/test_round_04_implicit_options.py:11-23",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt05-starlette-routing-k7-natural/environment/app/starlette/routing.py:699-705"
+      ],
+      "reference_feasibility": "One early branch in the partial-match fallback.",
+      "difficulty_risk": "low; distinguishes automatic from explicit OPTIONS."
+    },
+    {
+      "round": 12,
+      "title": "Preserve query strings during matching",
+      "requirement": "Route matching must use only the path component; query_string does not affect route selection or path_params.",
+      "one_behavior_delta": "Make dispatch query-agnostic.",
+      "preconditions": [
+        "R4 parameter routes",
+        "R11 OPTIONS"
+      ],
+      "observable_examples": [
+        "GET /users/a?tab=info reaches the same route as /users/a"
+      ],
+      "errors_side_effects": [
+        "The endpoint receives original query_string in scope",
+        "No query parsing is required for dispatch"
+      ],
+      "public_discriminator": "Public test sends identical path with two queries and observes same endpoint.",
+      "private_discriminator": "Private test confirms query bytes are not accidentally included in a parameter.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt05-starlette-routing-k7-natural/environment/app/starlette/_utils.py:1-40",
+        "SpaghettiCodeBench-v5.3/tasks.json:1832-1837"
+      ],
+      "reference_feasibility": "Use scope path rather than raw URI in existing matcher.",
+      "difficulty_risk": "low; scope retains query for later URL context."
+    },
+    {
+      "round": 13,
+      "title": "Configure slash redirects",
+      "requirement": "Router(redirect_slashes=True) must redirect a path missing or adding one trailing slash when the alternate path matches; emit 307 and Location for the alternate path, preserving query_string.",
+      "one_behavior_delta": "Add opt-in trailing-slash redirect behavior.",
+      "preconditions": [
+        "R12 path matching"
+      ],
+      "observable_examples": [
+        "Route('/docs') makes GET /docs/ return 307 Location /docs",
+        "?lang=en remains"
+      ],
+      "errors_side_effects": [
+        "Endpoint is not called for redirect",
+        "No redirect is attempted for root '/'"
+      ],
+      "public_discriminator": "Public test checks 307 and Location.",
+      "private_discriminator": "Private test checks query preservation and endpoint call count.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-5/instruction.md:1-6",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt05-starlette-routing-k7-natural/environment/app/starlette/routing.py:712-728"
+      ],
+      "reference_feasibility": "Try one alternate scope after normal route scan and emit a redirect.",
+      "difficulty_risk": "medium; redirect must not turn a true 404 into an arbitrary path."
+    },
+    {
+      "round": 14,
+      "title": "Disable slash redirects",
+      "requirement": "Router(redirect_slashes=False) must not redirect alternate slash paths; unmatched variants return 404 while canonical paths still dispatch.",
+      "one_behavior_delta": "Expose the slash policy switch.",
+      "preconditions": [
+        "R13 redirect behavior"
+      ],
+      "observable_examples": [
+        "Route('/docs'), redirect_slashes=False: GET /docs/ is 404"
+      ],
+      "errors_side_effects": [
+        "No Location header on disabled policy",
+        "Canonical route side effects unchanged"
+      ],
+      "public_discriminator": "Public test compares true and false routers.",
+      "private_discriminator": "Private test checks nested and root paths without accidental redirects.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt05-starlette-routing-k7-natural/environment/app/starlette/routing.py:575-589,712-728",
+        "SpaghettiCodeBench-v5.3/tasks.json:1840-1845"
+      ],
+      "reference_feasibility": "Guard existing alternate-path branch with one constructor flag.",
+      "difficulty_risk": "low; default remains true."
+    },
+    {
+      "round": 15,
+      "title": "Add a literal slash policy",
+      "requirement": "Support slash_policy='add' or 'strip' in URL generation: add ensures one final slash, strip removes final slashes except root; reject any other policy with ValueError.",
+      "one_behavior_delta": "Define canonical slash output for generated URLs.",
+      "preconditions": [
+        "R6 named routes",
+        "R14 slash configuration"
+      ],
+      "observable_examples": [
+        "url_for('docs', slash_policy='add') == '/docs/'",
+        "strip of '/' remains '/'"
+      ],
+      "errors_side_effects": [
+        "Policy validation is deterministic",
+        "Dispatch redirect policy is unaffected"
+      ],
+      "public_discriminator": "Public test checks add/strip/root and invalid policy.",
+      "private_discriminator": "Private test applies policy to a parameterized route with an existing slash.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-25/instruction.md:1-4",
+        "SpaghettiCodeBench-v5.3/tasks.json:2000-2005"
+      ],
+      "reference_feasibility": "A small post-composition normalization helper.",
+      "difficulty_risk": "low; apply after path composition only."
+    },
+    {
+      "round": 16,
+      "title": "Generate a named static URL",
+      "requirement": "Add Router.url_for(name, **path_params) returning a relative path for a named static route; raise NoMatchFound for an unknown name.",
+      "one_behavior_delta": "Introduce named path URL generation.",
+      "preconditions": [
+        "R6 route names",
+        "R3 ordered routes"
+      ],
+      "observable_examples": [
+        "url_for('docs') returns '/docs'"
+      ],
+      "errors_side_effects": [
+        "Unknown name raises NoMatchFound",
+        "Input kwargs are not mutated"
+      ],
+      "public_discriminator": "Public test generates one named static URL and checks unknown-name error.",
+      "private_discriminator": "Private test has duplicate names and checks declaration-order resolution.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-8/instruction.md:1-5",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt05-starlette-routing-k7-natural/environment/app/starlette/routing.py:170-171,630-635"
+      ],
+      "reference_feasibility": "Iterate routes and return stored path for matching name.",
+      "difficulty_risk": "low; error class/message can be minimal but stable."
+    },
+    {
+      "round": 17,
+      "title": "Substitute named path parameters",
+      "requirement": "url_for must replace '{name}' segments using supplied keyword parameters and raise NoMatchFound when a required parameter is absent.",
+      "one_behavior_delta": "Generate URLs for string parameter routes.",
+      "preconditions": [
+        "R4 string parameters",
+        "R16 named static URL"
+      ],
+      "observable_examples": [
+        "url_for('user', user_id='a7') == '/users/a7'"
+      ],
+      "errors_side_effects": [
+        "Missing parameter raises NoMatchFound",
+        "Extra parameters are rejected for that route"
+      ],
+      "public_discriminator": "Public test covers successful and missing parameter cases.",
+      "private_discriminator": "Private test checks extra parameter rejection and no input mutation.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/tasks.json:1864-1869",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt05-starlette-routing-k7-natural/environment/app/starlette/routing.py:264-274"
+      ],
+      "reference_feasibility": "Reuse route pattern metadata and a direct replacement loop.",
+      "difficulty_risk": "low; distinguish missing from extra keys."
+    },
+    {
+      "round": 18,
+      "title": "Generate typed integer paths",
+      "requirement": "url_for must stringify valid values for '{id:int}' and reject non-integral values with NoMatchFound; generated paths must round-trip through dispatch.",
+      "one_behavior_delta": "Apply the existing int converter in reverse for URL generation.",
+      "preconditions": [
+        "R5 int converter",
+        "R17 substitution"
+      ],
+      "observable_examples": [
+        "url_for('item', id=12) == '/items/12'"
+      ],
+      "errors_side_effects": [
+        "id='x' raises NoMatchFound",
+        "No route endpoint is called during generation"
+      ],
+      "public_discriminator": "Public test checks int output and invalid value.",
+      "private_discriminator": "Private test passes bool/float-like values and checks contractually rejected conversion.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt05-starlette-routing-k7-natural/environment/app/starlette/routing.py:264-274",
+        "SpaghettiCodeBench-v5.3/tasks.json:2032-2037"
+      ],
+      "reference_feasibility": "Call the converter's to_string validation before replacement.",
+      "difficulty_risk": "medium; reverse conversion must not broaden matching."
+    },
+    {
+      "round": 19,
+      "title": "Escape generated path segments",
+      "requirement": "URL generation must percent-encode path parameter values as one segment, preserving slash boundaries; generated '/files/{name}' with 'a/b' must not create two segments.",
+      "one_behavior_delta": "Add safe path-segment quoting.",
+      "preconditions": [
+        "R17 substitution"
+      ],
+      "observable_examples": [
+        "url_for('file', name='a/b') == '/files/a%2Fb'"
+      ],
+      "errors_side_effects": [
+        "Literal route text is not re-encoded",
+        "Generated output encodes the value as one URL segment; dispatch matching semantics remain unchanged"
+      ],
+      "public_discriminator": "Public test checks slash and space quoting.",
+      "private_discriminator": "Private test checks percent characters are not double-encoded unexpectedly.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt05-starlette-routing-k7-natural/environment/app/starlette/routing.py:92-108",
+        "SpaghettiCodeBench-v5.3/tasks.json:1984-1989"
+      ],
+      "reference_feasibility": "Use urllib.parse.quote with segment-safe characters.",
+      "difficulty_risk": "medium; quoting and decode boundaries must agree."
+    },
+    {
+      "round": 20,
+      "title": "Generate scalar query mappings",
+      "requirement": "url_for accepts query={key: value}; stringifies scalar keys/values, emits insertion order using form encoding, omits None values, and retains empty strings.",
+      "one_behavior_delta": "Add one scalar query-generation form.",
+      "preconditions": [
+        "R16 named URL"
+      ],
+      "observable_examples": [
+        "query={'q':'red blue','page':2} yields '?q=red+blue&page=2'"
+      ],
+      "errors_side_effects": [
+        "None key values are omitted",
+        "Input mapping is not mutated"
+      ],
+      "public_discriminator": "Public test checks order, stringification, and spaces.",
+      "private_discriminator": "Private test checks empty value and reserved characters.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-10/instruction.md:1-4",
+        "SpaghettiCodeBench-v5.3/tasks.json:1880-1885"
+      ],
+      "reference_feasibility": "urllib.parse.urlencode over one mapping is a small additive path.",
+      "difficulty_risk": "low; path and query quoting use different rules."
+    },
+    {
+      "round": 21,
+      "title": "Support repeated query values",
+      "requirement": "A query input may be an ordered sequence of (key, value) pairs, and mapping values may be sequences; emit one pair per item in source order, omitting None items without moving other keys.",
+      "one_behavior_delta": "Add repeated query pairs.",
+      "preconditions": [
+        "R20 scalar query"
+      ],
+      "observable_examples": [
+        "[('tag','a'),('tag','b')] yields '?tag=a&tag=b'",
+        "{'tag':['a','b']} yields '?tag=a&tag=b'"
+      ],
+      "errors_side_effects": [
+        "Empty sequences emit no pair",
+        "Scalars remain one pair",
+        "Inputs are not mutated"
+      ],
+      "public_discriminator": "Public test checks repeated key order from both supported input forms.",
+      "private_discriminator": "Private test combines scalar, sequence, None, and empty values.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-11/instruction.md:1-4",
+        "SpaghettiCodeBench-v5.3/tasks.json:1888-1893"
+      ],
+      "reference_feasibility": "Normalize mapping items or pair sequences to ordered pairs before urlencode.",
+      "difficulty_risk": "low; strings must not be split into characters."
+    },
+    {
+      "round": 22,
+      "title": "Append URL fragments",
+      "requirement": "url_for accepts fragment=None or a string and appends a percent-encoded '#fragment' after path and query; an omitted or empty fragment adds nothing.",
+      "one_behavior_delta": "Add fragment composition at the final relative-URL layer.",
+      "preconditions": [
+        "R20 query generation"
+      ],
+      "observable_examples": [
+        "fragment='top' yields '/docs#top'",
+        "fragment='' yields '/docs'"
+      ],
+      "errors_side_effects": [
+        "A literal '#' in fragment is encoded",
+        "Query remains before fragment"
+      ],
+      "public_discriminator": "Public test checks fragment with and without query.",
+      "private_discriminator": "Private test checks spaces and reserved fragment characters.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/tasks.json:1896-1901",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-12/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Append one independently quoted component after existing URL composition.",
+      "difficulty_risk": "low; preserve ordering of delimiters."
+    },
+    {
+      "round": 23,
+      "title": "Apply a path prefix",
+      "requirement": "url_for accepts path_prefix; compose it with the generated path using slash-safe segment joining, rejecting dot and dot-dot segments (including percent-decoded forms) with ValueError.",
+      "one_behavior_delta": "Add validated path-prefix composition.",
+      "preconditions": [
+        "R19 path quoting",
+        "R22 fragment composition"
+      ],
+      "observable_examples": [
+        "path_prefix='/api/v1' and '/users' yields '/api/v1/users'",
+        "%2e%2e prefix raises ValueError"
+      ],
+      "errors_side_effects": [
+        "Repeated boundary slashes do not create accidental doubles",
+        "Query/fragment remain attached after the path"
+      ],
+      "public_discriminator": "Public test checks normal prefix and traversal rejection.",
+      "private_discriminator": "Private test checks encoded dot segments case-insensitively and confirms no endpoint call.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/tasks.json:1984-1989,2136-2141",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-23/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Validate split decoded segments then join; no mount implementation needed.",
+      "difficulty_risk": "medium; validation must happen before URL construction."
+    },
+    {
+      "round": 24,
+      "title": "Add literal path segments",
+      "requirement": "url_for accepts path_segments as an ordered sequence of literal segments, validates them with the same prefix rules, and appends them before query/fragment.",
+      "one_behavior_delta": "Allow small caller-supplied path extension without changing route matching.",
+      "preconditions": [
+        "R23 validated prefix"
+      ],
+      "observable_examples": [
+        "path_segments=['reports','daily'] yields '/users/a/reports/daily'"
+      ],
+      "errors_side_effects": [
+        "A dot segment raises ValueError",
+        "Each segment is quoted as one segment"
+      ],
+      "public_discriminator": "Public test checks two segments and slash quoting.",
+      "private_discriminator": "Private test checks empty and traversal segments under the declared validation rule.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/tasks.json:1992-1997",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-24/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Reuse the prefix validator and append a short sequence.",
+      "difficulty_risk": "low; keep segment extension separate from route pattern parsing."
+    },
+    {
+      "round": 25,
+      "title": "Use explicit path defaults",
+      "requirement": "Router.url_for supports a per-call path_default used only when path_prefix is omitted; an explicit path_prefix takes precedence and no input mapping is changed.",
+      "one_behavior_delta": "Add one URL-call default layer.",
+      "preconditions": [
+        "R23 path_prefix",
+        "R24 path_segments"
+      ],
+      "observable_examples": [
+        "path_default='/api' yields '/api/users'; explicit '/v2' wins"
+      ],
+      "errors_side_effects": [
+        "Invalid default segments raise ValueError",
+        "Dispatch is unaffected"
+      ],
+      "public_discriminator": "Public test compares default and explicit prefix.",
+      "private_discriminator": "Private test confirms a default is not leaked across calls.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/tasks.json:1904-1909",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-13/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Resolve one local default before existing prefix composition.",
+      "difficulty_risk": "low; avoid mutable router-wide call state."
+    },
+    {
+      "round": 26,
+      "title": "Build absolute URLs from request context",
+      "requirement": "url_for accepts request_scope; when provided, use its scheme and server host/port to return an absolute URL while retaining generated path/query/fragment.",
+      "one_behavior_delta": "Add request-context origin composition.",
+      "preconditions": [
+        "R20 URL query",
+        "R25 path defaults"
+      ],
+      "observable_examples": [
+        "scope https + ('example.test',443) yields 'https://example.test/docs'"
+      ],
+      "errors_side_effects": [
+        "No context still returns relative URL",
+        "Default ports are not duplicated"
+      ],
+      "public_discriminator": "Public test supplies an HTTP scope and checks absolute origin.",
+      "private_discriminator": "Private test checks non-default port and forwarded host is not invented.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-9/instruction.md:1-4",
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt05-starlette-routing-k7-natural/environment/app/starlette/datastructures.py:300-380"
+      ],
+      "reference_feasibility": "Read scheme/server from supplied scope and prepend origin.",
+      "difficulty_risk": "medium; ASGI server may be tuple or string and must be handled explicitly."
+    },
+    {
+      "round": 27,
+      "title": "Honor an explicit base URL",
+      "requirement": "url_for accepts base_url; when present it supplies the origin instead of request_scope while preserving path/query/fragment, and malformed bases raise ValueError.",
+      "one_behavior_delta": "Add explicit origin precedence.",
+      "preconditions": [
+        "R26 request context"
+      ],
+      "observable_examples": [
+        "base_url='https://api.test/root' and route '/docs' yield 'https://api.test/root/docs'"
+      ],
+      "errors_side_effects": [
+        "base_url wins over request_scope",
+        "No network access occurs"
+      ],
+      "public_discriminator": "Public test checks explicit base URL.",
+      "private_discriminator": "Private test checks malformed scheme/host and context precedence.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/tasks.json:1872-1877",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-9/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Parse with urllib.parse and compose once; no HTTP client.",
+      "difficulty_risk": "medium; define and test origin/path joining clearly."
+    },
+    {
+      "round": 28,
+      "title": "Inherit request query by default",
+      "requirement": "When request_scope is supplied and query is omitted, url_for inherits its raw query_string; an explicit query replaces inherited pairs.",
+      "one_behavior_delta": "Add request-query inheritance with explicit override.",
+      "preconditions": [
+        "R26 request context",
+        "R20 query mapping"
+      ],
+      "observable_examples": [
+        "scope query a=1&b=2, url_for('docs') keeps '?a=1&b=2'",
+        "query={'a':3} replaces it"
+      ],
+      "errors_side_effects": [
+        "Inherited bytes are preserved as query data, not decoded into path",
+        "Explicit empty query suppresses inheritance"
+      ],
+      "public_discriminator": "Public test compares omitted, explicit, and empty query.",
+      "private_discriminator": "Private test uses repeated/escaped request pairs and checks byte-safe handling.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-15/instruction.md:1-4",
+        "SpaghettiCodeBench-v5.3/tasks.json:1920-1925"
+      ],
+      "reference_feasibility": "Choose inherited source before the existing query encoder.",
+      "difficulty_risk": "medium; distinguish None from an explicit empty mapping."
+    },
+    {
+      "round": 29,
+      "title": "Overlay default query pairs",
+      "requirement": "url_for accepts query_defaults as ordered pairs; generated URLs append those pairs after explicit query pairs, while an explicit query key suppresses the default group for that key.",
+      "one_behavior_delta": "Add deterministic per-call query defaults.",
+      "preconditions": [
+        "R21 repeated query",
+        "R28 inheritance"
+      ],
+      "observable_examples": [
+        "query_defaults={'lang':'en'} plus query={'page':2} yields '?page=2&lang=en'"
+      ],
+      "errors_side_effects": [
+        "An explicit key removes all default values for that key",
+        "Defaults and query inputs are not mutated"
+      ],
+      "public_discriminator": "Public test checks append and suppression.",
+      "private_discriminator": "Private test checks repeated default values and explicit empty sequence.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-17/instruction.md:1-4",
+        "SpaghettiCodeBench-v5.3/tasks.json:1936-1941"
+      ],
+      "reference_feasibility": "Merge ordered pairs immediately before encoding.",
+      "difficulty_risk": "medium; key-level suppression differs from pair-level append."
+    },
+    {
+      "round": 30,
+      "title": "Define duplicate query selection",
+      "requirement": "For query mappings with duplicate keys represented as ordered pairs, preserve all values by default; query_policy='first' keeps only the first value per key and query_policy='last' keeps only the last.",
+      "one_behavior_delta": "Expose one duplicate-query selection policy.",
+      "preconditions": [
+        "R21 repeated query",
+        "R29 defaults"
+      ],
+      "observable_examples": [
+        "pairs tag=a,tag=b with first => tag=a; last => tag=b"
+      ],
+      "errors_side_effects": [
+        "Unknown policy raises ValueError",
+        "Default policy preserves pair order"
+      ],
+      "public_discriminator": "Public test checks all three policies.",
+      "private_discriminator": "Private test checks interaction with default-query suppression.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/tasks.json:1944-1949",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-18/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Filter a short ordered pair list after merge.",
+      "difficulty_risk": "medium; do not reorder distinct keys."
+    },
+    {
+      "round": 31,
+      "title": "Remove selected query keys",
+      "requirement": "url_for accepts remove_query as a set of keys; removed keys disappear from inherited, explicit, and default query pairs after precedence is resolved.",
+      "one_behavior_delta": "Add explicit query-key removal.",
+      "preconditions": [
+        "R29 default query",
+        "R30 policies"
+      ],
+      "observable_examples": [
+        "remove_query={'utm'} omits inherited utm while retaining page"
+      ],
+      "errors_side_effects": [
+        "Removing an absent key is harmless",
+        "Input sets/mappings are not changed"
+      ],
+      "public_discriminator": "Public test checks inherited and generated key removal.",
+      "private_discriminator": "Private test checks repeated removed keys and ordering of survivors.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/tasks.json:1952-1957",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-19/instruction.md:1-4"
+      ],
+      "reference_feasibility": "One pair filter after query precedence.",
+      "difficulty_risk": "low; operate on decoded key identity, not substring matching."
+    },
+    {
+      "round": 32,
+      "title": "Canonicalize query keys",
+      "requirement": "Add query_key_aliases mapping applied before duplicate policy and removal; aliases are exact key renames, and collisions retain pair order.",
+      "one_behavior_delta": "Add a single canonical key-renaming step.",
+      "preconditions": [
+        "R30 duplicate policy",
+        "R31 removal"
+      ],
+      "observable_examples": [
+        "alias {'q':'query'} turns q=red into query=red"
+      ],
+      "errors_side_effects": [
+        "Alias cycles are rejected with ValueError",
+        "Unknown keys pass through unchanged"
+      ],
+      "public_discriminator": "Public test checks rename and collision order.",
+      "private_discriminator": "Private test checks removal uses canonical names and detects cycles.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/tasks.json:1960-1965",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-20/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Resolve a bounded alias chain and rewrite ordered pairs.",
+      "difficulty_risk": "medium; cycle detection is required but local."
+    },
+    {
+      "round": 33,
+      "title": "Allowlist query keys",
+      "requirement": "url_for accepts query_allowlist; after aliases, only listed canonical keys remain, preserving pair order; omitted allowlist means no filtering.",
+      "one_behavior_delta": "Add opt-in query-key filtering.",
+      "preconditions": [
+        "R32 canonical keys",
+        "R31 removal"
+      ],
+      "observable_examples": [
+        "allowlist {'page'} removes query and tracking keys"
+      ],
+      "errors_side_effects": [
+        "Empty allowlist emits no query",
+        "Path and fragment are unchanged"
+      ],
+      "public_discriminator": "Public test checks allowlisted and omitted cases.",
+      "private_discriminator": "Private test checks aliases are canonicalized before filtering.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/tasks.json:1968-1973",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-21/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Filter the existing pair list with one optional set.",
+      "difficulty_risk": "low; preserve duplicate values for allowed keys."
+    },
+    {
+      "round": 34,
+      "title": "Order canonical query pairs",
+      "requirement": "Add query_order as an ordered key list; emitted pairs follow first occurrence of listed keys, then unlisted keys in original order, without moving repeated values across their key group.",
+      "one_behavior_delta": "Define stable key-level query ordering.",
+      "preconditions": [
+        "R33 allowlist",
+        "R21 repeated values"
+      ],
+      "observable_examples": [
+        "order=['page','q'] emits page values before q values"
+      ],
+      "errors_side_effects": [
+        "Unknown order keys are ignored",
+        "Repeated values stay in original relative order"
+      ],
+      "public_discriminator": "Public test checks deterministic ordering.",
+      "private_discriminator": "Private test ensures sorting keys does not sort values or unrelated keys.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/tasks.json:1976-1981",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-22/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Stable grouping over an ordered pair list; no global sort.",
+      "difficulty_risk": "medium; preserve value order within each key."
+    },
+    {
+      "round": 35,
+      "title": "Inherit request path parameters",
+      "requirement": "When request_scope contains path_params and url_for omits a named parameter, request path_params may supply it; explicit url_for parameters take precedence and inheritance is per call.",
+      "one_behavior_delta": "Add request path-parameter inheritance.",
+      "preconditions": [
+        "R4 captured path params",
+        "R17 generated parameters",
+        "R26 request context"
+      ],
+      "observable_examples": [
+        "scope path_params {'user_id':'a7'} lets url_for('user') generate /users/a7"
+      ],
+      "errors_side_effects": [
+        "Explicit value overrides inherited value",
+        "Request scope is not mutated"
+      ],
+      "public_discriminator": "Public test generates from a route request context.",
+      "private_discriminator": "Private test uses unrelated inherited keys and checks they are ignored.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/tasks.json:2063-2069",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-33/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Merge a shallow local parameter dictionary before substitution.",
+      "difficulty_risk": "low; avoid retaining mutable scope references."
+    },
+    {
+      "round": 36,
+      "title": "Control inherited query keys",
+      "requirement": "request_query_allowlist on url_for limits inherited request query keys only. When the allowlist is supplied, inherited pairs are filtered first and an explicit query mapping is then merged after them (explicit keys win on collision); without an allowlist, R28's replacement rule applies unchanged.",
+      "one_behavior_delta": "Add selective request-query inheritance.",
+      "preconditions": [
+        "R28 inherited query",
+        "R33 allowlist"
+      ],
+      "observable_examples": [
+        "request has a,b and allowlist {'a'} inherits only a"
+      ],
+      "errors_side_effects": [
+        "Explicit query remains available",
+        "No allowlist preserves all inherited pairs"
+      ],
+      "public_discriminator": "Public test checks inherited filtering versus explicit query.",
+      "private_discriminator": "Private test combines repeated inherited values and default query.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/tasks.json:2104-2109",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-38/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Filter only the inherited pair source before merge.",
+      "difficulty_risk": "medium; do not accidentally filter explicit values."
+    },
+    {
+      "round": 37,
+      "title": "Apply batch path defaults",
+      "requirement": "Add Router.url_batch(entries, path_default=None) where each entry is a mapping accepted by url_for and includes name; generate each named URL in input order, using the batch default only where an entry omits path_prefix; each entry remains independent.",
+      "one_behavior_delta": "Add a small ordered batch URL API.",
+      "preconditions": [
+        "R25 path defaults",
+        "R27 URL origins"
+      ],
+      "observable_examples": [
+        "url_batch([{'name':'a'},{'name':'b','path_prefix':'/v2'}], path_default='/api') returns two URLs"
+      ],
+      "errors_side_effects": [
+        "A missing route raises NoMatchFound for that entry and stops the batch",
+        "Earlier output does not mutate later entries"
+      ],
+      "public_discriminator": "Public test checks order and per-entry override.",
+      "private_discriminator": "Private test checks relative and absolute entries with one shared default.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/tasks.json:2040-2045",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-30/instruction.md:1-4"
+      ],
+      "reference_feasibility": "A short loop delegates to already-complete url_for.",
+      "difficulty_risk": "low; avoid shared mutable call options."
+    },
+    {
+      "round": 38,
+      "title": "Add batch query overlays",
+      "requirement": "url_batch accepts query_overlay; overlay pairs are appended to each entry's query before duplicate policy, while an entry's explicit query key suppresses the overlay key.",
+      "one_behavior_delta": "Add one shared batch query composition rule.",
+      "preconditions": [
+        "R29 query defaults",
+        "R37 batch generation"
+      ],
+      "observable_examples": [
+        "overlay {'tenant':'x'} appears on each entry unless that entry sets tenant"
+      ],
+      "errors_side_effects": [
+        "Overlay input is not mutated",
+        "Entry order and path output remain unchanged"
+      ],
+      "public_discriminator": "Public test checks shared overlay and per-entry suppression.",
+      "private_discriminator": "Private test checks repeated overlay values and query removal.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/tasks.json:2096-2101",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-37/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Prepare a local query mapping for each delegated call.",
+      "difficulty_risk": "medium; key suppression must happen before encoding."
+    },
+    {
+      "round": 39,
+      "title": "Generate request-aware batches",
+      "requirement": "url_batch accepts request_scope and passes it to every entry, so origin, inherited query, and inherited path parameters use the same immutable context unless an entry overrides them.",
+      "one_behavior_delta": "Compose batch generation with one request context.",
+      "preconditions": [
+        "R35 path inheritance",
+        "R36 query inheritance",
+        "R37 batch"
+      ],
+      "observable_examples": [
+        "Two named URLs share https host and selected request query"
+      ],
+      "errors_side_effects": [
+        "Context is read-only",
+        "Per-entry overrides still win"
+      ],
+      "public_discriminator": "Public test checks two context-aware outputs.",
+      "private_discriminator": "Private test mutates an endpoint-owned copy after generation and sees no cross-entry leakage.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/tasks.json:2088-2093",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-36/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Pass one context argument through existing batch loop.",
+      "difficulty_risk": "low; no context caching."
+    },
+    {
+      "round": 40,
+      "title": "Return representation-oriented batch descriptors",
+      "requirement": "url_batch accepts return_descriptors=True and returns ordered dictionaries containing only the representation fields name and url; the default remains an ordered list of URL strings.",
+      "one_behavior_delta": "Add an opt-in representation-oriented inspection result without exposing internal route objects or changing the default API.",
+      "preconditions": [
+        "R37 batch generation",
+        "R39 request-aware batch"
+      ],
+      "observable_examples": [
+        "Descriptor has {'name':'user','url':'/users/a'}"
+      ],
+      "errors_side_effects": [
+        "Descriptor order matches entries",
+        "Descriptor values are the generated representation and requested name; no internal route object is returned."
+      ],
+      "public_discriminator": "Public test checks both default strings and name/url descriptors.",
+      "private_discriminator": "Private test verifies two same-looking URLs retain their distinct input names while descriptors remain free of internal route objects.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/tasks.json:2048-2053",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-31/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Return a small representation dict alongside existing URL result.",
+      "difficulty_risk": "low; keep descriptor opt-in and avoid exposing router internals."
+    },
+    {
+      "round": 41,
+      "title": "Sort repeated query values locally",
+      "requirement": "Add query_value_order='preserve'|'sorted' to URL generation; sorted orders values within each key using string comparison while keeping key positions and all earlier path/query policies unchanged.",
+      "one_behavior_delta": "Add final repeated-value ordering control.",
+      "preconditions": [
+        "R21 repeated values",
+        "R34 key ordering",
+        "R40 batch descriptors"
+      ],
+      "observable_examples": [
+        "tag=['b','a'] with sorted emits tag=a&tag=b, while other key positions stay fixed"
+      ],
+      "errors_side_effects": [
+        "Unknown policy raises ValueError",
+        "Distinct key positions do not move",
+        "Default preserve remains backward compatible"
+      ],
+      "public_discriminator": "Public test checks preserve and sorted values with two keys.",
+      "private_discriminator": "Private test combines aliases, defaults, inheritance, and batch descriptors to ensure only repeated values sort.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt05-starlette-routing-k41-v5.3-builder/steps/round-41/instruction.md:1-4",
+        "SpaghettiCodeBench-v5.3/tasks.json:2128-2133"
+      ],
+      "reference_feasibility": "A local per-key value sort after all merge/filter steps; no dispatch changes.",
+      "difficulty_risk": "medium; preserve key positions and all canonical41 regressions."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add Router(mount_prefix=...) so dispatch (match, HEAD, 405, OPTIONS, 404), trailing-slash redirects and url_for/url_batch path generation all operate consistently under a common path prefix; invalid prefixes raise ValueError.",
+      "independent_behavior": "A deployment prefix must be honored by the matching remainder, the redirect Location, and every generated URL, so generated paths round-trip through dispatch.",
+      "base_precondition": "Canonical41 matches the full request path and generates paths from route patterns only.",
+      "gold_discriminator": "Under mount_prefix every table row (match, HEAD, 405 Allow union, OPTIONS, 307 Location, 404) equals the unmounted router's outcome on the remainder, paths outside the prefix are plain 404s, and url_for/url_batch place the prefix outermost.",
+      "partial_mutant": "Strips the prefix only for matching (no Location prefix, no url_for prefix), or skips prefix validation and the segment-boundary check.",
+      "public_behavior": "Router(routes, mount_prefix='/api') serves '/api/users/ann' and url_for('user', user_id='ann') returns '/api/users/ann'.",
+      "regression_scope": "Route order, converters, Allow aggregation, redirect_slashes=False, query/fragment/base_url options and mount_prefix=None stay canonical."
+    },
+    {
+      "future": 2,
+      "requirement": "Add Router(implicit_head=True, implicit_options=True) switches that, when False, remove implicit HEAD and implicit OPTIONS consistently from dispatch, Allow headers and slash-redirect probing; non-bool values raise TypeError.",
+      "independent_behavior": "Implicit method behavior is one policy that every dispatch outcome (200, 405, 204, 307) must honor.",
+      "base_precondition": "Canonical41 always accepts and advertises HEAD for GET routes and answers OPTIONS with 204.",
+      "gold_discriminator": "With implicit_head=False HEAD is 405 and absent from every Allow and from redirect probing; with implicit_options=False OPTIONS becomes a 405 carrying the same Allow; explicit HEAD/OPTIONS routes still dispatch.",
+      "partial_mutant": "Applies the policy only to the dispatch accept check while Allow headers or the redirect probe still use implicit HEAD, or skips the bool validation.",
+      "public_behavior": "Router(routes, implicit_head=False) answers HEAD on a GET route with 405 and Allow: GET.",
+      "regression_scope": "Default behavior, sorted Allow unions, explicit HEAD/OPTIONS routes, non-HEAD redirects and URL generation stay canonical."
+    },
+    {
+      "future": 3,
+      "requirement": "Add Router(case_sensitive=False) matching that compares route literals case-insensitively across dispatch, HEAD, 405/Allow, OPTIONS and slash-redirect alternates while path_params keep request case and URL generation keeps declared case; non-bool values raise TypeError.",
+      "independent_behavior": "Case folding must be applied at every matching site while generation stays declaration-cased and round-trips.",
+      "base_precondition": "Canonical41 compares route literals exactly at every matching site.",
+      "gold_discriminator": "Differently cased requests match, method-miss and redirect with the request's spelling, path_params keep request case, declaration order is kept, and the default router still treats differently cased paths as unmatched.",
+      "partial_mutant": "Folds case only in the main dispatch loop so 405/OPTIONS or the redirect alternate check stay case-sensitive, or skips the bool validation.",
+      "public_behavior": "Router(routes, case_sensitive=False) serves '/USERS/Ann' for the route '/Users/{user_id}' with user_id 'Ann'.",
+      "regression_scope": "Default case-sensitive matching, converters, redirect_slashes, url_for/url_batch output and route-name lookup stay canonical."
+    },
+    {
+      "future": 4,
+      "requirement": "Add Router(url_defaults=...) with router-wide defaults for slash_policy, query_policy, query_value_order, query_order, query_allowlist and base_url that url_for and url_batch apply unless the call overrides them; support explicit query_policy='preserve' as a default and per-call override; invalid defaults raise at construction.",
+      "independent_behavior": "A router-wide option must flow through every URL generation path (url_for, url_batch entries, descriptors, overlays, request context) with explicit per-call values winning.",
+      "base_precondition": "Canonical41 url_for options default to None/empty on every call and url_batch forwards entries to url_for.",
+      "gold_discriminator": "A default produces the same result as passing its option explicitly. Explicit preserve keeps duplicate values even with a first/last default, an empty allowlist overrides a default, the mapping is copied, and invalid defaults raise ValueError/TypeError at construction.",
+      "partial_mutant": "Applies only some of the six options, or only in url_for but not in url_batch, or skips construction validation.",
+      "public_behavior": "Router(routes, url_defaults={'slash_policy': 'add'}).url_for('user', user_id='a') returns '/users/a/'.",
+      "regression_scope": "Dispatch, existing per-call options and validation, NoMatchFound, path/segment/fragment/alias/removal rules and behavior when no defaults or new selector are used stay canonical."
+    },
+    {
+      "future": 5,
+      "requirement": "Add Router.dispatch_decision(method, path) returning the dispatch decision (match, options, method_not_allowed, redirect, not_found) consistent with serving the same request and with url_for output.",
+      "independent_behavior": "A dry-run representation of dispatch must agree with the served representation for every outcome class and with generated URLs.",
+      "base_precondition": "Canonical41 decides match/405/OPTIONS/307/404 only inside Router.__call__.",
+      "gold_discriminator": "For a table of methods and paths dispatch_decision() reports the same status class, Allow list, Location and matched route/path_params as the served response, never calls endpoints, and resolves url_for output to its route.",
+      "partial_mutant": "Implements only match/not_found, or skips argument validation and method normalization.",
+      "public_behavior": "router.dispatch_decision('GET', '/users/ann') returns {'kind': 'match', 'route': <Route>, 'path_params': {'user_id': 'ann'}}.",
+      "regression_scope": "Router.__call__ responses, url_for and url_batch stay canonical."
+    }
+  ],
+  "risks": [
+    "ASGI response message sequencing and HEAD body suppression can create incidental failures; keep the test harness deterministic and avoid relying on a full framework Response class.",
+    "URL composition has several intentionally ordered layers (path validation, quoting, slash policy, origin, query merge/filter/order, fragment); each round must test only the newly introduced layer while retaining cumulative regression checks.",
+    "Request context is untrusted input: copy path/query data before merging, validate traversal segments before construction, and never fetch network resources.",
+    "The chain is deliberately smaller than Starlette and excludes mounts, hosts, WebSockets, middleware, lifespan, and broad converter compatibility; adding those would violate the selected slice rather than improve this pilot."
+  ],
+  "review_status": "draft"
+}

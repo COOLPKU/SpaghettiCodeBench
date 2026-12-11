@@ -1,0 +1,299 @@
+from __future__ import annotations
+
+import fnmatch
+from pathlib import Path
+
+class RegistrationError(Exception):
+    """Raised for invalid registrations and unresolvable language lookups."""
+
+
+def _normalize_patterns(patterns):
+    if patterns is None:
+        return ()
+    if isinstance(patterns, str):
+        return (patterns,)
+    return tuple(patterns)
+
+
+class LanguageDescriptor:
+    """A registered language name with its file patterns and parser callback."""
+
+    def __init__(self, name, patterns, parser=None, *, priority=0, description=""):
+        self.name = name
+        self.patterns = _normalize_patterns(patterns)
+        self.parser = parser
+        self.priority = priority
+        self.description = description
+
+    def matches(self, filename):
+        return any(fnmatch.fnmatch(filename, pattern) for pattern in self.patterns)
+
+    def __repr__(self):
+        return f"LanguageDescriptor({self.name!r}, {self.patterns!r}, priority={self.priority!r})"
+
+
+class LanguageRegistry:
+    """Ordered, case-insensitive language descriptors for local files."""
+
+    def __init__(self):
+        self._entries = []
+
+    def register(self, descriptor):
+        if not isinstance(descriptor, LanguageDescriptor):
+            raise RegistrationError("expected a LanguageDescriptor")
+        _validate_name(descriptor.name, "language")
+        _validate_patterns(descriptor.patterns, "language")
+        _validate_priority(descriptor.priority, "language")
+        if self.find(descriptor.name) is not None:
+            raise RegistrationError(f"language {descriptor.name!r} is already registered")
+        self._entries.append(descriptor)
+        return descriptor
+
+    def find(self, name):
+        if not isinstance(name, str):
+            return None
+        folded = name.casefold()
+        for entry in self._entries:
+            if entry.name.casefold() == folded:
+                return entry
+        return None
+
+    def descriptors(self):
+        return tuple(self._entries)
+
+    def __len__(self):
+        return len(self._entries)
+
+    def candidates(self, filename, *, case_sensitive=None):
+        _check_case_option(case_sensitive)
+        matches = [
+            entry
+            for entry in self._entries
+            if any(_match_pattern(pattern, filename, case_sensitive) for pattern in entry.patterns)
+        ]
+        return tuple(sorted(matches, key=lambda entry: -entry.priority))
+
+    def for_filename(self, filename, *, case_sensitive=None, preferred=None):
+        matches = self.candidates(filename, case_sensitive=case_sensitive)
+        if preferred is not None:
+            if not isinstance(preferred, str):
+                raise RegistrationError("preferred language must be a name")
+            folded = preferred.casefold()
+            favored = [entry for entry in matches if entry.name.casefold() == folded]
+            if not favored:
+                raise RegistrationError(
+                    f"preferred language {preferred!r} does not match {filename!r}"
+                )
+            return favored[0]
+        if not matches:
+            raise RegistrationError(f"no language matches {filename!r}")
+        best = matches[0].priority
+        top = tuple(entry for entry in matches if entry.priority == best)
+        if len(top) > 1:
+            names = ", ".join(entry.name for entry in top)
+            raise RegistrationError(f"ambiguous language for {filename!r}: {names}")
+        return top[0]
+
+    def register_all(self, descriptors):
+        batch = list(descriptors)
+        seen = set()
+        for entry in batch:
+            if not isinstance(entry, LanguageDescriptor):
+                raise RegistrationError("expected a LanguageDescriptor")
+            _validate_name(entry.name, "language")
+            _validate_patterns(entry.patterns, "language")
+            _validate_priority(entry.priority, "language")
+            folded = entry.name.casefold()
+            if folded in seen or self.find(entry.name) is not None:
+                raise RegistrationError(f"language {entry.name!r} is already registered")
+            seen.add(folded)
+        self._entries.extend(batch)
+        return None
+
+    def unregister(self, name):
+        if not isinstance(name, str):
+            raise RegistrationError("language name must be a string")
+        folded = name.casefold()
+        for index, entry in enumerate(self._entries):
+            if entry.name.casefold() == folded:
+                del self._entries[index]
+                return entry
+        return None
+
+    def replace(self, descriptor):
+        if not isinstance(descriptor, LanguageDescriptor):
+            raise RegistrationError("expected a LanguageDescriptor")
+        _validate_name(descriptor.name, "language")
+        _validate_patterns(descriptor.patterns, "language")
+        _validate_priority(descriptor.priority, "language")
+        folded = descriptor.name.casefold()
+        for index, entry in enumerate(self._entries):
+            if entry.name.casefold() == folded:
+                self._entries[index] = descriptor
+                return entry
+        self._entries.append(descriptor)
+        return None
+
+    def build(self, name, text):
+        descriptor = self.find(name)
+        if descriptor is None:
+            raise RegistrationError(f"unknown language {name!r}")
+        if descriptor.parser is None:
+            raise RegistrationError(f"language {descriptor.name!r} has no parser")
+        return descriptor.parser(text)
+
+
+def language(registry, name, patterns, *, priority=0, description=None):
+    def decorate(function):
+        text = description
+        if text is None:
+            doc = getattr(function, "__doc__", None) or ""
+            text = doc.strip().splitlines()[0] if doc.strip() else ""
+        registry.register(
+            LanguageDescriptor(name, patterns, function, priority=priority, description=text)
+        )
+        return function
+
+    return decorate
+
+
+def _validate_name(name, kind):
+    if not isinstance(name, str) or not name.strip():
+        raise RegistrationError(f"{kind} name must be a non-empty string")
+    return name
+
+
+def _validate_patterns(patterns, kind):
+    for pattern in patterns:
+        if not isinstance(pattern, str) or not pattern.strip():
+            raise RegistrationError(f"{kind} pattern must be a non-empty string")
+    return patterns
+
+
+def _validate_priority(priority, kind):
+    if isinstance(priority, bool) or not isinstance(priority, int):
+        raise RegistrationError(f"{kind} priority must be an integer")
+    return priority
+
+
+def _check_case_option(case_sensitive):
+    if case_sensitive is not None and not isinstance(case_sensitive, bool):
+        raise TypeError("case_sensitive must be None or bool")
+    return case_sensitive
+
+
+def _match_pattern(pattern, filename, case_sensitive):
+    if case_sensitive is None:
+        return fnmatch.fnmatch(filename, pattern)
+    if case_sensitive:
+        return fnmatch.fnmatchcase(filename, pattern)
+    return fnmatch.fnmatchcase(filename.casefold(), pattern.casefold())
+
+
+class ProcessorDescriptor:
+    """A named model transformation applied by a ProcessorRegistry."""
+
+    def __init__(self, name, function, *, priority=0):
+        self.name = name
+        self.function = function
+        self.priority = priority
+
+    def __repr__(self):
+        return f"ProcessorDescriptor({self.name!r}, priority={self.priority!r})"
+
+
+class ProcessorRegistry:
+    """Ordered, case-insensitive model processors applied in priority order."""
+
+    def __init__(self):
+        self._entries = []
+
+    def register(self, processor):
+        if not isinstance(processor, ProcessorDescriptor):
+            raise RegistrationError("expected a ProcessorDescriptor")
+        _validate_name(processor.name, "processor")
+        if not callable(processor.function):
+            raise RegistrationError("processor function must be callable")
+        _validate_priority(processor.priority, "processor")
+        if self.find(processor.name) is not None:
+            raise RegistrationError(f"processor {processor.name!r} is already registered")
+        self._entries.append(processor)
+        return processor
+
+    def find(self, name):
+        if not isinstance(name, str):
+            return None
+        folded = name.casefold()
+        for entry in self._entries:
+            if entry.name.casefold() == folded:
+                return entry
+        return None
+
+    def descriptors(self):
+        return tuple(self._entries)
+
+    def __len__(self):
+        return len(self._entries)
+
+    def ordered(self):
+        return tuple(sorted(self._entries, key=lambda entry: -entry.priority))
+
+    def apply(self, model, *, names=None):
+        if names is None:
+            selected = list(self.ordered())
+        else:
+            if isinstance(names, str) or not hasattr(names, "__iter__"):
+                raise RegistrationError("names must be an iterable of processor names")
+            wanted = set()
+            for name in names:
+                entry = self.find(name)
+                if entry is None:
+                    raise RegistrationError(f"unknown processor {name!r}")
+                wanted.add(entry.name.casefold())
+            selected = [entry for entry in self.ordered() if entry.name.casefold() in wanted]
+        current = model
+        for entry in selected:
+            current = entry.function(current)
+        return current
+
+    def unregister(self, name):
+        if not isinstance(name, str):
+            raise RegistrationError("processor name must be a string")
+        folded = name.casefold()
+        for index, entry in enumerate(self._entries):
+            if entry.name.casefold() == folded:
+                del self._entries[index]
+                return entry
+        return None
+
+    def replace(self, processor):
+        if not isinstance(processor, ProcessorDescriptor):
+            raise RegistrationError("expected a ProcessorDescriptor")
+        _validate_name(processor.name, "processor")
+        if not callable(processor.function):
+            raise RegistrationError("processor function must be callable")
+        _validate_priority(processor.priority, "processor")
+        folded = processor.name.casefold()
+        for index, entry in enumerate(self._entries):
+            if entry.name.casefold() == folded:
+                self._entries[index] = processor
+                return entry
+        self._entries.append(processor)
+        return None
+
+    def register_all(self, processors):
+        batch = list(processors)
+        seen = set()
+        for entry in batch:
+            if not isinstance(entry, ProcessorDescriptor):
+                raise RegistrationError("expected a ProcessorDescriptor")
+            _validate_name(entry.name, "processor")
+            if not callable(entry.function):
+                raise RegistrationError("processor function must be callable")
+            _validate_priority(entry.priority, "processor")
+            folded = entry.name.casefold()
+            if folded in seen or self.find(entry.name) is not None:
+                raise RegistrationError(f"processor {entry.name!r} is already registered")
+            seen.add(folded)
+        self._entries.extend(batch)
+        return None

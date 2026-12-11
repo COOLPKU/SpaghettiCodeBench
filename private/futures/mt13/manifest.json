@@ -1,0 +1,82 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt13",
+  "base_reference": "private/references/mt13-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Make every Response header entry point (constructor headers and content_type, set_header, add_header, redirect location, json headers) reject unsafe header names (empty or containing colon, CR, LF, NUL) and values (CR, LF, NUL) with ValueError, atomically leaving the response unchanged and keeping dispatch context cleanup.",
+      "independent_behavior": "One shared header-safety rule must hold on every existing response construction and mutation path, not only on one helper.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt13-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Response.set_cookie(name, value, *, path=\"/\", max_age=None) that appends one serialized Set-Cookie field without disturbing existing headers, body or status, and raises ValueError for an empty or unsafe cookie name, an unsafe value, or a max_age that is not convertible to an integer.",
+        "reason": "Replaced the stand-alone set_cookie helper (12 added lines, all-fail on an unpublished Content-Type-in-headers assertion) with a cross-cutting safety rule over six existing entry points."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Teach Router.dispatch implicit HEAD: a HEAD request to a path with a GET route (and no explicit HEAD route for that path) runs the GET endpoint, and every HEAD response (endpoint, redirect, 404, 405) keeps status, headers and the real Content-Length with body [b\"\"], while Allow and context cleanup stay as published.",
+      "independent_behavior": "HEAD handling must flow through route matching, endpoint dispatch, 404 and 405 emission and context cleanup.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt13-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Request.basic_auth() returning (user, password) decoded from a UTF-8 Basic Authorization payload split at the first colon, and None for a missing, non-Basic, empty-token, invalid-base64, colon-less or non-UTF-8 header, without reading the body.",
+        "reason": "Replaced the stand-alone Request.basic_auth helper (24 added lines; one failure came from an unpublished Headers.__contains__ assertion) with a dispatch-wide HEAD policy."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add the blank_as_missing option (default False; non-bool raises ValueError) to get_param, get_param_list and get_params/bind_params schema fields so empty-string values count as absent for every source, alias fallback, source fallback, default/required handling, partial presence and list cardinality.",
+      "independent_behavior": "One option must flow consistently through scalar and list extraction, schema binding, partial presence, aliases and ordered sources.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt13-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Router.redirect_trailing_slash defaulting to False: when enabled, a request path without a trailing slash that only matches a registered slash route yields a 308 Permanent Redirect to that route, carrying the query string, and only when that alternate route exists.",
+        "reason": "Replaced the all-pass trailing-slash redirect (12 added lines, Qwen solved it on every repository) with an option that must pass through the shared parameter pipeline."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add Router.after_response(hook): registered hooks run in order on every dispatch response (endpoint, 404, 405) inside the request context, may replace the response, are skipped on endpoint failure, and their errors or non-Response returns propagate with context restored.",
+      "independent_behavior": "Hooks must integrate with endpoint dispatch, 404/405 emission, request-context lifecycle and nested dispatch.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt13-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add schema option default_factory(callable) resolving absent fields after every field has been extracted, once per field in schema order, bypassing conversion and validation, rejecting non-callables and combination with default, and leaving partial, required-absent and unknown-rejection paths unchanged.",
+        "reason": "Replaced default_factory (all-fail on an unpublished BadRequest.message assertion shared by every repository) with a router lifecycle capability spanning three dispatch outcomes."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add on_error=\"raise\"|\"collect\" to get_params and bind_params so that collect processes every field in schema order, raises one BadRequest(400) with an errors dict naming each failing field, never collects configuration or non-BadRequest errors, and publishes nothing on failure.",
+      "independent_behavior": "Error collection must wrap the whole existing extraction pipeline (scalar, many, partial, bind and namespace) rather than add a helper.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt13-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Response.vary(name) consolidating all Vary fields into one ordered case-insensitively de-duplicated token list, adding the trimmed token only when missing, treating an existing * as covering every name, and raising ValueError for an empty or comma-bearing token.",
+        "reason": "Replaced Response.vary (all-fail on an unpublished Content-Type-in-headers assertion) with a cross-cutting error-collection mode over the schema pipeline."
+      }
+    }
+  ]
+}

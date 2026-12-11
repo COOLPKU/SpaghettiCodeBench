@@ -1,0 +1,87 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt10",
+  "base_reference": "private/references/mt10-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add an optional top-level meta mapping to reports: make_report(frames, *, meta=None) stores a deep copy, validate_report and load_report reject a non-mapping meta with ValueError, filter_function/filter_file/filter_min_time/order_frames return independent deep copies of the source meta (and no meta key when the source has none), and render_json/render/write_report('json') serialize it so write_report followed by load_report round-trips meta, while summarize, function_summary, render_text and render_speedscope ignore it.",
+      "independent_behavior": "Report metadata flows through construction, validation, loading, every derived-report operation and JSON serialization.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt10-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a keyword-only include_source parameter (default True) to render_json. With include_source=False every serialized frame omits its file key while preserving function, line, time, and any other frame keys; indent and sort_keys still control formatting, the caller's report is not mutated, and an empty report serializes to {\"frames\": []}. Default include_source=True output is byte-for-byte identical to canonical.",
+        "reason": "The old future was a 6-line redaction option on render_json that passed on every repository; the replacement threads a new report field through construction, validation, loading, four derived-report operations and serialization."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "A frame time is valid only if it is a non-bool int or float that is finite and non-negative; validate_report, load_report, report_duration, summarize, function_summary, filter_min_time, order_frames, render_text, render_speedscope (hence render and write_report) and main raise ValueError for any other time, write_report leaves the destination untouched, and main prints and writes nothing.",
+      "independent_behavior": "One finite-time invariant is enforced by every operation that reads frame times, not only by validate_report.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt10-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add function_summary_percent(report, limit=None) returning (name, percent) pairs where percent is the function's aggregated time divided by the report total time scaled by 100. Repeated frames for one function aggregate before scaling; ordering is descending percent then ascending name; limit truncates after ordering; a zero total time (including an empty report) yields 0.0 for every row; limit must be None or a non-bool non-negative int (ValueError otherwise). function_summary seconds output is unchanged.",
+        "reason": "The old future was a 9-line percentage helper that passed on every repository; the replacement changes one shared invariant that eleven existing entry points must honor."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add a keyword-only ignore_case option (default False, must be a bool) to summarize, function_summary and filter_function and a CLI --ignore-case flag, so that function identity uses str.casefold in aggregation, ranking, filtering, --function, --top and --summary while default behavior and original frame spellings are unchanged.",
+      "independent_behavior": "Function names that differ only in case denote one function consistently across every summary, filter and CLI path.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt10-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a boolean --reverse CLI flag to build_parser/main. When set, the complete function_summary sequence is reversed (ascending time, and descending name for equal-time functions) before --top truncation, so --top N --reverse reports the N fastest functions in ascending-time order. -o/--output writes the same reversed text it would print. Default ordering, --function, --format, --summary, and negative --top ValueError behavior are unchanged.",
+        "reason": "The old future was a 6-line --reverse flag whose test assumed the CLI prints summary lines by default (rounds 34 and 40 publish frame rendering), so every repository failed it on an unpublished premise; the replacement flows one name-identity policy through three functions and the CLI."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add a dry-run mode: write_report(..., dry_run=False) with dry_run=True renders and enforces exclusivity (unknown format ValueError, existing exclusive target FileExistsError) but creates or modifies no file or directory and returns the destination path, and the CLI --dry-run flag runs the complete load/filter/render pipeline but writes nothing to stdout or the -o file and returns 0; dry_run must be a bool.",
+      "independent_behavior": "Every output path can be validated without producing output.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt10-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a keyword-only trailing_newline parameter (default False) to write_report. When True exactly one \\n is appended to the rendered payload before writing, so JSON files never end with two newlines; the written bytes still parse back to the report and an empty report writes {\"frames\": []}\\n. Writing a file emits nothing on stdout, exclusive=True still raises FileExistsError without touching existing bytes, and default file bytes are unchanged.",
+        "reason": "The old future was a 3-line trailing-newline option whose varying outcomes came from unpublished pins (render_text vs render('text') and extra JSON keys); the replacement is a side-effect-free mode that must flow through write_report, its exclusive path and the CLI."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add filter_report(report, *, function=None, file=None, min_time=None, top=None) applying filter_function, filter_file, per-frame filter_min_time and then top-N ranking over the surviving frames, and expose --file SUFFIX and --min-time SECONDS on the CLI through the same rule, so selections combine identically for the library, --summary, frame rendering and -o; invalid min_time/top raise ValueError and invalid --min-time values are usage errors.",
+      "independent_behavior": "One frame-selection pipeline serves the library and every CLI output path.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt10-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a keyword-only max_frames parameter (default None) to load_report. When set, a report whose frame count exceeds the limit is rejected with ValueError instead of being truncated; exactly max_frames frames succeeds; max_frames=0 accepts an empty report and rejects any non-empty one; None imposes no limit; max_frames must be None or a non-bool non-negative int (ValueError otherwise) and canonical parse/validation error messages are unchanged.",
+        "reason": "The old future was a 5-line max_frames check on load_report that passed on every repository; the replacement composes four existing selections into one pipeline reached by the library and the CLI."
+      }
+    }
+  ]
+}

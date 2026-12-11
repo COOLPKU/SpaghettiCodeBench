@@ -1,0 +1,1 @@
+Define `Query{Tags map[string]string}` and add `Tracker.QueryRuns(experimentName string, query Query) ([]Run, error)`. Match every exact requested tag, preserve stored run insertion order, return detached runs and a non-nil empty slice for no matches.

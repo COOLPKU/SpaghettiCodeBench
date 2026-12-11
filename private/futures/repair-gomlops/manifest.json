@@ -1,0 +1,87 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "repair-gomlops",
+  "base_reference": "private/references/repair-gomlops-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add Tracker.FreezeRun(experimentName, runID) and Run.Frozen: a frozen run is read-only for UpdateRunParameters (including nil patches), ReplaceRunTags, RemoveRunMetric and DeleteRun, stays visible in queries/aggregation/exports, persists across reopen, and exports \"frozen\":true only in JSON.",
+      "independent_behavior": "Callers can lock one run against every existing mutation entry point without changing how it is queried, aggregated, or exported.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/repair-gomlops-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Tracker.ImportRunsCSV(experimentName, data) as the inverse of the canonical CSV export, assigning fresh global run IDs and committing the whole document atomically.",
+        "reason": "The old future was a stand-alone 122-line importer that Qwen solved on all three saved repositories (all-pass); the replacement must pass through the four existing run-mutation paths, the run copy machinery, persistence and the JSON export."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add one valid-name rule (non-empty, no leading/trailing white space, no control characters) enforced by RegisterModel, CreateVersion and UpdateVersionMetrics metric keys, CreateExperiment, LogRunPayload parameter/metric/tag keys, UpdateRunParameters keys and ReplaceRunTags keys, with all-or-nothing rejection and no consumed version number or run ID.",
+      "independent_behavior": "Identifiers are validated by one consistent rule across the registry and the tracker without changing behavior for valid names.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/repair-gomlops-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Registry.CompareVersions(modelName, versionNumbers) returning selected versions ascending plus per-metric min/max/first/last/mean/improvement summaries while skipping absent metrics.",
+        "reason": "The old future was a stand-alone 85-line read-only helper that Qwen solved on all three saved repositories (all-pass); the replacement is a shared validation invariant that every write entry point of both packages must honor."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add Registry.StageHistory(modelName, versionNum) and the exported StageChange{From, To, Automatic}: PromoteVersion records one entry per successful stage change (including the automatic archival of the previous production version) in the same atomic persisted update, rejected promotions record nothing, histories survive reopen and model deletion, and ExportJSON stays canonical.",
+      "independent_behavior": "The lifecycle audit trail of each version is observable and persisted through the existing promotion, archival, persistence and export machinery.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/repair-gomlops-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Tracker.RenameExperiment(oldName, newName), moving the persisted record atomically while preserving runs and global run counter.",
+        "reason": "The old future was a 38-line rename that Qwen solved on all three saved repositories (all-pass); the replacement must go through the promotion pipeline, the implicit archival path, the custom Version JSON decoding and export determinism."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add Tracker.ArchiveRun/RestoreRun with Run.Archived, Query.IncludeArchived and AggregateOptions.IncludeArchived: archived runs leave QueryRuns, both exports and every aggregation type by default (Limit counts only included runs), remain reachable through GetRun/GetExperiment, stay mutable, and persist across reopen.",
+      "independent_behavior": "Runs can be hidden from default analysis views without being deleted, consistently across queries, exports and aggregation.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/repair-gomlops-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Tracker.SearchRuns(experimentName, expression) with a small expression-free predicate struct supporting one metric comparison and one tag equality, returning insertion-ordered detached runs.",
+        "reason": "The old future was a stand-alone 106-line search method that Qwen solved on all three saved repositories (all-pass); the replacement must reach two independent filtering loops (QueryRuns and AggregateMetric) plus exports and persistence."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add Registry.SetPromotionGate/ClearPromotionGate: a per-model metric threshold (inclusive, missing metric never passes) that PromoteVersion to production must meet, atomically (no archival on rejection), persisted, surviving every other model write and reopen, and dropped by DeleteModel.",
+      "independent_behavior": "Production promotion can be gated on a version metric without changing development-to-staging transitions or other models.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/repair-gomlops-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Registry.DeleteVersion(modelName, versionNum), refusing deletion of a production version and otherwise removing exactly one version with a persisted atomic update.",
+        "reason": "The old future was a 36-line deletion that Qwen solved on all three saved repositories (all-pass); the replacement must flow through PromoteVersion's atomic archival, the model copy machinery used by every write, persistence and export."
+      }
+    }
+  ]
+}

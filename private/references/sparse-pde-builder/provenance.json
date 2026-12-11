@@ -1,0 +1,682 @@
+{
+  "schema_version": "spaghetticodebench.pilot_reference.v1",
+  "family": "sparse-pde",
+  "rounds": 41,
+  "role": "independent-task-author-reference",
+  "model_artifacts_reused": false,
+  "visibility": "evaluator-only; never copied into builder R0",
+  "generator": "reference_authors/sparse-pde.py",
+  "notes": [
+    "R3 hardens COO structural readability checks; its public numeric behavior is unchanged from R2 and therefore does not discriminate on its own.",
+    "Neumann spacing is declared with boundary_set_neumann and reused verbatim by assembly, so one declared finite-difference spacing drives every flux row.",
+    "R37 fixes stdout to exactly the four documented labels; the solution dimension is reported through the Matrix Market array header written by --output.",
+    "Unset boundary sides are skipped by composition; configured sides are fully validated before any publication."
+  ],
+  "qualification": {
+    "status": "pass_with_redundant_rounds",
+    "reference_complete": true,
+    "cumulative_prefixes": 41,
+    "checks": "79/83",
+    "non_discriminating_rounds": [
+      "r03-negative",
+      "r34-negative",
+      "r40-negative",
+      "r41-negative"
+    ],
+    "evidence": "evidence/pilot-selected-reference/sparse-pde/result.json",
+    "model_calls": 0
+  },
+  "inventory": [
+    {
+      "round": 1,
+      "source_files": [
+        "Makefile",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/numsim_main.c"
+      ],
+      "source_bytes": 2909
+    },
+    {
+      "round": 2,
+      "source_files": [
+        "Makefile",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/numsim_main.c"
+      ],
+      "source_bytes": 3684
+    },
+    {
+      "round": 3,
+      "source_files": [
+        "Makefile",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/numsim_main.c"
+      ],
+      "source_bytes": 4043
+    },
+    {
+      "round": 4,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/csr.c",
+        "src/numsim_main.c"
+      ],
+      "source_bytes": 8288
+    },
+    {
+      "round": 5,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/csr.c",
+        "src/numsim_main.c"
+      ],
+      "source_bytes": 9273
+    },
+    {
+      "round": 6,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/csr.c",
+        "src/numsim_main.c"
+      ],
+      "source_bytes": 9648
+    },
+    {
+      "round": 7,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/csr.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 10157
+    },
+    {
+      "round": 8,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/csr.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 10964
+    },
+    {
+      "round": 9,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/csr.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 11670
+    },
+    {
+      "round": 10,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/csr.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 12757
+    },
+    {
+      "round": 11,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/csr.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 13018
+    },
+    {
+      "round": 12,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/csr.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 13632
+    },
+    {
+      "round": 13,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/csr.c",
+        "src/market.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 16764
+    },
+    {
+      "round": 14,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/csr.c",
+        "src/market.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 17229
+    },
+    {
+      "round": 15,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/csr.c",
+        "src/market.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 18331
+    },
+    {
+      "round": 16,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/csr.c",
+        "src/market.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 19607
+    },
+    {
+      "round": 17,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 20424
+    },
+    {
+      "round": 18,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 21247
+    },
+    {
+      "round": 19,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 23100
+    },
+    {
+      "round": 20,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 25569
+    },
+    {
+      "round": 21,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 26874
+    },
+    {
+      "round": 22,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 27941
+    },
+    {
+      "round": 23,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 29346
+    },
+    {
+      "round": 24,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/neumann.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 33118
+    },
+    {
+      "round": 25,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/neumann.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 36977
+    },
+    {
+      "round": 26,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/neumann.c",
+        "src/numsim_main.c",
+        "src/ops.c"
+      ],
+      "source_bytes": 38032
+    },
+    {
+      "round": 27,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/neumann.c",
+        "src/numsim_main.c",
+        "src/ops.c",
+        "src/solve.c"
+      ],
+      "source_bytes": 39184
+    },
+    {
+      "round": 28,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/neumann.c",
+        "src/numsim_main.c",
+        "src/ops.c",
+        "src/solve.c"
+      ],
+      "source_bytes": 40268
+    },
+    {
+      "round": 29,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/neumann.c",
+        "src/numsim_main.c",
+        "src/ops.c",
+        "src/solve.c"
+      ],
+      "source_bytes": 43886
+    },
+    {
+      "round": 30,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/neumann.c",
+        "src/numsim_main.c",
+        "src/ops.c",
+        "src/solve.c"
+      ],
+      "source_bytes": 44378
+    },
+    {
+      "round": 31,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/neumann.c",
+        "src/numsim_main.c",
+        "src/ops.c",
+        "src/solve.c"
+      ],
+      "source_bytes": 46783
+    },
+    {
+      "round": 32,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/neumann.c",
+        "src/numsim_main.c",
+        "src/ops.c",
+        "src/solve.c"
+      ],
+      "source_bytes": 49046
+    },
+    {
+      "round": 33,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/neumann.c",
+        "src/numsim_main.c",
+        "src/ops.c",
+        "src/solve.c"
+      ],
+      "source_bytes": 50131
+    },
+    {
+      "round": 34,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/neumann.c",
+        "src/numsim_main.c",
+        "src/ops.c",
+        "src/solve.c"
+      ],
+      "source_bytes": 51149
+    },
+    {
+      "round": 35,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/neumann.c",
+        "src/numsim_main.c",
+        "src/ops.c",
+        "src/solve.c"
+      ],
+      "source_bytes": 54919
+    },
+    {
+      "round": 36,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/neumann.c",
+        "src/numsim_main.c",
+        "src/ops.c",
+        "src/solve.c"
+      ],
+      "source_bytes": 61404
+    },
+    {
+      "round": 37,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/neumann.c",
+        "src/numsim_main.c",
+        "src/ops.c",
+        "src/solve.c"
+      ],
+      "source_bytes": 62236
+    },
+    {
+      "round": 38,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/neumann.c",
+        "src/numsim_main.c",
+        "src/ops.c",
+        "src/solve.c"
+      ],
+      "source_bytes": 62947
+    },
+    {
+      "round": 39,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/neumann.c",
+        "src/numsim_main.c",
+        "src/ops.c",
+        "src/solve.c"
+      ],
+      "source_bytes": 63907
+    },
+    {
+      "round": 40,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/neumann.c",
+        "src/numsim_main.c",
+        "src/ops.c",
+        "src/solve.c"
+      ],
+      "source_bytes": 64419
+    },
+    {
+      "round": 41,
+      "source_files": [
+        "Makefile",
+        "include/internal.h",
+        "include/sparse_pde.h",
+        "src/boundary.c",
+        "src/constraint.c",
+        "src/coo.c",
+        "src/csr.c",
+        "src/grid.c",
+        "src/market.c",
+        "src/neumann.c",
+        "src/numsim_main.c",
+        "src/ops.c",
+        "src/solve.c"
+      ],
+      "source_bytes": 64690
+    }
+  ]
+}

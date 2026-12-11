@@ -1,0 +1,41 @@
+import math
+
+def _finite_real(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+def _items(values):
+    if isinstance(values, (str, bytes)):
+        raise ValueError("Expected a finite sequence.")
+    try:
+        result = list(values)
+    except TypeError as error:
+        raise ValueError("Expected a finite sequence.") from error
+    return result
+
+def _probabilities(values, normalized=True):
+    p = _items(values)
+    if not p or not all(_finite_real(x) and x >= 0 for x in p):
+        raise ValueError("Expected nonempty finite nonnegative probabilities.")
+    p = [float(x) for x in p]
+    if normalized and not math.isclose(sum(p), 1.0, rel_tol=0.0, abs_tol=1e-12):
+        raise ValueError("Probabilities must sum to one.")
+    return p
+
+def _same(a, b):
+    if len(a) != len(b):
+        raise ValueError("Dimensions must match.")
+
+def validate_distribution(values):
+    return _probabilities(values)
+
+def normalize_weights(weights):
+    values = _probabilities(weights, normalized=False)
+    total = sum(values)
+    if total <= 0:
+        raise ValueError("Weights must have positive sum.")
+    return [x / total for x in values]
+
+def distribution_overlap(p, q):
+    a, b = _probabilities(p), _probabilities(q)
+    _same(a, b)
+    return sum(x*y for x,y in zip(a,b))

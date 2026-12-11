@@ -1,0 +1,9 @@
+{
+  "family": "mt07",
+  "contract": "design/families/mt07.json",
+  "status": "draft-unqualified",
+  "production_implementation": "empty importable fluxslice namespace",
+  "reference_implementation": null,
+  "model_runs": false,
+  "qualification": false
+}

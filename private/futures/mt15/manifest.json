@@ -1,0 +1,82 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt15",
+  "base_reference": "private/references/mt15-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add organize(..., strict=False) and UnsupportedImportError(ValueError, .spans): strict=True raises when unsupported_spans(source) is non-empty (spans equal to it), forwarded by needs_organizing, diff, organize_result, organize_stream, write_organized, read_organized and organize_file with no write/modification on failure; SourceError keeps precedence; strict must be a bool.",
+      "independent_behavior": "A strict policy must pass through organize and every wrapper, agree with unsupported_spans, and keep stream/file side-effect rules on failure.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt15-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add organize_file_atomic(path, *, encoding='utf-8', **options) -> bool: compute organize() fully, write a sibling temp file, fsync, and os.replace it onto path; return False without replacing when unchanged; on any error leave the original bytes, inode, mtime, and directory untouched.",
+        "reason": "The atomic-write future passed on every repository because it is a stand-alone file helper; the replacement is a policy that must run through organize, unsupported_spans and every wrapper."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add find_imports(..., include_sections=False, first_party=()): rows gain section in {'future','stdlib','third_party','first_party'} using the round-24 classification (future, then stdlib roots, then relative or first_party root, else third party), composing with module_prefix/include_names/include_lines and agreeing with organize(group=True, first_party=...).",
+      "independent_behavior": "Inspection reports the same section classification that organize uses for grouping, for every statement kind.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt15-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Result.to_json() and result_json(source, **options) -> str: json.dumps({'source': ..., 'changed': ...}, ensure_ascii=False) with stable source-then-changed key order.",
+        "reason": "The JSON export was a 10-line stand-alone serializer that all repositories passed; the replacement ties inspection to the organizer's section classification."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add organize_files(paths, *, encoding='utf-8', dry_run=False, **options) -> list[bool]: read and organize every file first, write changed files (explicit codec, newline bytes preserved) only if all succeeded; dry_run writes nothing; the first failing path's error propagates and nothing is written; unchanged files are never rewritten.",
+      "independent_behavior": "A batch rewrite validates every file before writing, honors the codec, dry-run and options, and never partially applies.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt15-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Extend find_imports(..., include_nested=False): with include_nested=True return every lexical-scope import in source order, each row carrying scope as a tuple of enclosing function/class names (() at top level); default result unchanged.",
+        "reason": "The nested-scope traversal was a small additive scan solved on every repository; the replacement is an all-or-nothing batch pipeline with codecs, dry-run and options."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add organize(..., merge_from=False): with True, from-import statements of the same exact module text inside one contiguous supported block (no trailing comment, not __future__) merge into one statement with the union of (name, alias) pairs sorted per round 17, rendered/wrapped/sectioned like any other from-import; boundaries are never crossed; forwarded by every wrapper; merge_from must be a bool.",
+      "independent_behavior": "A merge policy changes how repeated from-imports render, wrap, group and deduplicate, and must flow through every wrapper.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt15-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add find_duplicate_modules(paths, *, module_prefix=None, encoding='utf-8') -> list[dict]: read the explicit paths in order and report each module imported by two or more paths as {'module': str, 'paths': (path, ...)} in first-seen order, de-duplicating repeats within a file.",
+        "reason": "The duplicate finder pinned an unpublished path form (str vs Path) so it failed on every repository, and even when fixed it is a stand-alone 21-line helper that does not depend on repository structure; the replacement merges repeated from-imports through the render/wrap/section pipeline."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add organize(..., ignore_case=False): with True, plain modules, comma aliases, from-import modules and from-import names order by (casefold, original) instead of original text; sections/first_party/stdlib matching stay exact and case-sensitive; forwarded by every wrapper; ignore_case must be a bool.",
+      "independent_behavior": "An ordering policy must apply at every sorting site of organize and through every wrapper while classification stays exact.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt15-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add preview_bytes(source, *, encoding='utf-8', **options) -> bytes: return organize(source, **options).encode(encoding) without reading or writing any path; codec errors propagate.",
+        "reason": "The preview_bytes future was a 5-line wrapper solved everywhere; the replacement is an ordering policy that must reach every sort site and wrapper."
+      }
+    }
+  ]
+}

@@ -1,0 +1,990 @@
+{
+  "family": "repair-forgekit",
+  "vertical_slice": "A local Bash ForgeKit parses package manifests, resolves a deterministic dependency DAG, executes real compiler build commands, invalidates content-addressed caches, emits artifacts and reports, and cleans generated state.",
+  "excluded_product_surfaces": [
+    "Deployment configuration templates and environment rendering: excluded because this pilot stops at build artifacts and has no deployment product.",
+    "Parallel workers, event journal/timing, and package test orchestration: excluded to keep each round small and the execution model deterministic.",
+    "Graph visualization, cloud publishing, remote toolchains, and multi-language package ecosystems: excluded because the slice uses local shell/compiler calls only."
+  ],
+  "seed": {
+    "runtime": "bash 5.x on a POSIX filesystem; fixtures contain a tiny C library and executable package with package.forge manifests and Makefiles",
+    "external_dependencies": [
+      "bash",
+      "coreutils (find, sort, sha256sum, stat)",
+      "tar",
+      "cc"
+    ],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package/build metadata",
+      "shell test runner",
+      "fixture package directories and C sources",
+      "empty importable namespace if required"
+    ],
+    "first_round_execution": "R0 validates the shell runner, compiler availability, and fixture tree only; it does not launch a product command or assert product behavior. R1 adds a real ./forge list path that reads a fixture manifest and prints one package record."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Discover one package with flat metadata",
+      "requirement": "Add ./forge list to discover one fixture package.forge containing flat key=value lines and print its name, version, type, and direct dependency text.",
+      "one_behavior_delta": "A real CLI invocation discovers one manifest and reads simple unsectioned metadata.",
+      "preconditions": [
+        "R0 scaffold and fixture package with flat key=value metadata exist"
+      ],
+      "observable_examples": [
+        "packages/libbase/package.forge with name=libbase, version=1.0, type=library produces a line containing those values"
+      ],
+      "errors_side_effects": "Input: one flat manifest path; output: one record on stdout; errors: missing manifest exits nonzero with a diagnostic; side effects: none beyond reads.",
+      "public_discriminator": "list output includes the fixture package metadata.",
+      "private_discriminator": "A valid flat manifest is read through the CLI rather than hard-coded output, and a missing file fails without collection/setup failure.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/forge:5-16",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/manifest.sh:13-58",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/tests/run_tests.sh:95-110",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-1/instruction.md:17-19"
+      ],
+      "reference_feasibility": "Small Bash CLI plus flat key/value parser and one fixture; compiler is not yet needed.",
+      "difficulty_risk": "low; exact output formatting must remain simple and documented."
+    },
+    {
+      "round": 2,
+      "title": "Scope metadata by manifest section",
+      "requirement": "Extend the flat parser so [package] and [build] headers scope subsequent keys, while preserving the R1 package fields and exposing build.command only from [build].",
+      "one_behavior_delta": "Section headers now distinguish package metadata from build metadata.",
+      "preconditions": [
+        "R1 flat manifest discovery and key parsing"
+      ],
+      "observable_examples": [
+        "[package] name = libbase and [build] command = make produce the package name and a separate build command"
+      ],
+      "errors_side_effects": "Input: a sectioned manifest using the R1 keys; output: correctly scoped fields; errors: an unknown section is rejected with its name; side effects: no file writes.",
+      "public_discriminator": "show libbase displays package fields and the build command in their respective sections.",
+      "private_discriminator": "A key named command under [package] does not satisfy build.command, proving section scoping rather than global key collection.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/manifest.sh:29-57",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/tests/run_tests.sh:95-110",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-1/instruction.md:1-19"
+      ],
+      "reference_feasibility": "Add one section state to the existing flat parser; no architecture change.",
+      "difficulty_risk": "low; section/key whitespace boundaries are the only parsing edge."
+    },
+    {
+      "round": 3,
+      "title": "Handle comments and continued values",
+      "requirement": "Ignore blank/comment lines and join backslash-continued manifest values without retaining continuation backslashes.",
+      "one_behavior_delta": "Manifest parsing accepts readable multi-line dependency or command values.",
+      "preconditions": [
+        "R2 section-scoped parser"
+      ],
+      "observable_examples": [
+        "deps = libbase, \\ then libcrypto yields one dependency value 'libbase, libcrypto'"
+      ],
+      "errors_side_effects": "Input: comments, blanks, and continued lines; output: one joined value; errors: an unterminated continuation is reported as a parse error; side effects: none.",
+      "public_discriminator": "list sees the joined dependency string and ignores comments.",
+      "private_discriminator": "A backslash in a value is removed exactly once and an indented continuation is included.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/manifest.sh:32-58",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/tests/run_tests.sh:95-110",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-1/instruction.md:17-19"
+      ],
+      "reference_feasibility": "Add a pending key/value state to the line loop.",
+      "difficulty_risk": "low; newline and trailing-whitespace handling can be tested with one fixture."
+    },
+    {
+      "round": 4,
+      "title": "List packages deterministically",
+      "requirement": "Make ./forge list enumerate every directory containing package.forge in lexical package-name order.",
+      "one_behavior_delta": "Package discovery becomes complete and repeatable rather than dependent on directory iteration order.",
+      "preconditions": [
+        "R3 parser; at least two fixture packages"
+      ],
+      "observable_examples": [
+        "libbase and app are printed in the same order over repeated runs"
+      ],
+      "errors_side_effects": "Input: packages directory; output: sorted package records; errors: unreadable packages directory exits nonzero; side effects: none.",
+      "public_discriminator": "Two package records appear in lexical order.",
+      "private_discriminator": "An unrelated directory without package.forge is absent and repeated output is byte-identical.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/common.sh:28-50",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/tests/run_tests.sh:1-211",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-2/instruction.md:1-87"
+      ],
+      "reference_feasibility": "Sort discovered names before invoking the existing parser.",
+      "difficulty_risk": "low; deterministic ordering is straightforward."
+    },
+    {
+      "round": 5,
+      "title": "Inspect one package",
+      "requirement": "Add ./forge show NAME to print the selected package's parsed metadata without printing other packages.",
+      "one_behavior_delta": "Callers can inspect one manifest independently of the list table.",
+      "preconditions": [
+        "R4 deterministic discovery"
+      ],
+      "observable_examples": [
+        "forge show app prints app metadata and no libbase record"
+      ],
+      "errors_side_effects": "Input: package name; output: metadata fields; errors: unknown package exits nonzero; side effects: none.",
+      "public_discriminator": "Selected package metadata is present and unrelated names are absent.",
+      "private_discriminator": "Unknown names fail before any build operation and identify the requested name.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/common.sh:16-50",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/tests/run_tests.sh:1-211",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-5/instruction.md:1-89"
+      ],
+      "reference_feasibility": "One CLI branch around the parser.",
+      "difficulty_risk": "low; output contract is deliberately narrow."
+    },
+    {
+      "round": 6,
+      "title": "Read direct dependencies",
+      "requirement": "Add ./forge deps NAME to print only the selected manifest's direct dependencies in declared order.",
+      "one_behavior_delta": "The manifest dependency field has a focused query operation.",
+      "preconditions": [
+        "R5 show command"
+      ],
+      "observable_examples": [
+        "forge deps app prints libbase then libcrypto when declared as 'libbase, libcrypto'"
+      ],
+      "errors_side_effects": "Input: package name; output: direct dependency names; errors: unknown package fails; side effects: none.",
+      "public_discriminator": "Only direct dependencies are printed, preserving declaration order.",
+      "private_discriminator": "A transitive dependency is not printed unless directly declared.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/depgraph.sh:7-18",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/tests/run_tests.sh:1-211",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-6/instruction.md:1-118"
+      ],
+      "reference_feasibility": "Split and trim one manifest field; no graph traversal yet.",
+      "difficulty_risk": "low; comma and whitespace normalization are explicit."
+    },
+    {
+      "round": 7,
+      "title": "Reject missing dependency manifests",
+      "requirement": "Validate every direct dependency name during graph construction and report the owner and unknown dependency.",
+      "one_behavior_delta": "A manifest graph cannot silently reference a package absent from the repository.",
+      "preconditions": [
+        "R6 direct dependency query"
+      ],
+      "observable_examples": [
+        "app depending on absent libmissing exits nonzero with 'app' and 'libmissing' in stderr"
+      ],
+      "errors_side_effects": "Input: manifests with an unknown edge; output: no plan; errors: nonzero diagnostic; side effects: no build/cache writes.",
+      "public_discriminator": "forge deps app rejects the unknown edge.",
+      "private_discriminator": "The error identifies both source and target and does not execute a compiler.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/depgraph.sh:7-18",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-1/test.sh:203-241",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-1/instruction.md:3-6"
+      ],
+      "reference_feasibility": "One validation branch while reading dependency names.",
+      "difficulty_risk": "low; error precedence is the only decision."
+    },
+    {
+      "round": 8,
+      "title": "Summarize graph shape",
+      "requirement": "Add ./forge graph --stats to report package count, dependency-edge count, root count (packages with no direct dependencies), and leaf count (packages with no reverse dependents) for the manifest graph.",
+      "one_behavior_delta": "The graph exposes a numeric shape summary that distinguishes roots, leaves, and edges.",
+      "preconditions": [
+        "R7 unknown-edge validation"
+      ],
+      "observable_examples": [
+        "A three-package chain reports 3 packages, 2 edges, 1 root, and 1 leaf."
+      ],
+      "errors_side_effects": "Input: package manifests; output: one deterministic stats record; errors: parse or unknown-edge failure; side effects: none.",
+      "public_discriminator": "graph --stats prints the expected four counts for a fixture graph.",
+      "private_discriminator": "Adding an isolated package changes package/root/leaf counts but not edge count, proving the query is externally computed.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/depgraph.sh:7-18",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-1/test.sh:203-241",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-1/instruction.md:3-6"
+      ],
+      "reference_feasibility": "Count discovered nodes and normalized edges in one read-only query; no new graph architecture is required.",
+      "difficulty_risk": "low; root and leaf definitions must be stated by the output contract."
+    },
+    {
+      "round": 9,
+      "title": "Print a dependency tree",
+      "requirement": "Add ./forge tree NAME to print NAME and recursively indented direct dependencies.",
+      "one_behavior_delta": "Users can inspect graph shape in a human-readable traversal.",
+      "preconditions": [
+        "R8 graph stats"
+      ],
+      "observable_examples": [
+        "tree app prints app, then two-space-indented prerequisites"
+      ],
+      "errors_side_effects": "Input: package name; output: deterministic indented tree; errors: unknown/cyclic graph fails; side effects: none.",
+      "public_discriminator": "Indentation reflects one level per dependency edge.",
+      "private_discriminator": "Shared descendants are handled without duplicate infinite recursion and cycles produce an error.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/depgraph.sh:94-118",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-9/public.sh:1-6",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-9/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Recursive formatter over the existing map.",
+      "difficulty_risk": "medium; cycle guard must not change acyclic formatting."
+    },
+    {
+      "round": 10,
+      "title": "Compute a transitive dependency closure",
+      "requirement": "Add ./forge deps --all NAME to emit each transitive prerequisite once in dependency-first traversal order.",
+      "one_behavior_delta": "A selected target's complete prerequisite set is available for planning.",
+      "preconditions": [
+        "R9 tree traversal"
+      ],
+      "observable_examples": [
+        "app -> libnet -> libbase prints libbase once even when reached by two paths"
+      ],
+      "errors_side_effects": "Input: target; output: unique transitive names; errors: unknown/cycle fails; side effects: none.",
+      "public_discriminator": "Direct and indirect prerequisites appear, with no duplicate names.",
+      "private_discriminator": "A diamond graph yields one shared dependency and stable order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/depgraph.sh:120-149",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-11/public.sh:1-9",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-11/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One seen-set traversal over the established map.",
+      "difficulty_risk": "medium; order and de-duplication must both be explicit."
+    },
+    {
+      "round": 11,
+      "title": "Resolve a full build order",
+      "requirement": "Add ./forge plan --all to output every package in topological order, with prerequisites before dependents.",
+      "one_behavior_delta": "The repository obtains an executable dependency-first order.",
+      "preconditions": [
+        "R10 closure"
+      ],
+      "observable_examples": [
+        "libbase precedes libnet and app in the plan"
+      ],
+      "errors_side_effects": "Input: complete manifest graph; output: one ordered package list; errors: invalid edge fails; side effects: none.",
+      "public_discriminator": "Every dependency precedes its dependent.",
+      "private_discriminator": "Repeated plans are byte-identical for the same manifests.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/depgraph.sh:30-61",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-11/public.sh:1-9",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-11/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Implement DFS/topological sort using existing package map.",
+      "difficulty_risk": "medium; deterministic sibling visitation is required."
+    },
+    {
+      "round": 12,
+      "title": "Diagnose dependency cycles",
+      "requirement": "Make planning reject a cycle with a nonzero exit and a path showing the repeated node.",
+      "one_behavior_delta": "Invalid DAG input is diagnosed rather than producing a partial build order.",
+      "preconditions": [
+        "R11 topological plan"
+      ],
+      "observable_examples": [
+        "a -> b -> a reports a circular dependency path"
+      ],
+      "errors_side_effects": "Input: cyclic manifests; output: no plan; errors: cycle diagnostic and nonzero status; side effects: no compiler/cache writes.",
+      "public_discriminator": "Cycle fixture fails with a readable path.",
+      "private_discriminator": "A cycle involving a non-root package is detected before any build command runs.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/depgraph.sh:22-61",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-1/test.sh:203-241",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-1/instruction.md:3-6"
+      ],
+      "reference_feasibility": "Add visiting/done DFS states and preserve R11 output for DAGs.",
+      "difficulty_risk": "medium; error path assembly is easy to get subtly wrong."
+    },
+    {
+      "round": 13,
+      "title": "List reverse dependents",
+      "requirement": "Add ./forge rdeps NAME to print packages that directly depend on NAME in deterministic order.",
+      "one_behavior_delta": "The graph supports forward impact queries from one changed package.",
+      "preconditions": [
+        "R12 cycle-safe graph"
+      ],
+      "observable_examples": [
+        "rdeps libbase prints libnet and app when each directly names libbase"
+      ],
+      "errors_side_effects": "Input: package name; output: direct reverse edges; errors: unknown package fails; side effects: none.",
+      "public_discriminator": "Only direct dependents appear, sorted consistently.",
+      "private_discriminator": "A transitive dependent is excluded from the direct query.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/depgraph.sh:7-18",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-12/public.sh:1-7",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-12/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Invert the existing map in one pass.",
+      "difficulty_risk": "low; reverse ordering needs explicit sorting."
+    },
+    {
+      "round": 14,
+      "title": "Compute transitive impact",
+      "requirement": "Add ./forge impact NAME to print NAME and every reverse-dependent package in build order.",
+      "one_behavior_delta": "A changed package maps to the minimal rebuild impact set.",
+      "preconditions": [
+        "R13 reverse dependency map; R11 plan"
+      ],
+      "observable_examples": [
+        "impact libbase includes libbase, libnet, and app but not an unrelated tool"
+      ],
+      "errors_side_effects": "Input: package; output: impacted names in topological order; errors: unknown/cycle fails; side effects: none.",
+      "public_discriminator": "All and only transitive reverse dependents are printed.",
+      "private_discriminator": "The result remains dependency-first even when reverse traversal discovers nodes in another order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/depgraph.sh:7-18",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-13/public.sh:1-7",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-13/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Collect reverse closure and filter the canonical order.",
+      "difficulty_risk": "medium; combining two traversal directions can create ordering bugs."
+    },
+    {
+      "round": 15,
+      "title": "Plan one target's prerequisites",
+      "requirement": "Make ./forge plan NAME output only NAME and its prerequisites in executable order.",
+      "one_behavior_delta": "Build planning can target one package without rebuilding unrelated packages.",
+      "preconditions": [
+        "R14 impact and full plan"
+      ],
+      "observable_examples": [
+        "plan app includes app and prerequisites but excludes an independent package"
+      ],
+      "errors_side_effects": "Input: target; output: filtered topological list; errors: unknown/cycle fails; side effects: none.",
+      "public_discriminator": "Target plan is a strict subset of full plan when unrelated packages exist.",
+      "private_discriminator": "Every listed prerequisite is necessary by reachability and no unrelated package is listed.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/depgraph.sh:64-149",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-15/public.sh:1-6",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-15/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Filter the existing full order using one target closure.",
+      "difficulty_risk": "low; no new graph algorithm is required."
+    },
+    {
+      "round": 16,
+      "title": "Emit dependency levels",
+      "requirement": "Add ./forge plan --levels NAME to print prerequisite packages grouped into dependency levels, with every level sorted and every dependency in a later level than its prerequisite.",
+      "one_behavior_delta": "The plan exposes levelized execution groups for independently runnable packages.",
+      "preconditions": [
+        "R15 target plan"
+      ],
+      "observable_examples": [
+        "For libbase -> libnet -> app, --levels prints level 0 libbase, level 1 libnet, and level 2 app."
+      ],
+      "errors_side_effects": "Input: target and manifest graph; output: ordered level records; errors: unknown/cycle fails; side effects: none.",
+      "public_discriminator": "Independent packages share a level while dependent packages occupy later levels.",
+      "private_discriminator": "A diamond graph places both branches in the same level and the join in a later level, rather than merely repeating a topological list.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/forge:40-76",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-16/public.sh:1-5",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-16/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Compute longest prerequisite depth from the existing target closure and format one level per line.",
+      "difficulty_risk": "medium; level assignment must preserve all dependency edges."
+    },
+    {
+      "round": 17,
+      "title": "Select a build profile",
+      "requirement": "Accept --profile debug|release and pass profile-specific flags to the selected package's real build command.",
+      "one_behavior_delta": "The same plan can execute with an explicit compiler profile.",
+      "preconditions": [
+        "R16 deterministic plan; fixture Makefile accepts BUILD_DIR and flags"
+      ],
+      "observable_examples": [
+        "debug and release builds use separate build directories and distinct flags"
+      ],
+      "errors_side_effects": "Input: profile flag; output: profile-specific build result; errors: unsupported profile exits nonzero; side effects: writes only selected profile output.",
+      "public_discriminator": "debug build output is under build/debug and release under build/release.",
+      "private_discriminator": "The invoked compiler receives the profile's expected flag and profiles do not overwrite each other.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/builder.sh:12-41",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-17/public.sh:1-5",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-17/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Thread one profile argument through the existing command runner.",
+      "difficulty_risk": "medium; shell quoting and profile isolation matter."
+    },
+    {
+      "round": 18,
+      "title": "Preview a selected plan",
+      "requirement": "Add ./forge build --dry-run NAME to print the exact package/profile actions without invoking make or cc.",
+      "one_behavior_delta": "Users can inspect an execution plan without side effects.",
+      "preconditions": [
+        "R17 profiles; R15 target plan"
+      ],
+      "observable_examples": [
+        "dry-run app prints prerequisite actions and exits zero while no build directory is created"
+      ],
+      "errors_side_effects": "Input: target/profile; output: ordered action lines; errors: graph/profile failure; side effects: no compiler, cache, or artifact writes.",
+      "public_discriminator": "Plan output lists each action in execution order.",
+      "private_discriminator": "A sentinel compiler script is not called and preexisting outputs remain unchanged.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/forge:40-76",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-18/public.sh:1-8",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-18/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Branch before the build executor and reuse plan generation.",
+      "difficulty_risk": "low; side-effect-free branching must be early."
+    },
+    {
+      "round": 19,
+      "title": "Execute one real package build",
+      "requirement": "Add ./forge build --package NAME to invoke the manifest's build command in the package directory and produce its declared output.",
+      "one_behavior_delta": "The vertical slice performs a real local compiler/build invocation.",
+      "preconditions": [
+        "R18 dry-run; a valid C fixture and Makefile"
+      ],
+      "observable_examples": [
+        "build --package libbase runs make and creates build/release/libbase.a"
+      ],
+      "errors_side_effects": "Input: package/profile; output: compiler output and built file; errors: command failure returns nonzero and names package; side effects: build output is written only after command succeeds.",
+      "public_discriminator": "A runnable library artifact exists after a successful invocation.",
+      "private_discriminator": "A deliberately failing compiler command propagates nonzero status instead of being reported successful.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/builder.sh:44-80",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-19/public.sh:1-6",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-19/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Call the package command with cd, BUILD_DIR, and profile environment.",
+      "difficulty_risk": "medium; subprocess status and shell quoting are real boundaries."
+    },
+    {
+      "round": 20,
+      "title": "Execute a dependency-first target build",
+      "requirement": "Make ./forge build --package NAME execute every planned prerequisite once before NAME.",
+      "one_behavior_delta": "A target build consumes the DAG plan rather than assuming dependencies are already built.",
+      "preconditions": [
+        "R19 one-package build; R15 plan"
+      ],
+      "observable_examples": [
+        "building app compiles libbase before app and produces both outputs"
+      ],
+      "errors_side_effects": "Input: target/profile; output: all required outputs; errors: prerequisite failure stops target; side effects: successful package outputs and cache state are created in order.",
+      "public_discriminator": "A clean target build succeeds with dependencies absent.",
+      "private_discriminator": "A log sentinel proves dependent command starts only after prerequisite completion.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/forge:58-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-20/public.sh:1-6",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-20/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Loop over existing plan and call the R19 executor.",
+      "difficulty_risk": "medium; failure propagation across several commands must be exact."
+    },
+    {
+      "round": 21,
+      "title": "Stop after a failed package build",
+      "requirement": "Stop a dependency-first build at the first failed command and do not run downstream packages.",
+      "one_behavior_delta": "Build failure cannot leave a falsely successful dependent output.",
+      "preconditions": [
+        "R20 target build"
+      ],
+      "observable_examples": [
+        "a failing libbase prevents app's compiler command and exits nonzero"
+      ],
+      "errors_side_effects": "Input: graph with failing prerequisite; output: failure status; errors: original command diagnostic; side effects: prior successful outputs may remain, downstream outputs are absent.",
+      "public_discriminator": "CLI exits nonzero and names the failed package.",
+      "private_discriminator": "A downstream sentinel is not executed and no success marker is written for the target.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/forge:67-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-21/public.sh:1-7",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-21/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Use immediate status checks in the existing plan loop.",
+      "difficulty_risk": "low; shell exit handling is the main risk."
+    },
+    {
+      "round": 22,
+      "title": "Write profile-scoped build outputs",
+      "requirement": "Ensure each successful package build writes its generated files beneath build/<profile> and leaves every other profile directory untouched.",
+      "one_behavior_delta": "Build output ownership is explicit and profile-scoped.",
+      "preconditions": [
+        "R21 failure propagation"
+      ],
+      "observable_examples": [
+        "A release build writes its expected library beneath build/release while an existing build/debug sentinel remains unchanged."
+      ],
+      "errors_side_effects": "Input: package/profile; output: generated files beneath the selected profile; errors: an invalid profile or command failure is nonzero; side effects: only the selected profile receives build writes.",
+      "public_discriminator": "Expected binary/library appears under the selected profile.",
+      "private_discriminator": "A sentinel in another profile survives and no build write occurs outside the selected profile.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/common.sh:53-63",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-22/public.sh:1-9",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-22/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Pass one profile directory through the existing build command and keep cleanup out of this round.",
+      "difficulty_risk": "medium; profile path boundaries must be explicit."
+    },
+    {
+      "round": 23,
+      "title": "Record content hashes after build",
+      "requirement": "After a successful build, record a SHA256 hash covering sorted package source files, Makefile, and package.forge.",
+      "one_behavior_delta": "Cache identity is based on content rather than timestamps.",
+      "preconditions": [
+        "R22 profile-scoped outputs"
+      ],
+      "observable_examples": [
+        "cache entry contains a stable 64-hex digest for unchanged source"
+      ],
+      "errors_side_effects": "Input: package files; output: hash record; errors: unreadable source/hash tool failure makes build status nonzero; side effects: cache entry is written only for success.",
+      "public_discriminator": "Repeated hash computation for unchanged bytes is identical.",
+      "private_discriminator": "Changing file mtime alone leaves the hash unchanged while changing one byte changes it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/cache.sh:13-36",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-23/public.sh:1-8",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-23/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Use find -print0, sort, sha256sum, and one cache file.",
+      "difficulty_risk": "medium; file ordering and binary-safe enumeration matter."
+    },
+    {
+      "round": 24,
+      "title": "Skip a valid cached build",
+      "requirement": "On a matching profile cache record and unchanged inputs, skip the real build command and report a cache hit.",
+      "one_behavior_delta": "Unchanged packages do not invoke the compiler again.",
+      "preconditions": [
+        "R23 content hash record; R20 execution"
+      ],
+      "observable_examples": [
+        "second build reports cached and leaves a compiler invocation counter unchanged"
+      ],
+      "errors_side_effects": "Input: unchanged package/profile; output: success/cache-hit status; errors: malformed cache is a miss, not success; side effects: no build output rewrite on hit.",
+      "public_discriminator": "CLI reports the package as cached.",
+      "private_discriminator": "A compiler sentinel confirms no subprocess invocation on the second run.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/cache.sh:39-67",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-24/public.sh:1-10",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-24/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Check one hash file before the R19 command.",
+      "difficulty_risk": "low; cache miss must remain the normal build path."
+    },
+    {
+      "round": 25,
+      "title": "Invalidate on own-source change",
+      "requirement": "Treat a package cache as stale when any hashed source, Makefile, or package.forge byte changes.",
+      "one_behavior_delta": "Own input edits force a rebuild even when timestamps are misleading.",
+      "preconditions": [
+        "R24 cache hit"
+      ],
+      "observable_examples": [
+        "editing libbase/src/base.c causes the next build to invoke cc again"
+      ],
+      "errors_side_effects": "Input: changed own file; output: stale/miss then rebuilt output; errors: rebuild failure propagates; side effects: cache record is replaced after success.",
+      "public_discriminator": "cache status reports stale src or build performs work.",
+      "private_discriminator": "A content-preserving mtime change does not rebuild, while one-byte source change does.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/cache.sh:39-67",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-25/public.sh:1-8",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-25/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Compare current own digest with R23 record.",
+      "difficulty_risk": "low; hash input membership must be exact."
+    },
+    {
+      "round": 26,
+      "title": "Invalidate on dependency change",
+      "requirement": "Store and compare transitive dependency hashes so a dependent rebuilds when any prerequisite content changes.",
+      "one_behavior_delta": "Cache validity includes dependency inputs, not only local source.",
+      "preconditions": [
+        "R25 own-source invalidation; R10 closure"
+      ],
+      "observable_examples": [
+        "editing libbase makes app stale dep libbase and rebuilds app after libbase"
+      ],
+      "errors_side_effects": "Input: changed transitive dependency; output: affected cache misses; errors: absent dependency hash is a miss; side effects: updated records after successful builds.",
+      "public_discriminator": "Dependent status identifies the changed dependency.",
+      "private_discriminator": "Changing an unrelated package does not invalidate the target.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/cache.sh:39-67",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-26/public.sh:1-9",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-26/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Append closure hashes to the existing record and compare them.",
+      "difficulty_risk": "medium; transitive closure and profile records must align."
+    },
+    {
+      "round": 27,
+      "title": "Invalidate one package cache",
+      "requirement": "Add ./forge cache invalidate NAME [--profile PROFILE] to remove only the selected package's cache record(s).",
+      "one_behavior_delta": "A user can force one package's cache miss without deleting other package records.",
+      "preconditions": [
+        "R26 dependency-aware cache"
+      ],
+      "observable_examples": [
+        "invalidating app release leaves app debug and libbase release records intact"
+      ],
+      "errors_side_effects": "Input: package and optional profile; output: confirmation/status; errors: unknown package or unsafe path fails; side effects: selected cache files are removed.",
+      "public_discriminator": "Next status is no_cache for the selected scope only.",
+      "private_discriminator": "Unselected package/profile cache bytes remain unchanged.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/cache.sh:76-80",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-27/public.sh:1-6",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-27/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One CLI branch calling constrained cache-file removal.",
+      "difficulty_risk": "low; profile wildcard scope needs care."
+    },
+    {
+      "round": 28,
+      "title": "Invalidate affected dependents",
+      "requirement": "Add ./forge cache invalidate --impact NAME to remove cache records for NAME and all transitive reverse dependents.",
+      "one_behavior_delta": "Explicit invalidation follows the same impact semantics as selective rebuild.",
+      "preconditions": [
+        "R27 single invalidation; R14 impact"
+      ],
+      "observable_examples": [
+        "invalidate --impact libbase removes libbase, libnet, and app records but not an independent package"
+      ],
+      "errors_side_effects": "Input: package/profile scope; output: removed-record list; errors: graph failure aborts before deletion; side effects: only impacted records are removed.",
+      "public_discriminator": "Status shows no_cache for every impacted package.",
+      "private_discriminator": "A graph error leaves all cache records untouched.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/depgraph.sh:7-18",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-28/public.sh:1-6",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-28/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Compute impact first, then reuse single-record invalidation.",
+      "difficulty_risk": "medium; deletion must be transactional with respect to graph validation."
+    },
+    {
+      "round": 29,
+      "title": "Report cache status",
+      "requirement": "Add ./forge cache status to classify each package/profile as cached, stale src, stale dep NAME, or no_cache.",
+      "one_behavior_delta": "Cache decisions become inspectable without executing builds.",
+      "preconditions": [
+        "R28 invalidation"
+      ],
+      "observable_examples": [
+        "status prints no_cache for a fresh package and stale dep libbase after dependency edit"
+      ],
+      "errors_side_effects": "Input: repository and optional package/profile filters; output: deterministic status rows; errors: invalid filter fails; side effects: reads only.",
+      "public_discriminator": "All four status categories have stable text.",
+      "private_discriminator": "Status computation never creates a build output or invokes cc.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/cache.sh:39-67",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-29/public.sh:1-6",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-29/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Format existing status helper results in sorted package order.",
+      "difficulty_risk": "low; reason precedence must be stable."
+    },
+    {
+      "round": 30,
+      "title": "Clean one profile output safely",
+      "requirement": "Add ./forge clean --package NAME --profile PROFILE to remove only that package's generated profile output while preserving source files, cache records, and other profiles.",
+      "one_behavior_delta": "Generated build output can be removed at package/profile granularity.",
+      "preconditions": [
+        "R29 status"
+      ],
+      "observable_examples": [
+        "clean app release removes build/release but preserves app/src, the app release cache record, and build/debug"
+      ],
+      "errors_side_effects": "Input: package/profile; output: confirmation; errors: unknown package or path failure is nonzero; side effects: only the selected generated profile directory is deleted.",
+      "public_discriminator": "Selected build output disappears while source and cache remain.",
+      "private_discriminator": "A sentinel source file, another profile's output, and the selected profile cache record all survive.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/common.sh:53-63",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-30/public.sh:1-6",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-30/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Constrain one profile-directory removal beneath the package root; cache invalidation remains R27/R28 behavior.",
+      "difficulty_risk": "medium; destructive cleanup must never escape the package root."
+    },
+    {
+      "round": 31,
+      "title": "Clean all package build outputs",
+      "requirement": "Add ./forge clean --all to remove every package build directory while preserving manifests, source files, cache records, artifacts, reports, and unrelated files.",
+      "one_behavior_delta": "The repository has a deterministic all-package build-output cleanup boundary.",
+      "preconditions": [
+        "R30 scoped output cleanup"
+      ],
+      "observable_examples": [
+        "clean --all removes every package build directory but leaves package.forge, src files, .forge_cache, artifacts, and reports"
+      ],
+      "errors_side_effects": "Input: repository root; output: confirmation; errors: unsafe root or deletion failure is nonzero; side effects: only declared package build directories are removed.",
+      "public_discriminator": "Subsequent package output checks show no build directories while source remains readable.",
+      "private_discriminator": "An unrelated dotfile, cache record, archive, and prior report are preserved.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/common.sh:53-63",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-31/public.sh:1-5",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-31/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Iterate the known package list and remove only each package's build directory; cache/artifact/report deletion is intentionally outside this round.",
+      "difficulty_risk": "medium; cleanup boundary is destructive."
+    },
+    {
+      "round": 32,
+      "title": "Package a built artifact",
+      "requirement": "Add ./forge artifact NAME --profile PROFILE to create artifacts/NAME-VERSION-PROFILE.tar.gz containing that profile's build directory.",
+      "one_behavior_delta": "A successful build can be materialized as a local release archive.",
+      "preconditions": [
+        "R20 successful build; R31 cleanup"
+      ],
+      "observable_examples": [
+        "artifact app release creates app-1.0-release.tar.gz"
+      ],
+      "errors_side_effects": "Input: built package/profile; output: archive path; errors: missing build directory or tar failure is nonzero; side effects: one archive is created under artifacts.",
+      "public_discriminator": "Archive exists with the documented name.",
+      "private_discriminator": "Packaging an unbuilt profile fails and does not create an empty archive.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/artifact.sh:6-42",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-32/public.sh:1-6",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-32/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Call tar over the already-owned build directory.",
+      "difficulty_risk": "low; path and version quoting are explicit."
+    },
+    {
+      "round": 33,
+      "title": "Include dependency metadata in artifacts",
+      "requirement": "Write deps.manifest inside the build profile listing each direct dependency and parsed version before archiving.",
+      "one_behavior_delta": "Artifacts carry reproducible direct dependency version metadata.",
+      "preconditions": [
+        "R32 artifact creation; R6 direct dependencies"
+      ],
+      "observable_examples": [
+        "app archive contains build/release/deps.manifest with libbase=1.0"
+      ],
+      "errors_side_effects": "Input: package/profile manifests; output: metadata file and archive; errors: missing dependency manifest aborts packaging; side effects: profile metadata is rewritten before tar.",
+      "public_discriminator": "Archive member contains expected dependency/version lines.",
+      "private_discriminator": "Dependency lines are direct-only and deterministic regardless of parser environment state.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/artifact.sh:20-34",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-33/public.sh:1-7",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-33/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Populate one text file before the existing tar call.",
+      "difficulty_risk": "medium; parser state must be restored after reading dependencies."
+    },
+    {
+      "round": 34,
+      "title": "Verify archive members",
+      "requirement": "Add ./forge artifact verify PATH to reject a corrupt archive and require the expected build directory and deps.manifest members.",
+      "one_behavior_delta": "Artifact output has a local integrity and required-content check.",
+      "preconditions": [
+        "R33 metadata-bearing archive"
+      ],
+      "observable_examples": [
+        "verify succeeds for a produced archive and fails for a truncated tarball"
+      ],
+      "errors_side_effects": "Input: archive path; output: verification status; errors: unreadable/corrupt/missing-member archive exits nonzero; side effects: reads only.",
+      "public_discriminator": "Valid archive prints verified; corrupt archive prints a diagnostic.",
+      "private_discriminator": "An archive with a build file but no deps.manifest is rejected.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/artifact.sh:32-42",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-34/public.sh:1-4",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-34/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Use tar listing/extract status and exact member checks.",
+      "difficulty_risk": "medium; archive member paths need normalized matching."
+    },
+    {
+      "round": 35,
+      "title": "Compute artifact checksums",
+      "requirement": "Add ./forge artifact checksum PATH to print the SHA256 digest of the archive bytes.",
+      "one_behavior_delta": "Artifact identity is available for reproducibility checks.",
+      "preconditions": [
+        "R34 verification"
+      ],
+      "observable_examples": [
+        "checksum prints a 64-hex digest followed by the archive path"
+      ],
+      "errors_side_effects": "Input: archive path; output: digest line; errors: missing/unreadable path exits nonzero; side effects: none.",
+      "public_discriminator": "Digest matches sha256sum for the same bytes.",
+      "private_discriminator": "Changing one archive byte changes the reported digest and does not silently use a cached value.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/cache.sh:13-36",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-35/public.sh:1-6",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-35/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One sha256sum invocation and output formatter.",
+      "difficulty_risk": "low; no persistence required."
+    },
+    {
+      "round": 36,
+      "title": "Emit a deterministic text build report",
+      "requirement": "Add ./forge report to print one deterministic row per package containing version, type, build status, and cache status.",
+      "one_behavior_delta": "Build and cache state are summarized in stable package rows for human inspection.",
+      "preconditions": [
+        "R29 cache status; R32 artifacts optional"
+      ],
+      "observable_examples": [
+        "report includes package/version/type/status/cached columns with one row for every package"
+      ],
+      "errors_side_effects": "Input: repository/profile; output: text rows; errors: invalid profile fails; side effects: reads only.",
+      "public_discriminator": "Report has a stable header and one row per package.",
+      "private_discriminator": "Rows are sorted and status values agree with cache status rather than directory existence alone; totals are not required by this round.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/reporter.sh:4-45",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-36/public.sh:1-5",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-36/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Format existing parsed metadata and status helpers into sorted rows; aggregate totals are left to the machine-readable report round.",
+      "difficulty_risk": "low; deterministic columns are the contract."
+    },
+    {
+      "round": 37,
+      "title": "Scope reports by profile",
+      "requirement": "Make ./forge report --profile PROFILE use only that profile's build and cache state.",
+      "one_behavior_delta": "Debug and release report rows do not contaminate each other.",
+      "preconditions": [
+        "R36 text report; R17 profiles"
+      ],
+      "observable_examples": [
+        "release report says cached while debug report says no_cache for the same package"
+      ],
+      "errors_side_effects": "Input: profile; output: profile-specific report; errors: unsupported profile exits nonzero; side effects: reads only.",
+      "public_discriminator": "Changing profile changes only profile-dependent status fields.",
+      "private_discriminator": "A build directory for another profile cannot make the selected profile appear built.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/reporter.sh:22-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-37/public.sh:1-7",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-37/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Thread profile through the report's status/build checks.",
+      "difficulty_risk": "low; default profile behavior must remain explicit."
+    },
+    {
+      "round": 38,
+      "title": "Export a JSON build report",
+      "requirement": "Add ./forge report --json to emit valid JSON containing profile, package rows, cache state, and totals.",
+      "one_behavior_delta": "The same report state is consumable by scripts without parsing columns.",
+      "preconditions": [
+        "R37 profile-scoped text report"
+      ],
+      "observable_examples": [
+        "report --json parses as JSON and contains packages array and profile field"
+      ],
+      "errors_side_effects": "Input: profile/repository; output: valid deterministic JSON; errors: serialization/read failure is nonzero; side effects: none.",
+      "public_discriminator": "JSON keys and row values represent the text report state.",
+      "private_discriminator": "Repeated JSON reports are byte-identical and package names are escaped safely.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/reporter.sh:4-45",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-38/public.sh:1-5",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-38/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Use a small shell JSON encoder for known fields, avoiding a new runtime dependency.",
+      "difficulty_risk": "medium; escaping package metadata is the main edge."
+    },
+    {
+      "round": 39,
+      "title": "Validate one manifest against build rules",
+      "requirement": "Add ./forge validate NAME to check required name/version/type/build command fields, package directory, source directory, and Makefile before building.",
+      "one_behavior_delta": "Invalid package configuration is rejected before a compiler invocation.",
+      "preconditions": [
+        "R38 JSON report; R19 real build"
+      ],
+      "observable_examples": [
+        "a manifest missing version fails validation with a field-specific error"
+      ],
+      "errors_side_effects": "Input: package; output: valid status; errors: missing/invalid fields or required files exit nonzero; side effects: no build/cache/artifact writes.",
+      "public_discriminator": "Valid fixture passes and invalid fixture identifies the missing rule.",
+      "private_discriminator": "Validation invokes no build command and rejects a command pointing outside the package directory.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/lib/manifest.sh:13-58",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-39/public.sh:1-7",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-39/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Add read-only checks before the executor; no schema generator needed.",
+      "difficulty_risk": "medium; command/path checks must not reject valid fixture Makefiles."
+    },
+    {
+      "round": 40,
+      "title": "Diagnose the repository graph and tools",
+      "requirement": "Add ./forge diagnose to validate all manifests, the acyclic graph, and availability of bash, tar, sha256sum, and cc in one deterministic report.",
+      "one_behavior_delta": "A user can distinguish repository configuration failures from build failures before execution.",
+      "preconditions": [
+        "R39 package validation; R12 cycle detection"
+      ],
+      "observable_examples": [
+        "diagnose reports package count, graph status, and each required tool"
+      ],
+      "errors_side_effects": "Input: repository and PATH; output: deterministic diagnostics; errors: any failed check returns nonzero; side effects: no build/cache/artifact writes.",
+      "public_discriminator": "Healthy fixture reports all checks passed.",
+      "private_discriminator": "A missing tool or cycle is named and diagnose does not invoke compiler build commands.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/forge:8-21",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-40/public.sh:1-8",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-40/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Compose existing validation, graph, and command -v checks.",
+      "difficulty_risk": "medium; failure aggregation must preserve deterministic order."
+    },
+    {
+      "round": 41,
+      "title": "Publish the all-target report only after success",
+      "requirement": "Make ./forge build --all --profile PROFILE execute the complete dependency plan and publish its report only after every package succeeds; on any failure, retain the previous report and do not publish a partial one.",
+      "one_behavior_delta": "All-target execution gets an atomic report-publication boundary.",
+      "preconditions": [
+        "R40 diagnose; per-package build, cache, report, and cleanup commands"
+      ],
+      "observable_examples": [
+        "A successful clean build writes a report listing every package; a later failing package leaves the prior report byte-identical and publishes no partial report."
+      ],
+      "errors_side_effects": "Input: repository/profile; output: complete build outputs/cache and a report only on success; errors: any graph/compiler failure is nonzero and preserves the prior report; side effects: real compiler/build outputs and cache updates for attempted packages, but no report replacement on failure.",
+      "public_discriminator": "A successful --all run publishes a report, while a forced failure leaves the prior report unchanged and returns nonzero.",
+      "private_discriminator": "A downstream package is not invoked after a failed prerequisite and a temporary report is not renamed into place on failure.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/environment/app/forge:40-57",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/tests/rounds/round-41/public.sh:1-4",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/repair-forgekit-k41-v5.3-builder/steps/round-41/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Add a temporary report path and success-only rename around the already-tested all-target loop; no new subsystem.",
+      "difficulty_risk": "medium; failure cleanup and atomic publication must not erase the prior report."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Allow a dependency item in package.forge to carry a version constraint (NAME>=V, NAME<=V, NAME=V; dotted-decimal, numeric component-wise comparison with missing components as 0) that every graph-reading command sees as the bare NAME, that is enforced against the dependency's version field exactly like an unknown dependency edge (nonzero, nothing built or written, diagnostic naming the declaring package and the item as written) for violated or malformed constraints, and that never leaks into output or deps.manifest.",
+      "independent_behavior": "Dependency item syntax flows through manifest parsing, graph validation, planning, cache records and artifact metadata consistently.",
+      "base_precondition": "Canonical41 treats every deps item as a bare package name resolved through one manifest/graph pipeline.",
+      "gold_discriminator": "Gold parses constrained items once, hands bare names to every graph command, cache record and deps.manifest, and rejects violated or malformed constraints in the shared graph validation.",
+      "partial_mutant": "Mutant strips constraints but enforces them only in build, or accepts malformed constraints, or compares versions lexicographically.",
+      "public_behavior": "Satisfied constraints give output identical to the bare-name graph, stale dep keeps the bare name, deps.manifest keeps the actual version, and every listed command rejects violated, malformed and unknown-edge constraints without building.",
+      "regression_scope": "Bare-name manifests, plan order, cache statuses, reports and artifacts behave exactly as canonical41."
+    },
+    {
+      "future": 2,
+      "requirement": "Add a manifest alias list so any package can be named by an alias: every command argument that names a package and every deps item resolves an alias to the canonical package name before anything else, all output, directories, cache records, archives and deps.manifest use the canonical name, and duplicate, colliding or malformed aliases make the graph invalid (rejected by every graph-reading command, validate and diagnose, with the alias in the diagnostic).",
+      "independent_behavior": "Package name resolution is applied consistently at every command argument and dependency edge.",
+      "base_precondition": "Canonical41 looks packages up by directory name in each command and in the shared graph.",
+      "gold_discriminator": "Gold resolves aliases once (alias map built from the manifests) and applies it at every named-package argument and deps edge, and validates the alias set in graph loading.",
+      "partial_mutant": "Mutant resolves aliases only for build and artifact, or silently ignores duplicate and colliding aliases.",
+      "public_behavior": "An alias answers exactly like the canonical name for every listed command, aliased dependencies produce the canonical graph, build/clean/invalidate/artifact through aliases touch only canonical paths, and invalid alias declarations are rejected everywhere.",
+      "regression_scope": "Repositories without alias keys, cache, report and artifact output and every canonical41 round are unchanged."
+    },
+    {
+      "future": 3,
+      "requirement": "Add an `ignore` manifest key (comma-separated src/ globs where * also matches /) that excludes matching files from that package's content digest everywhere the digest is used (build cache decisions, cache status, report and report --json, and the digests dependents record for it), rejects patterns that do not start with src/, contain whitespace or a .. component in every graph-reading command, validate and diagnose, and leaves packages without ignore unchanged.",
+      "independent_behavior": "A manifest digest-input policy flows through cache decisions, status, reports and dependent invalidation.",
+      "base_precondition": "Canonical41 hashes package.forge, Makefile and every file below src/ through one digest used by build, status, report and dependents.",
+      "gold_discriminator": "Gold filters the single own-digest computation by the package's ignore list so build, status, report and dependent records agree, and validates patterns in graph validation and validate.",
+      "partial_mutant": "Mutant honors ignore only for the package's own digest and not for the digest dependents record, or accepts invalid patterns.",
+      "public_behavior": "Editing, adding or deleting an ignored file keeps the package and its dependents cached with no rebuild; any other change still rebuilds in order; invalid patterns are rejected without building.",
+      "regression_scope": "Packages without ignore keep identical digests, statuses, reports, artifacts and every canonical41 round."
+    },
+    {
+      "future": 4,
+      "requirement": "Add the FORGE_PROFILE environment variable as the profile of every command that accepts --profile when the flag is omitted (build in all forms, clean --package, cache status, cache invalidate, artifact NAME, report, report --json): the flag wins and an invalid value is then not examined, empty or unset changes nothing, an unsupported value is rejected by exactly those commands with 'unsupported profile' and the value without side effects, and profile-less commands ignore it.",
+      "independent_behavior": "A default-profile policy applies consistently to every command that selects a build profile.",
+      "base_precondition": "Canonical41 selects the profile separately in each command (default release, all profiles, or required).",
+      "gold_discriminator": "Gold resolves the omitted profile from FORGE_PROFILE at every profile-accepting command, with the flag taking precedence and unsupported values rejected through the usual profile validation.",
+      "partial_mutant": "Mutant honors FORGE_PROFILE only for build, or silently falls back to the default for an unsupported value.",
+      "public_behavior": "FORGE_PROFILE answers like an explicit --profile for report, cache status, dry-run, build, artifact, clean and cache invalidate, the flag wins, and unsupported values are rejected without side effects.",
+      "regression_scope": "Without FORGE_PROFILE every command behaves exactly as canonical41."
+    },
+    {
+      "future": 5,
+      "requirement": "Add a repository lock file .forge.lock (first line: owner PID) held by every mutating command (build except --dry-run, clean, cache invalidate, artifact NAME): a lock owned by a live process makes them fail with 'locked' and the PID and no side effects (even when there would be nothing to do) while read-only commands keep working, stale/empty/malformed locks are replaced, and the lock is removed on success and on every failure.",
+      "independent_behavior": "Mutating commands are serialized through one lock lifecycle (acquire, reject, stale takeover, release on every exit path).",
+      "base_precondition": "Canonical41 mutating commands write the repository without any coordination.",
+      "gold_discriminator": "Gold acquires the lock after argument validation in every mutating command, releases it from an EXIT trap, and treats non-live owners as stale.",
+      "partial_mutant": "Mutant locks only build, or does not release the lock on failure paths, or treats every existing lock file as live.",
+      "public_behavior": "While a build holds the lock every other mutating command is rejected with the owner PID and no side effects, read-only commands work, stale locks are replaced, and no lock remains after any run.",
+      "regression_scope": "Without a competing lock every command behaves exactly as canonical41."
+    }
+  ],
+  "risks": [
+    "Shell quoting and command execution must remain constrained to package-local build commands; no hidden deployment or network behavior is allowed.",
+    "Deterministic ordering must be enforced at package discovery, dependency traversal, report serialization, and archive metadata boundaries.",
+    "Cleanup and cache invalidation are destructive; tests must prove source preservation and profile/path confinement.",
+    "The reference implementation must use real cc/tar/sha256sum calls and small fixtures rather than mocked compiler outcomes."
+  ],
+  "review_status": "draft"
+}

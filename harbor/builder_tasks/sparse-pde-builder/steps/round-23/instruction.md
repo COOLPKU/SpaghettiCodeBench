@@ -1,0 +1,3 @@
+# Round 23 — Neumann boundary records
+
+Extend `BoundarySpec` with `int boundary_set_neumann(BoundarySpec *,BoundarySide,const double *flux,size_t length,double spacing)`, `int boundary_get_type(const BoundarySpec *,BoundarySide)`, and owned flux arrays. Use `BOUNDARY_NEUMANN` as the returned type. Flux lengths are left/right `ny`, bottom/top `nx`; spacing and flux values are finite and spacing is positive. Setters copy caller data and reject invalid side/type/length/spacing before mutation. Document outward-normal signs: left/bottom use the negative coordinate direction and right/top the positive direction.

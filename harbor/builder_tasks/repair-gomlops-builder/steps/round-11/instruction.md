@@ -1,0 +1,1 @@
+Allow the lifecycle transition staging→production and reject every transition not declared in the lifecycle table, including development→production and archived→staging. Invalid requests leave stage and persisted state unchanged.

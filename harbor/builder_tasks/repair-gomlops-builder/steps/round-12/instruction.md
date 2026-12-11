@@ -1,0 +1,1 @@
+When promoting a staging version to production, archive any other production version of the same model before publishing the target. The successful multi-record change persists atomically; invalid targets leave every stage unchanged.

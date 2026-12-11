@@ -1,0 +1,1 @@
+Add `Registry.GetVersion(modelName string, versionNum int) (Version, error)`. Return the requested detached version, including its maps and tags; unknown models and unknown version numbers each return errors without mutation.

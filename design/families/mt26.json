@@ -1,0 +1,1028 @@
+{
+  "family": "mt26",
+  "namespace": "datashelf",
+  "vertical_slice": "A read-only local data root resolves confined relative targets under a copied configuration, applies a deny-or-follow-inside symlink policy, and exposes bounded open, text, byte, line, chunk, URI, CSV, JSON, and JSON Lines convenience reads plus metadata and manifest verification.",
+  "excluded_product_surfaces": [
+    "No DVC tracking, stage files, dependency graphs, checkouts, cache objects, revisions, or Git/SCM integration.",
+    "No remotes, cloud storage, downloads, uploads, credentials, or network access.",
+    "No write, copy, move, or delete API; the product opens existing local files read-only.",
+    "No experiment queue, pipeline execution, CLI, generated DVC compatibility layer, or general-purpose filesystem abstraction."
+  ],
+  "risks": [
+    "The slice is deliberately a small local reader, not a DVC API shim; evaluator fixtures must assert only the declared datashelf contract.",
+    "Symlink behavior is tested on POSIX fixtures; deny and follow-inside are explicit, and an escaping symlink is always rejected.",
+    "Text line behavior distinguishes preserved raw terminators from universal-newline decoding so CRLF fixtures remain deterministic.",
+    "CSV/JSON conveniences are bounded to standard-library parsing; malformed input propagates the original parser exception or the declared JSONL diagnostic."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt26-dvc-api-k41-v5.3-builder",
+  "seed": {
+    "runtime": "Python 3.10+; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Bind a data root",
+      "requirement": "Add `DataRoot(root, *, symlinks='deny', config=None)` in the `datashelf` namespace. It stores the resolved absolute directory in the read-only `root` property. A missing root raises `FileNotFoundError`, a non-directory raises `NotADirectoryError`, and a symlink policy other than the default `'deny'` raises `ValueError` until that policy is added later.",
+      "one_behavior_delta": "Bind a data root",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`DataRoot(tmp_path).root == tmp_path.resolve()`.",
+        "`DataRoot(tmp_path / 'missing')` raises `FileNotFoundError`."
+      ],
+      "errors_side_effects": "Construction never writes files; missing and non-directory roots fail before any read.",
+      "public_discriminator": "Round 1 public test exercises bind a data root with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 1 cumulative reference implements bind a data root and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-1/tests/test_round_01.py:16-19",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-1/instruction.md:1-6"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: constructor validation and one stored Path."
+    },
+    {
+      "round": 2,
+      "title": "Resolve confined relative paths",
+      "requirement": "Add `resolve(path)` to `DataRoot`. Relative string or path-like targets resolve beneath `root`; `.` resolves to the root itself. Absolute targets and targets that escape through `..` raise `RootEscapeError`, a `ValueError` subclass whose `path` attribute preserves the original argument. Resolution is lexical at this round and does not open the file.",
+      "one_behavior_delta": "Resolve confined relative paths",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.resolve('nested/file.txt') == root.root / 'nested' / 'file.txt'`.",
+        "`root.resolve('../outside.txt')` raises `RootEscapeError` with `.path == '../outside.txt'`."
+      ],
+      "errors_side_effects": "Escaping targets are rejected before filesystem access; no files are created.",
+      "public_discriminator": "Round 2 public test exercises resolve confined relative paths with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 2 cumulative reference implements resolve confined relative paths and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:16-23",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-1/instruction.md:1-6"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: normalize one joined path and compare its parents."
+    },
+    {
+      "round": 3,
+      "title": "Deny symlinks by default",
+      "requirement": "Add `SymlinkPolicyError` and enforce the default `symlinks='deny'` policy in `resolve`. If the final component or any intermediate component of a target is a symbolic link, `resolve` raises `SymlinkPolicyError` carrying the original target path. Other policy strings raise `ValueError` at construction.",
+      "one_behavior_delta": "Deny symlinks by default",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "A regular file resolves normally while `link.txt` pointing at it raises `SymlinkPolicyError`.",
+        "`DataRoot(tmp_path, symlinks='unknown')` raises `ValueError`."
+      ],
+      "errors_side_effects": "Denied symlinks are never followed or opened; the error is deterministic and read-only.",
+      "public_discriminator": "Round 3 public test exercises deny symlinks by default with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 3 cumulative reference implements deny symlinks by default and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-1/tests/test_round_01.py:16-23",
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:16-23"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: inspect path components with `Path.is_symlink`."
+    },
+    {
+      "round": 4,
+      "title": "Follow symlinks that stay inside",
+      "requirement": "Accept `symlinks='inside'`. In this mode a symlink component is allowed only when its resolved target is the data root or lies below it; an escaping symlink raises `RootEscapeError`. The default `'deny'` policy and its error remain unchanged.",
+      "one_behavior_delta": "Follow symlinks that stay inside",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "A link to `inside/target.txt` resolves and its bytes are readable.",
+        "A link whose target is outside the root raises `RootEscapeError`."
+      ],
+      "errors_side_effects": "Inside links are followed for this root only; escaping links are rejected before opening.",
+      "public_discriminator": "Round 4 public test exercises follow symlinks that stay inside with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 4 cumulative reference implements follow symlinks that stay inside and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-1/instruction.md:1-6",
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:16-23"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: compare each symlink's resolved target with the stored root."
+    },
+    {
+      "round": 5,
+      "title": "Copy configuration on construction",
+      "requirement": "Add the read-only `config` property. The constructor recursively copies the supplied mapping, and each `config` access returns a fresh deep copy. Mutating the caller's mapping or a returned snapshot cannot change the root or a later snapshot. No config means an empty mapping.",
+      "one_behavior_delta": "Copy configuration on construction",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.config == {'encoding': 'utf-8', 'nested': {'items': [1, 2]}}` for the same input.",
+        "Appending to `root.config['nested']['items']` does not affect the next snapshot."
+      ],
+      "errors_side_effects": "Config is copied, never shared; construction performs no I/O beyond root validation.",
+      "public_discriminator": "Round 5 public test exercises copy configuration on construction with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 5 cumulative reference implements copy configuration on construction and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:16-23",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-1/instruction.md:1-6"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: one `deepcopy` in the constructor and one in the property."
+    },
+    {
+      "round": 6,
+      "title": "Open a confined file in binary mode",
+      "requirement": "Add `open_bytes(path)` returning a binary file object for an existing target. The target goes through `resolve`, so root confinement and the active symlink policy apply. A missing file raises `FileNotFoundError`; the caller owns the returned stream.",
+      "one_behavior_delta": "Open a confined file in binary mode",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`with root.open_bytes('data.bin') as stream: stream.read() == b'\\x00abc'`.",
+        "An escaping target raises `RootEscapeError` before opening."
+      ],
+      "errors_side_effects": "Returns a new binary stream; no file content is copied or modified.",
+      "public_discriminator": "Round 6 public test exercises open a confined file in binary mode with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 6 cumulative reference implements open a confined file in binary mode and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:27-32",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-1/tests/test_round_01.py:16-19"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: delegate to `resolve` and `open(..., 'rb')`."
+    },
+    {
+      "round": 7,
+      "title": "Read complete binary content",
+      "requirement": "Add `read_bytes(path)` returning the complete raw bytes of a confined file. Empty files return `b''`. Missing files, escaping paths, and active symlink-policy errors propagate from the binary open.",
+      "one_behavior_delta": "Read complete binary content",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.read_bytes('data.bin') == b'abcdef'`.",
+        "`root.read_bytes('empty.bin') == b''`."
+      ],
+      "errors_side_effects": "The stream is closed before return; no other files are touched.",
+      "public_discriminator": "Round 7 public test exercises read complete binary content with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 7 cumulative reference implements read complete binary content and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:27-32",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-1/instruction.md:1-6"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: read one already-confined stream."
+    },
+    {
+      "round": 8,
+      "title": "Open text with a configured encoding",
+      "requirement": "Add `open_text(path, *, encoding=None, newline=None)` returning a text stream. When `encoding` is omitted, use the root config's `encoding` value, falling back to `'utf-8'`; an explicit encoding wins. `newline` is forwarded to Python's text open unchanged. Root confinement and symlink policy apply.",
+      "one_behavior_delta": "Open text with a configured encoding",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "Config `{'encoding': 'latin-1'}` decodes `b'caf\\xe9'` as `'café'`.",
+        "`newline=''` preserves `'a\\r\\nb\\r\\n'`, while `newline=None` normalizes it to `'a\\nb\\n'`."
+      ],
+      "errors_side_effects": "Returns a new text stream; decoding failures propagate as `UnicodeDecodeError`.",
+      "public_discriminator": "Round 8 public test exercises open text with a configured encoding with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 8 cumulative reference implements open text with a configured encoding and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:122-127",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-2/instruction.md:1-6"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: choose an encoding and delegate to `open`."
+    },
+    {
+      "round": 9,
+      "title": "Read complete text content",
+      "requirement": "Add `read_text(path, *, encoding=None)` returning the complete decoded text using the same encoding policy as `open_text`. The stream is closed before return. Invalid bytes propagate the standard `UnicodeDecodeError`.",
+      "one_behavior_delta": "Read complete text content",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "Latin-1 config reads `b'caf\\xe9'` as `'café'`.",
+        "ASCII decoding of UTF-8 `'naïve'` raises `UnicodeDecodeError`."
+      ],
+      "errors_side_effects": "Read-only; no newline rewriting beyond the text stream's default universal newline mode.",
+      "public_discriminator": "Round 9 public test exercises read complete text content with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 9 cumulative reference implements read complete text content and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:27-32",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-2/instruction.md:1-6"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: read one text stream to EOF."
+    },
+    {
+      "round": 10,
+      "title": "Describe a target with metadata",
+      "requirement": "Add `metadata(path)` returning a mapping with exactly `path`, `size`, and `kind`. `path` is the original argument as text, files have their byte size and `kind='file'`, directories have `size=None` and `kind='directory'`. Missing targets raise `FileNotFoundError`.",
+      "one_behavior_delta": "Describe a target with metadata",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.metadata('data.bin') == {'path': 'data.bin', 'size': 6, 'kind': 'file'}`.",
+        "`root.metadata('nested') == {'path': 'nested', 'size': None, 'kind': 'directory'}`."
+      ],
+      "errors_side_effects": "Read-only stat; root and symlink policy apply before the stat.",
+      "public_discriminator": "Round 10 public test exercises describe a target with metadata with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 10 cumulative reference implements describe a target with metadata and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:242-256",
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:366-375"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: resolve, stat, and classify one target."
+    },
+    {
+      "round": 11,
+      "title": "Digest raw file bytes",
+      "requirement": "Add `digest(path, algorithm='sha256')` returning lowercase hexadecimal output for the complete raw file. Use `hashlib.new` and update it incrementally; unsupported algorithm names propagate `ValueError` from `hashlib`. Empty files hash their empty byte string.",
+      "one_behavior_delta": "Digest raw file bytes",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.digest('data.bin') == hashlib.sha256(b'abcdef').hexdigest()`.",
+        "`root.digest('data.bin', 'md5') == hashlib.md5(b'abcdef').hexdigest()`."
+      ],
+      "errors_side_effects": "Read-only; the selected algorithm is not persisted.",
+      "public_discriminator": "Round 11 public test exercises digest raw file bytes with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 11 cumulative reference implements digest raw file bytes and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:39-47",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-8/instruction.md:1-3"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: incremental hashing over an existing binary stream."
+    },
+    {
+      "round": 12,
+      "title": "Expose an absolute file URI",
+      "requirement": "Add `file_uri(path)` returning the absolute `file://` URI for an existing file using `Path.as_uri()`. Spaces and other characters are percent-encoded by the standard library. Missing targets raise `FileNotFoundError`; escaping targets raise `RootEscapeError`.",
+      "one_behavior_delta": "Expose an absolute file URI",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.file_uri('space name.txt') == (root.root / 'space name.txt').as_uri()`.",
+        "The URI ends with `space%20name.txt`."
+      ],
+      "errors_side_effects": "No network access and no file writes; only an existing file is described.",
+      "public_discriminator": "Round 12 public test exercises expose an absolute file uri with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 12 cumulative reference implements expose an absolute file uri and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-1/tests/test_round_01.py:16-19",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-1/instruction.md:1-6"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: resolve and call `Path.as_uri`."
+    },
+    {
+      "round": 13,
+      "title": "Iterate text lines with raw terminators",
+      "requirement": "Add lazy `iter_lines(path)` that yields text lines in file order with their original line terminators, including `\\r\\n`, and without adding a terminator to a final unterminated line. The returned object is its own iterator; the stream stays open only while iterating.",
+      "one_behavior_delta": "Iterate text lines with raw terminators",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "For `a\\nb\\r\\nc`, `list(root.iter_lines('lines.txt')) == ['a\\n', 'b\\r\\n', 'c']`.",
+        "`iter(root.iter_lines('lines.txt')) is root.iter_lines('lines.txt')` is false for two calls but each result is an iterator."
+      ],
+      "errors_side_effects": "Read-only lazy stream; closing or exhausting the generator releases the file.",
+      "public_discriminator": "Round 13 public test exercises iterate text lines with raw terminators with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 13 cumulative reference implements iterate text lines with raw terminators and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-2/instruction.md:1-6",
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:309-313"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: open with `newline=''` and iterate the text stream."
+    },
+    {
+      "round": 14,
+      "title": "Collect text lines into a list",
+      "requirement": "Add `read_lines(path)` returning `list(iter_lines(path))`. An empty file returns `[]`, and every line retains its original terminator exactly as the iterator produced it.",
+      "one_behavior_delta": "Collect text lines into a list",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.read_lines('lines.txt') == ['a\\n', 'b\\n']`.",
+        "`root.read_lines('empty.txt') == []`."
+      ],
+      "errors_side_effects": "Read-only; all lines are materialized in source order.",
+      "public_discriminator": "Round 14 public test exercises collect text lines into a list with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 14 cumulative reference implements collect text lines into a list and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:27-32",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-2/instruction.md:1-6"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: one `list` over the existing line iterator."
+    },
+    {
+      "round": 15,
+      "title": "Count physical lines from raw bytes",
+      "requirement": "Add `line_count(path)` counting newline bytes plus one for a final unterminated nonempty line. Empty content returns zero. The count uses raw bytes, so decoding is not attempted and arbitrary binary content is accepted.",
+      "one_behavior_delta": "Count physical lines from raw bytes",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`b'a\\nb\\nc'` counts as 3, `b'a\\n'` as 1, `b''` as 0, and `b'last'` as 1.",
+        "No text decoding error is raised for binary bytes."
+      ],
+      "errors_side_effects": "Read-only chunked scan; no line content is returned or stored.",
+      "public_discriminator": "Round 15 public test exercises count physical lines from raw bytes with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 15 cumulative reference implements count physical lines from raw bytes and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:321-331",
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:242-256"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: count `b'\\n'` bytes and handle the tail."
+    },
+    {
+      "round": 16,
+      "title": "Iterate raw byte lines",
+      "requirement": "Add lazy `iter_byte_lines(path)` yielding the raw lines of a binary file in order, keeping the `b'\\n'` terminator on terminated lines and returning a final unterminated line as is. Empty files yield nothing.",
+      "one_behavior_delta": "Iterate raw byte lines",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`list(root.iter_byte_lines('raw.bin')) == [b'a\\n', b'b\\x00c']`.",
+        "`list(root.iter_byte_lines('empty.bin')) == []`."
+      ],
+      "errors_side_effects": "Read-only binary stream; no decoding or newline translation.",
+      "public_discriminator": "Round 16 public test exercises iterate raw byte lines with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 16 cumulative reference implements iterate raw byte lines and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:53-64",
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:321-331"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: iterate an existing binary stream."
+    },
+    {
+      "round": 17,
+      "title": "Stream bounded byte chunks",
+      "requirement": "Add lazy `iter_chunks(path, chunk_size=65536)` yielding raw chunks no larger than `chunk_size` until EOF. A non-integer, boolean, zero, or negative `chunk_size` raises `ValueError` when iteration begins. Empty files yield nothing.",
+      "one_behavior_delta": "Stream bounded byte chunks",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`list(root.iter_chunks('blob.bin', 2)) == [b'ab', b'cd', b'ef']`.",
+        "`list(root.iter_chunks('blob.bin', 0))` raises `ValueError`."
+      ],
+      "errors_side_effects": "The binary stream is closed on exhaustion or generator close; the file is not modified.",
+      "public_discriminator": "Round 17 public test exercises stream bounded byte chunks with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 17 cumulative reference implements stream bounded byte chunks and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:53-64",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-12/instruction.md:1-3"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: validate the size and read fixed-size chunks."
+    },
+    {
+      "round": 18,
+      "title": "Collect chunks under a byte limit",
+      "requirement": "Add `read_chunks(path, chunk_size=65536, *, max_bytes=None)` joining `iter_chunks` output. `None` means unlimited. A nonnegative `max_bytes` is enforced incrementally and exceeding it raises `ValueError` without returning partial data. Invalid limits raise `ValueError`; an empty file returns `b''`.",
+      "one_behavior_delta": "Collect chunks under a byte limit",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.read_chunks('blob.bin', 2, max_bytes=6) == b'abcdef'`.",
+        "`root.read_chunks('blob.bin', 2, max_bytes=5)` raises `ValueError`."
+      ],
+      "errors_side_effects": "No partial value is returned after the limit is exceeded; no writes.",
+      "public_discriminator": "Round 18 public test exercises collect chunks under a byte limit with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 18 cumulative reference implements collect chunks under a byte limit and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:65-78",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-13/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: accumulate chunks and compare a running total."
+    },
+    {
+      "round": 19,
+      "title": "Read a bounded byte range",
+      "requirement": "Add `read_range(path, start, length=None)` seeking to a nonnegative byte offset and returning at most `length` bytes, or everything through EOF when `length` is `None`. A negative or non-integer `start`/`length`, or a boolean, raises `ValueError`; offsets beyond EOF return `b''`.",
+      "one_behavior_delta": "Read a bounded byte range",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.read_range('blob.bin', 2, 3) == b'cde'`.",
+        "`root.read_range('blob.bin', 10) == b''`."
+      ],
+      "errors_side_effects": "Read-only seek; no data before `start` is returned.",
+      "public_discriminator": "Round 19 public test exercises read a bounded byte range with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 19 cumulative reference implements read a bounded byte range and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:79-89",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-14/instruction.md:1-2"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: validate offsets, seek, and read."
+    },
+    {
+      "round": 20,
+      "title": "Read a prefix with optional exact length",
+      "requirement": "Add `read_prefix(path, length, *, exact=False)` returning up to `length` bytes from offset zero. Validate `length` as a nonnegative non-bool integer. With `exact=True`, fewer than `length` available bytes raises `EOFError`; otherwise the short prefix is returned.",
+      "one_behavior_delta": "Read a prefix with optional exact length",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.read_prefix('blob.bin', 4) == b'abcd'`.",
+        "`root.read_prefix('blob.bin', 99, exact=True)` raises `EOFError`."
+      ],
+      "errors_side_effects": "Read-only; no more than `length` bytes are read.",
+      "public_discriminator": "Round 20 public test exercises read a prefix with optional exact length with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 20 cumulative reference implements read a prefix with optional exact length and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:298-308",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-36/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: one bounded read plus a length check."
+    },
+    {
+      "round": 21,
+      "title": "Read many files in input order",
+      "requirement": "Add `read_many(paths)` returning ordered `(original_path, bytes)` pairs. Duplicate paths are retained and each value is a complete binary read. Missing files and policy violations propagate from the underlying read.",
+      "one_behavior_delta": "Read many files in input order",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.read_many(['a.txt', 'b.txt', 'a.txt'])` returns three pairs in that order.",
+        "A missing path raises `FileNotFoundError`."
+      ],
+      "errors_side_effects": "No deduplication, sorting, or caching; reads happen in input order.",
+      "public_discriminator": "Round 21 public test exercises read many files in input order with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 21 cumulative reference implements read many files in input order and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:27-32",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-8/instruction.md:1-3"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: iterate paths and call the existing byte read."
+    },
+    {
+      "round": 22,
+      "title": "Read many files explicitly as bytes",
+      "requirement": "Add `read_many_bytes(paths)` with the same ordered raw-byte pair contract as `read_many`. Drags no text decoding, and an empty path list returns `[]`.",
+      "one_behavior_delta": "Read many files explicitly as bytes",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.read_many_bytes(['b.txt', 'a.txt']) == [('b.txt', b'B'), ('a.txt', b'A')]`.",
+        "`root.read_many_bytes([]) == []`."
+      ],
+      "errors_side_effects": "Read-only ordered batch; duplicates are preserved.",
+      "public_discriminator": "Round 22 public test exercises read many files explicitly as bytes with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 22 cumulative reference implements read many files explicitly as bytes and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:33-38",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-9/instruction.md:1-2"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: delegate to the binary batch read."
+    },
+    {
+      "round": 23,
+      "title": "Read many files as text",
+      "requirement": "Add `read_many_text(paths, *, encoding=None)` returning ordered `(original_path, str)` pairs. The encoding policy is the same as `read_text`, including the config default, and duplicates and source order are preserved.",
+      "one_behavior_delta": "Read many files as text",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "Latin-1 config reads two occurrences of `latin.txt` as `'café'` each.",
+        "An empty path list returns `[]`."
+      ],
+      "errors_side_effects": "Text decoding is applied per file; failures propagate `UnicodeDecodeError`.",
+      "public_discriminator": "Round 23 public test exercises read many files as text with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 23 cumulative reference implements read many files as text and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:309-313",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-37/instruction.md:1-3"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: ordered loop over the existing text read."
+    },
+    {
+      "round": 24,
+      "title": "Parse CSV rows lazily",
+      "requirement": "Add lazy `iter_csv(path, *, delimiter=',', encoding=None, **reader_options)` yielding `csv.reader` rows with `newline=''`. Standard CSV quoting and the supplied delimiter and reader options apply. The header is yielded as an ordinary row.",
+      "one_behavior_delta": "Parse CSV rows lazily",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`list(root.iter_csv('records.csv')) == [['id', 'name'], ['1', 'Ada'], ['2', 'Lin']]`.",
+        "`list(root.iter_csv('semi.csv', delimiter=';'))` parses semicolon fields."
+      ],
+      "errors_side_effects": "Read-only lazy text stream; CSV parsing errors propagate unchanged.",
+      "public_discriminator": "Round 24 public test exercises parse csv rows lazily with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 24 cumulative reference implements parse csv rows lazily and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:122-127",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-17/instruction.md:1-3"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: wrap `csv.reader` around `open_text`."
+    },
+    {
+      "round": 25,
+      "title": "Collect a complete CSV table",
+      "requirement": "Add `read_csv(path, *, delimiter=',', encoding=None, **reader_options)` returning `list(iter_csv(...))`. Empty input returns `[]`; parsing behavior is unchanged.",
+      "one_behavior_delta": "Collect a complete CSV table",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.read_csv('records.csv')` contains the header and two data rows.",
+        "`root.read_csv('empty.csv') == []`."
+      ],
+      "errors_side_effects": "Read-only; all rows are materialized in order.",
+      "public_discriminator": "Round 25 public test exercises collect a complete csv table with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 25 cumulative reference implements collect a complete csv table and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:128-132",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-18/instruction.md:1-2"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: materialize the existing CSV iterator."
+    },
+    {
+      "round": 26,
+      "title": "Read only the CSV header",
+      "requirement": "Add `csv_header(path, *, delimiter=',', encoding=None)` returning the first parsed row as a list without consuming the rest of the file. Empty input returns `[]`.",
+      "one_behavior_delta": "Read only the CSV header",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.csv_header('records.csv') == ['id', 'name']`.",
+        "`root.csv_header('empty.csv') == []`."
+      ],
+      "errors_side_effects": "Read-only; only the first row is requested from the CSV iterator.",
+      "public_discriminator": "Round 26 public test exercises read only the csv header with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 26 cumulative reference implements read only the csv header and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:133-146",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-19/instruction.md:1-2"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: take one item from `iter_csv` with a default."
+    },
+    {
+      "round": 27,
+      "title": "Project selected CSV columns",
+      "requirement": "Add `select_csv_columns(path, columns, *, delimiter=',', encoding=None)` using the first row as headers. Return one dictionary per data row, keyed in the requested column order. Empty input returns `[]`; the first requested header not present raises `KeyError(name)`.",
+      "one_behavior_delta": "Project selected CSV columns",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.select_csv_columns('records.csv', ['name']) == [{'name': 'Ada'}, {'name': 'Lin'}]`.",
+        "An unknown column raises `KeyError` whose first argument is that name."
+      ],
+      "errors_side_effects": "Only the requested columns are materialized; row order is preserved.",
+      "public_discriminator": "Round 27 public test exercises project selected csv columns with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 27 cumulative reference implements project selected csv columns and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:133-146",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-19/instruction.md:1-3"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: map header positions and build dictionaries."
+    },
+    {
+      "round": 28,
+      "title": "Filter CSV rows with a predicate",
+      "requirement": "Add lazy `filter_csv_rows(path, predicate, *, delimiter=',', encoding=None)` yielding header-keyed dictionaries for data rows whose `predicate(row)` is truthy. The header is not yielded, source order is preserved, and empty input yields nothing.",
+      "one_behavior_delta": "Filter CSV rows with a predicate",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "Selecting `row['id'] == '2'` yields only `{'id': '2', 'name': 'Lin'}`.",
+        "A false predicate yields an empty iterator."
+      ],
+      "errors_side_effects": "Read-only lazy iteration; predicate exceptions propagate.",
+      "public_discriminator": "Round 28 public test exercises filter csv rows with a predicate with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 28 cumulative reference implements filter csv rows with a predicate and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:147-159",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-20/instruction.md:1-3"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: zip header and row, call one predicate."
+    },
+    {
+      "round": 29,
+      "title": "Batch CSV records",
+      "requirement": "Add lazy `csv_batches(path, batch_size, *, delimiter=',', encoding=None)` yielding lists of header-keyed dictionaries; only the final batch may be shorter. A non-positive, boolean, or non-integer size raises `ValueError` when iteration begins. Empty input yields nothing.",
+      "one_behavior_delta": "Batch CSV records",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`list(root.csv_batches('records.csv', 1))` yields two one-row batches.",
+        "`list(root.csv_batches('records.csv', 0))` raises `ValueError`."
+      ],
+      "errors_side_effects": "Read-only; each record appears in exactly one batch in source order.",
+      "public_discriminator": "Round 29 public test exercises batch csv records with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 29 cumulative reference implements batch csv records and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:160-178",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-21/instruction.md:1-3"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: accumulate CSV dictionaries and flush at the size."
+    },
+    {
+      "round": 30,
+      "title": "Count CSV data rows",
+      "requirement": "Add `count_csv_rows(path, *, delimiter=',', encoding=None)` counting parsed data rows while excluding exactly one header row. Empty input and a header-only file both return zero; parsing errors propagate.",
+      "one_behavior_delta": "Count CSV data rows",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.count_csv_rows('records.csv') == 2`.",
+        "`root.count_csv_rows('header.csv') == 0`."
+      ],
+      "errors_side_effects": "Read-only; rows are counted without being returned.",
+      "public_discriminator": "Round 30 public test exercises count csv data rows with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 30 cumulative reference implements count csv data rows and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:179-185",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-22/instruction.md:1-3"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: skip one row and count the rest."
+    },
+    {
+      "round": 31,
+      "title": "Parse TSV rows lazily",
+      "requirement": "Add lazy `iter_tsv(path, *, encoding=None, **reader_options)` with tab-delimiter CSV semantics. Empty fields are preserved, and reader options are forwarded.",
+      "one_behavior_delta": "Parse TSV rows lazily",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`list(root.iter_tsv('table.tsv')) == [['a', 'b'], ['1', '2']]`.",
+        "A trailing empty field is returned as `''`, not dropped."
+      ],
+      "errors_side_effects": "Read-only lazy parsing; delimiter is fixed to a tab.",
+      "public_discriminator": "Round 31 public test exercises parse tsv rows lazily with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 31 cumulative reference implements parse tsv rows lazily and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:186-190",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-23/instruction.md:1-2"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: delegate to `iter_csv` with a tab delimiter."
+    },
+    {
+      "round": 32,
+      "title": "Decode one JSON document",
+      "requirement": "Add `read_json(path, *, encoding=None)` loading one complete JSON document through the text stream using `json.load`. Invalid JSON propagates `json.JSONDecodeError`; empty input is invalid.",
+      "one_behavior_delta": "Decode one JSON document",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.read_json('data.json') == {'a': [1, 2]}`.",
+        "`root.read_json('bad.json')` raises `json.JSONDecodeError`."
+      ],
+      "errors_side_effects": "Read-only single-document decode; no JSONL behavior is implied.",
+      "public_discriminator": "Round 32 public test exercises decode one json document with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 32 cumulative reference implements decode one json document and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:191-215",
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:309-313"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: one standard-library `json.load` call."
+    },
+    {
+      "round": 33,
+      "title": "Expose JSON Lines diagnostics",
+      "requirement": "Define `JSONLDecodeError(ValueError)` with public `line_number` and `cause` attributes. Its message names the one-based physical line and includes the original cause text. The class is the declared diagnostic for malformed JSON Lines records.",
+      "one_behavior_delta": "Expose JSON Lines diagnostics",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`JSONLDecodeError(7, ValueError('boom')).line_number == 7` and `.cause` is the original error.",
+        "The rendered message contains both `line 7` and `boom`."
+      ],
+      "errors_side_effects": "Pure value object; no file access and no mutation of the cause.",
+      "public_discriminator": "Round 33 public test exercises expose json lines diagnostics with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 33 cumulative reference implements expose json lines diagnostics and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:191-208",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-25/instruction.md:1-2"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: one ValueError subclass with two stored attributes."
+    },
+    {
+      "round": 34,
+      "title": "Decode JSON Lines records lazily",
+      "requirement": "Add lazy `iter_jsonl(path, *, encoding=None)` decoding each physical line independently. Blank lines are invalid. Malformed JSON raises `JSONLDecodeError` with the one-based physical `line_number`, the original `JSONDecodeError` as `.cause`, and exception chaining.",
+      "one_behavior_delta": "Decode JSON Lines records lazily",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "Two valid records decode in order, including a list value.",
+        "A malformed second line raises with `line_number == 2` and `__cause__ is cause`."
+      ],
+      "errors_side_effects": "Read-only lazy decode; earlier valid records may have been yielded before the error.",
+      "public_discriminator": "Round 34 public test exercises decode json lines records lazily with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 34 cumulative reference implements decode json lines records lazily and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:191-208",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-24/instruction.md:1-4"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: per-line `json.loads` with a wrapped decode error."
+    },
+    {
+      "round": 35,
+      "title": "Skip blank JSON Lines records",
+      "requirement": "Add lazy `iter_jsonl_nonblank(path, *, encoding=None)` ignoring whitespace-only physical lines while decoding every other line. Diagnostics still report the original one-based physical line numbers.",
+      "one_behavior_delta": "Skip blank JSON Lines records",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "Whitespace-only lines between two records are skipped and both records are yielded.",
+        "A malformed nonblank line reports its physical line number."
+      ],
+      "errors_side_effects": "Read-only lazy decode; only whitespace-only lines are skipped.",
+      "public_discriminator": "Round 35 public test exercises skip blank json lines records with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 35 cumulative reference implements skip blank json lines records and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:216-227",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-27/instruction.md:1-3"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: add a whitespace test before per-line decoding."
+    },
+    {
+      "round": 36,
+      "title": "Collect JSON Lines records",
+      "requirement": "Add `read_jsonl(path, *, encoding=None)` returning `list(iter_jsonl(...))`, preserving `JSONLDecodeError` diagnostics and record order.",
+      "one_behavior_delta": "Collect JSON Lines records",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.read_jsonl('valid.jsonl') == [{'id': 1}, {'id': 2}]`.",
+        "Malformed input raises `JSONLDecodeError`."
+      ],
+      "errors_side_effects": "Read-only; all records are materialized in physical-line order.",
+      "public_discriminator": "Round 36 public test exercises collect json lines records with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 36 cumulative reference implements collect json lines records and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:211-215",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-26/instruction.md:1-2"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: materialize the existing JSONL iterator."
+    },
+    {
+      "round": 37,
+      "title": "Batch JSON Lines records",
+      "requirement": "Add lazy `jsonl_batches(path, batch_size, *, encoding=None)` yielding lists of decoded records with only the final batch shorter. A non-positive, boolean, or non-integer size raises `ValueError` when iteration begins. Empty input yields nothing.",
+      "one_behavior_delta": "Batch JSON Lines records",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`list(root.jsonl_batches('records.jsonl', 2)) == [[{}, []], [1]]`.",
+        "A batch size of `-1` raises `ValueError`."
+      ],
+      "errors_side_effects": "Read-only; each record appears once in source order.",
+      "public_discriminator": "Round 37 public test exercises batch json lines records with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 37 cumulative reference implements batch json lines records and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:228-241",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-28/instruction.md:1-3"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: accumulate records and flush by size."
+    },
+    {
+      "round": 38,
+      "title": "Summarize one file",
+      "requirement": "Add `file_summary(path)` returning exactly `path`, raw byte `size`, SHA-256 `sha256`, and physical `lines`. Use one raw-byte pass; a final unterminated nonempty line counts once, and empty content has zero lines. `path` is the original argument as text.",
+      "one_behavior_delta": "Summarize one file",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`root.file_summary('data.txt')` for `b'a\\nb'` reports size 3 and lines 2.",
+        "An empty file reports `size == 0` and `lines == 0`."
+      ],
+      "errors_side_effects": "Read-only single pass; the digest is always SHA-256 for this summary.",
+      "public_discriminator": "Round 38 public test exercises summarize one file with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 38 cumulative reference implements summarize one file and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:242-256",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-29/instruction.md:1-3"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: one pass accumulating hash, size, and newline count."
+    },
+    {
+      "round": 39,
+      "title": "Summarize many files",
+      "requirement": "Add `file_summaries(paths)` returning `file_summary` mappings in input order, retaining duplicate paths. An empty path list returns `[]`.",
+      "one_behavior_delta": "Summarize many files",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`[item['path'] for item in root.file_summaries(['data.txt', 'empty.txt', 'data.txt'])]` preserves that order.",
+        "Duplicate entries have equal summaries."
+      ],
+      "errors_side_effects": "Read-only ordered batch; no deduplication or caching.",
+      "public_discriminator": "Round 39 public test exercises summarize many files with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 39 cumulative reference implements summarize many files and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:257-261",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-30/instruction.md:1-2"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: ordered loop over `file_summary`."
+    },
+    {
+      "round": 40,
+      "title": "Build an ordered identity manifest",
+      "requirement": "Add `build_manifest(paths)` returning ordered mappings containing only `path`, `size`, and `sha256` for each path. `lines` and any other summary field are omitted; duplicates and input order are preserved.",
+      "one_behavior_delta": "Build an ordered identity manifest",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "`set(root.build_manifest(['data.txt'])[0]) == {'path', 'size', 'sha256'}`.",
+        "The manifest paths equal the input path order."
+      ],
+      "errors_side_effects": "Read-only; the manifest is returned in memory and not written to disk.",
+      "public_discriminator": "Round 40 public test exercises build an ordered identity manifest with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 40 cumulative reference implements build an ordered identity manifest and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:262-266",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-31/instruction.md:1-3"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: project three fields from existing summaries."
+    },
+    {
+      "round": 41,
+      "title": "Verify files against a manifest",
+      "requirement": "Add `verify_manifest(entries)` returning the `path` values whose current size or SHA-256 differs from the supplied entry, in manifest order and once per entry. A path that no longer exists is also a mismatch. An unchanged manifest returns `[]`.",
+      "one_behavior_delta": "Verify files against a manifest",
+      "preconditions": [
+        "The datashelf namespace is importable; earlier DataRoot methods named in this round already exist.",
+        "The test supplies its own files and directories under pytest tmp_path."
+      ],
+      "observable_examples": [
+        "A manifest from `build_manifest` verifies as `[]`.",
+        "A wrong size or SHA-256 reports that path; deleting the file reports it too."
+      ],
+      "errors_side_effects": "Read-only verification; no repair, cache update, or file modification.",
+      "public_discriminator": "Round 41 public test exercises verify files against a manifest with exact values and a negative boundary where applicable.",
+      "private_discriminator": "Round 41 cumulative reference implements verify files against a manifest and all earlier DataRoot behavior.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt26.py:267-276",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt26-dvc-api-k41-v5.3-builder/steps/round-32/instruction.md:1-3"
+      ],
+      "reference_feasibility": "Small cumulative edit to the single DataRoot class using only the Python standard library; the prefix is directly implementable.",
+      "difficulty_risk": "low: loop over entries and compare two summary fields."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add a config key max_file_size (None, absent, or a non-negative int; anything else raises ValueError at construction) and the public FileTooLargeError(ValueError) with path/size/limit, so that every content-opening operation (open_bytes/open_text and everything built on them: read_*, digest, line/chunk/range/prefix readers, read_many*, CSV/TSV/JSON/JSONL readers, file_summary(ies), build_manifest, verify_manifest) refuses a file larger than the cap after resolve and missing-file errors, while resolve, metadata and file_uri ignore it.",
+      "independent_behavior": "A caller can put one hard size ceiling on every file the reader will open.",
+      "base_precondition": "Canonical41 has resolve, open_bytes/open_text and many readers layered on them, with a free-form config mapping.",
+      "gold_discriminator": "A file at the cap reads, one byte over is refused with FileTooLargeError by every content API (including 1-byte read_range/read_prefix and the first next() of lazy iterators), resolve errors and FileNotFoundError still win, metadata/file_uri ignore the cap, invalid cap values fail at construction.",
+      "partial_mutant": "Enforces the cap only in open_bytes (or only in read_bytes/read_text), uses >= instead of >, skips constructor validation, or lets verify_manifest report oversized files as mismatches.",
+      "public_behavior": "Results of all read APIs on files within the cap, error types and their order, metadata values, and config snapshots are unchanged.",
+      "regression_scope": "Path confinement, symlink policy, encoding default, config copy semantics, and every published read API contract."
+    },
+    {
+      "future": 2,
+      "requirement": "Add a keyword-only missing=\"error\"|\"skip\" option to read_many, read_many_bytes, read_many_text, file_summaries and build_manifest: \"skip\" omits entries whose target does not exist (ordered, duplicates kept, [] if none), only FileNotFoundError is skipped (RootEscapeError, SymlinkPolicyError, UnicodeDecodeError still propagate), any other value raises ValueError before any path is read.",
+      "independent_behavior": "A caller can read or summarize a list of expected files and leave the absent ones out instead of losing the whole batch.",
+      "base_precondition": "Canonical41 has five ordered batch methods that all stop at the first missing file, and verify_manifest.",
+      "gold_discriminator": "Skip drops missing entries in input order with duplicates, the default and \"error\" still raise FileNotFoundError, escape/symlink/decode errors are not swallowed, invalid modes raise ValueError even for an empty list.",
+      "partial_mutant": "Adds the option to read_many only, swallows every exception (or OSError), skips validation or validates only for non-empty input, or dedups.",
+      "public_behavior": "Result shapes, order and duplicate handling of the five methods under the default and verify_manifest missing-file semantics are unchanged.",
+      "regression_scope": "read_bytes, read_text, file_summary, path confinement, symlink policy, encoding policy, config copy semantics."
+    },
+    {
+      "future": 3,
+      "requirement": "Extend file_uri(path, *, fragment=None) so an optional non-empty string fragment is percent-encoded with urllib.parse.quote(fragment, safe=\"!$&'()*+,;=:@/?-._~\") and appended after \"#\"; fragment=None returns the canonical file URI unchanged, a non-string fragment raises TypeError, and an empty string raises ValueError after target validation.",
+      "independent_behavior": "A file URI can identify a fragment such as a CSV row without changing the file target.",
+      "base_precondition": "Canonical41 has file_uri and requires an existing file target.",
+      "gold_discriminator": "No fragment returns the canonical URI; a fragment with spaces is appended percent-encoded; an empty string fragment is rejected.",
+      "partial_mutant": "Concatenates the raw fragment without quoting or changes the path portion.",
+      "public_behavior": "Default file_uri output is byte-for-byte unchanged; no filesystem or network access is added.",
+      "regression_scope": "Existing URI encoding, missing-file errors, and symlink policy remain canonical41 behavior."
+    },
+    {
+      "future": 4,
+      "requirement": "Add a keyword-only duplicate_keys=\"last\"|\"error\" option to read_json, iter_jsonl, iter_jsonl_nonblank, read_jsonl and jsonl_batches and the public DuplicateKeyError(ValueError) with .key: \"error\" rejects any JSON object (any depth, keys compared after decoding) with a repeated key; read_json raises DuplicateKeyError, the JSONL readers raise JSONLDecodeError with the physical line_number, cause=DuplicateKeyError and __cause__ chaining; invalid modes raise ValueError before the file is opened.",
+      "independent_behavior": "A caller can reject ambiguous JSON objects instead of letting the last duplicate key silently win.",
+      "base_precondition": "Canonical41 has read_json and four JSON Lines readers sharing one JSONLDecodeError diagnostic.",
+      "gold_discriminator": "Default/\"last\" keeps last-wins, \"error\" rejects nested and escaped duplicates in all five readers, JSONL diagnostics keep physical line numbers and chaining, batches yield only complete batches before the failure.",
+      "partial_mutant": "Supports read_json only, raises a bare DuplicateKeyError from JSONL readers (no line number), validates the mode only after opening the file, or checks only top-level objects.",
+      "public_behavior": "Default decoding, json.JSONDecodeError, JSONLDecodeError for malformed lines, blank-line rules, batch_size validation and encoding policy are unchanged.",
+      "regression_scope": "Path confinement, symlink policy, config encoding, and all non-JSON readers."
+    },
+    {
+      "future": 5,
+      "requirement": "Add a keyword-only strict=False option to select_csv_columns, filter_csv_rows, csv_batches and count_csv_rows and the public CSVShapeError(ValueError) with record_number/expected/actual: with strict=True the first data record whose field count differs from the header (whole record, not only selected columns; multi-line quoted fields count once; header is record 1) raises it, lazily for filter_csv_rows/csv_batches (only full batches before the failure are yielded), while KeyError/ValueError precedence and empty/header-only results are unchanged.",
+      "independent_behavior": "A caller can fail fast on ragged CSV exports in every header-keyed helper.",
+      "base_precondition": "Canonical41 has four header-keyed CSV helpers that pair header and records independently.",
+      "gold_discriminator": "Short and long records are rejected with exact record_number/expected/actual in all four helpers, non-matching rows are checked too, partial batches are not yielded, KeyError for unknown columns still wins, well-formed files are unchanged.",
+      "partial_mutant": "Adds strict to select_csv_columns only, detects only short rows, checks only the selected columns, checks only rows the predicate keeps, or reports physical lines instead of records.",
+      "public_behavior": "Default CSV helper results, count_csv_rows over ragged files, KeyError and batch_size ValueError contracts, and iter_csv/read_csv/csv_header/iter_tsv are unchanged.",
+      "regression_scope": "Path confinement, symlink policy, delimiter and encoding options, config copy semantics."
+    }
+  ],
+  "review_status": "draft"
+}

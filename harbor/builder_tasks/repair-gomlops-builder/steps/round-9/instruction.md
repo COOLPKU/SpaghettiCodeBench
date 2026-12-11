@@ -1,0 +1,1 @@
+Add `Registry.ListModels(filter ModelFilter) ([]Model, error)` with exact optional Framework and Tag filters combined by AND. Return detached models sorted by Name ascending and a non-nil empty slice for no matches; nil/empty filters list all models.

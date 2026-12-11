@@ -1,0 +1,1 @@
+Add `Registry.CreateVersion(modelName string, metrics map[string]float64, tags []string, modelConfig map[string]any) (Version, error)`. Number versions from 1 per model, copy all supplied fields, and set new versions to `StageDevelopment`. Unknown models error and successful calls persist exactly one version.

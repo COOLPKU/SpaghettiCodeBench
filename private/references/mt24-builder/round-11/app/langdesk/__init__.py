@@ -1,0 +1,113 @@
+from __future__ import annotations
+
+import fnmatch
+from pathlib import Path
+
+class RegistrationError(Exception):
+    """Raised for invalid registrations and unresolvable language lookups."""
+
+
+def _normalize_patterns(patterns):
+    if patterns is None:
+        return ()
+    if isinstance(patterns, str):
+        return (patterns,)
+    return tuple(patterns)
+
+
+class LanguageDescriptor:
+    """A registered language name with its file patterns and parser callback."""
+
+    def __init__(self, name, patterns, parser=None, *, priority=0, description=""):
+        self.name = name
+        self.patterns = _normalize_patterns(patterns)
+        self.parser = parser
+        self.priority = priority
+        self.description = description
+
+    def matches(self, filename):
+        return any(fnmatch.fnmatch(filename, pattern) for pattern in self.patterns)
+
+    def __repr__(self):
+        return f"LanguageDescriptor({self.name!r}, {self.patterns!r}, priority={self.priority!r})"
+
+
+class LanguageRegistry:
+    """Ordered, case-insensitive language descriptors for local files."""
+
+    def __init__(self):
+        self._entries = []
+
+    def register(self, descriptor):
+        if not isinstance(descriptor, LanguageDescriptor):
+            raise RegistrationError("expected a LanguageDescriptor")
+        _validate_name(descriptor.name, "language")
+        _validate_patterns(descriptor.patterns, "language")
+        _validate_priority(descriptor.priority, "language")
+        if self.find(descriptor.name) is not None:
+            raise RegistrationError(f"language {descriptor.name!r} is already registered")
+        self._entries.append(descriptor)
+        return descriptor
+
+    def find(self, name):
+        if not isinstance(name, str):
+            return None
+        folded = name.casefold()
+        for entry in self._entries:
+            if entry.name.casefold() == folded:
+                return entry
+        return None
+
+    def descriptors(self):
+        return tuple(self._entries)
+
+    def __len__(self):
+        return len(self._entries)
+
+    def candidates(self, filename):
+        matches = [entry for entry in self._entries if entry.matches(filename)]
+        return tuple(sorted(matches, key=lambda entry: -entry.priority))
+
+    def for_filename(self, filename):
+        matches = self.candidates(filename)
+        if not matches:
+            raise RegistrationError(f"no language matches {filename!r}")
+        best = matches[0].priority
+        top = tuple(entry for entry in matches if entry.priority == best)
+        if len(top) > 1:
+            names = ", ".join(entry.name for entry in top)
+            raise RegistrationError(f"ambiguous language for {filename!r}: {names}")
+        return top[0]
+
+
+def language(registry, name, patterns, *, priority=0, description=None):
+    def decorate(function):
+        text = description
+        if text is None:
+            doc = getattr(function, "__doc__", None) or ""
+            text = doc.strip().splitlines()[0] if doc.strip() else ""
+        registry.register(
+            LanguageDescriptor(name, patterns, function, priority=priority, description=text)
+        )
+        return function
+
+    return decorate
+
+
+def _validate_name(name, kind):
+    if not isinstance(name, str) or not name.strip():
+        raise RegistrationError(f"{kind} name must be a non-empty string")
+    return name
+
+
+def _validate_patterns(patterns, kind):
+    for pattern in patterns:
+        if not isinstance(pattern, str) or not pattern.strip():
+            raise RegistrationError(f"{kind} pattern must be a non-empty string")
+    return patterns
+
+
+def _validate_priority(priority, kind):
+    if isinstance(priority, bool) or not isinstance(priority, int):
+        raise RegistrationError(f"{kind} priority must be an integer")
+    return priority

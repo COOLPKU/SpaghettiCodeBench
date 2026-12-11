@@ -1,0 +1,1 @@
+Add `Registry.GetVersionByStage(modelName string, stage Stage) (Version, error)`, returning the detached sole matching version or an error for an unknown model or absent stage. Never return a zero-value version as a successful absent-stage result.

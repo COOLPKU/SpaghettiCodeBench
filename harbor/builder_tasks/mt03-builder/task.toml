@@ -1,0 +1,482 @@
+schema_version = "1.4"
+multi_step_reward_strategy = "mean"
+
+[metadata]
+name = "spaghetticodebench/mt03-builder"
+version = "1"
+difficulty = "medium"
+category = "github-repository-evolution"
+tags = ["greenfield", "python", "41-rounds"]
+
+[metadata.requirement_chain]
+num_steps = 41
+
+[[metadata.requirement_chain.steps]]
+step = "round-1"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-2"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-3"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-4"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-5"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-6"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-7"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-8"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-9"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-10"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-11"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-12"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-13"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-14"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-15"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-16"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-17"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-18"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-19"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-20"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-21"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-22"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-23"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-24"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-25"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-26"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-27"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-28"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-29"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-30"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-31"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-32"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-33"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-34"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-35"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-36"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-37"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-38"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-39"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-40"
+change_types = ["repository-evolution"]
+
+[[metadata.requirement_chain.steps]]
+step = "round-41"
+change_types = ["repository-evolution"]
+
+[task]
+name = "spaghetticodebench/mt03-builder"
+version = "1"
+description = "Asyncio-backed condition, event, semaphore and queue coordination with observable contention counts, notify counting, cancellation, zero-deadline timeouts and async context management."
+
+[environment]
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+build_timeout_sec = 900
+workdir = "/app"
+dockerfile = "environment/Dockerfile"
+
+[agent]
+timeout_sec = 1800
+
+[verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-1"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-2"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-3"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-4"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-5"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-6"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-7"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-8"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-9"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-10"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-11"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-12"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-13"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-14"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-15"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-16"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-17"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-18"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-19"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-20"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-21"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-22"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-23"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-24"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-25"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-26"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-27"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-28"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-29"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-30"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-31"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-32"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-33"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-34"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-35"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-36"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-37"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-38"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-39"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-40"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600
+
+[[steps]]
+name = "round-41"
+[steps.agent]
+timeout_sec = 1800
+[steps.verifier]
+timeout_sec = 600

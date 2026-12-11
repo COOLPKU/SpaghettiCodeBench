@@ -1,0 +1,3 @@
+# Round 25 — mixed boundary composition
+
+Add `int poisson_apply_boundaries(size_t nx,size_t ny,const Csr *A,const double *b,const BoundarySpec *spec,Csr **outA,double **outb)`. Apply all Dirichlet constraints first by deterministic single-constraint column elimination, then each Neumann side row operation in side order left/right/bottom/top. Dirichlet wins at corners. Preserve unconstrained interior rows except mathematically required Dirichlet column elimination; validate complete spec atomically; return independent outputs without mutating A, b, or spec. Mixed results may be nonsymmetric and are solved by Jacobi.

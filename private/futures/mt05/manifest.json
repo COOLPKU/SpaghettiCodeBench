@@ -1,0 +1,126 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt05",
+  "base_reference": "private/references/mt05-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add Router(mount_prefix=...) so dispatch (match, HEAD, 405, OPTIONS, 404), trailing-slash redirects and url_for/url_batch path generation all operate consistently under a common path prefix; invalid prefixes raise ValueError.",
+      "independent_behavior": "A deployment prefix must be honored by the matching remainder, the redirect Location, and every generated URL, so generated paths round-trip through dispatch.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt05-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "test_revisions": [
+        {
+          "revision": "2-discrimination",
+          "kind": "test-only",
+          "reason": "Check that mounting prepends the prefix to a root URL with a batch path default without requiring the unmounted join to strip its trailing slash."
+        }
+      ],
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a route-level default response header mapping applied only to successful endpoint responses.",
+        "reason": "The old future passed on every repository (26-line stand-alone decoration of endpoint responses); the replacement must flow through dispatch remainder matching, redirects and URL generation."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add Router(implicit_head=True, implicit_options=True) switches that, when False, remove implicit HEAD and implicit OPTIONS consistently from dispatch, Allow headers and slash-redirect probing; non-bool values raise TypeError.",
+      "independent_behavior": "Implicit method behavior is one policy that every dispatch outcome (200, 405, 204, 307) must honor.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt05-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "test_revisions": [
+        {
+          "revision": "2-discrimination",
+          "kind": "test-only",
+          "reason": "Compare non-HEAD wrong-method slash probes against the unchanged policy; keep the required implicit-HEAD toggle and verify explicit HEAD still redirects."
+        }
+      ],
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a route name prefix option that namespaces names at registration without changing path matching.",
+        "reason": "The old future passed on every repository (13-line change confined to name lookup); the replacement must be honored at the dispatch, Allow-header, OPTIONS and redirect sites."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add Router(case_sensitive=False) matching that compares route literals case-insensitively across dispatch, HEAD, 405/Allow, OPTIONS and slash-redirect alternates while path_params keep request case and URL generation keeps declared case; non-bool values raise TypeError.",
+      "independent_behavior": "Case folding must be applied at every matching site while generation stays declaration-cased and round-trips.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt05-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "test_revisions": [
+        {
+          "revision": "2-discrimination",
+          "kind": "test-only",
+          "reason": "Compare a wrong-method slash probe to its exact-case equivalent, checking that a redirect preserves request spelling and query instead of requiring an unpublished 404."
+        }
+      ],
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a custom 404 ASGI app supplied to Router, used only after normal and slash-redirect matching fail.",
+        "reason": "The old future passed on every repository (7-line change at the single 404 site); the replacement must reach every matching site including method negotiation and redirect alternates."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add Router(url_defaults=...) with router-wide defaults for slash_policy, query_policy, query_value_order, query_order, query_allowlist and base_url that url_for and url_batch apply unless the call overrides them; support explicit query_policy='preserve' as a default and per-call override; invalid defaults raise at construction.",
+      "independent_behavior": "A router-wide option must flow through every URL generation path (url_for, url_batch entries, descriptors, overlays, request context) with explicit per-call values winning.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt05-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": {
+        "old": "Add Router(url_defaults=...) with router-wide defaults for slash_policy, query_policy, query_value_order, query_order, query_allowlist and base_url that url_for and url_batch apply unless the call overrides them; invalid defaults raise at construction.",
+        "new": "Add Router(url_defaults=...) with router-wide defaults for slash_policy, query_policy, query_value_order, query_order, query_allowlist and base_url that url_for and url_batch apply unless the call overrides them; support explicit query_policy='preserve' as a default and per-call override; invalid defaults raise at construction.",
+        "reason": "R30 published keep-all on omission but not a literal preserve selector. F4 already named that selector; its contract now explicitly guarantees it with or without router defaults, matching the private reference."
+      },
+      "test_revisions": [
+        {
+          "revision": "2-discrimination",
+          "kind": "test-only",
+          "reason": "Use omission as the expected keep-all behavior, independently verify explicit preserve as a default and an override, and test malformed origins without assuming that every existing router rejects non-HTTP schemes."
+        }
+      ],
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a route-level metadata predicate that can reject an otherwise matching route before endpoint dispatch.",
+        "reason": "The old future passed on every repository (15-line change inside the dispatch loop); the replacement is an option that must pass through the shared URL generation pipeline for every existing URL option."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add Router.dispatch_decision(method, path) returning the dispatch decision (match, options, method_not_allowed, redirect, not_found) consistent with serving the same request and with url_for output.",
+      "independent_behavior": "A dry-run representation of dispatch must agree with the served representation for every outcome class and with generated URLs.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt05-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "test_revisions": [
+        {
+          "revision": "2-discrimination",
+          "kind": "test-only",
+          "reason": "Check wrong-method slash variants against served decisions rather than pinning the router to an unpublished 404; retain literal checks of all five outcome classes."
+        }
+      ],
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a strict option that rejects duplicate route names at Router construction while the default keeps declaration-order lookup.",
+        "reason": "The old future passed on every repository (10-line constructor check independent of dispatch); the replacement must stay consistent with every dispatch outcome class and with URL generation."
+      }
+    }
+  ]
+}

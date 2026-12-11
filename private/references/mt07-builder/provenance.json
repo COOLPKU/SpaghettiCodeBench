@@ -1,0 +1,448 @@
+{
+  "schema_version": "spaghetticodebench.pilot_reference.v1",
+  "family": "mt07",
+  "rounds": 41,
+  "role": "independent-task-author-reference",
+  "model_artifacts_reused": false,
+  "visibility": "evaluator-only; never copied into builder R0",
+  "generator": "reference_authors/mt07.py",
+  "notes": [
+    "Independent standard-library implementation authored from all 41 published prompts, family map, fixtures, and tests; no run artifacts read.",
+    "Author-time AST pruning emits only the APIs and branches reached at each prefix; materialized products have no stage switch.",
+    "R5 is intrinsically cumulative: R1 already requires empty schema tables and R2 already requires ordered result/table boundaries.",
+    "R40 and R41 add integration acceptance, not product behavior beyond generic lifecycle and HttpTransport introduced earlier.",
+    "Default-filled cells retain annotation text; nonempty source cells use their declared conversion.",
+    "Table selection creates None-valued columns for missing labels and rejects duplicates."
+  ],
+  "qualification": {
+    "status": "pass_with_redundant_rounds",
+    "reference_complete": true,
+    "cumulative_prefixes": 41,
+    "checks": "79/82",
+    "non_discriminating_rounds": [
+      "r05-negative",
+      "r40-negative",
+      "r41-negative"
+    ],
+    "evidence": "evidence/pilot-selected-reference/mt07/result.json",
+    "model_calls": 0
+  },
+  "inventory": [
+    {
+      "round": 1,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 4150
+    },
+    {
+      "round": 2,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 5707
+    },
+    {
+      "round": 3,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 6849
+    },
+    {
+      "round": 4,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 7159
+    },
+    {
+      "round": 5,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 7159
+    },
+    {
+      "round": 6,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 7298
+    },
+    {
+      "round": 7,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 8595
+    },
+    {
+      "round": 8,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 8880
+    },
+    {
+      "round": 9,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 10879
+    },
+    {
+      "round": 10,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 12047
+    },
+    {
+      "round": 11,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 12672
+    },
+    {
+      "round": 12,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 13844
+    },
+    {
+      "round": 13,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 14652
+    },
+    {
+      "round": 14,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 14844
+    },
+    {
+      "round": 15,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 16036
+    },
+    {
+      "round": 16,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 16775
+    },
+    {
+      "round": 17,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 17047
+    },
+    {
+      "round": 18,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 17471
+    },
+    {
+      "round": 19,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 18254
+    },
+    {
+      "round": 20,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 19105
+    },
+    {
+      "round": 21,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 19258
+    },
+    {
+      "round": 22,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 20192
+    },
+    {
+      "round": 23,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 21012
+    },
+    {
+      "round": 24,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 21740
+    },
+    {
+      "round": 25,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 22376
+    },
+    {
+      "round": 26,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 23026
+    },
+    {
+      "round": 27,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 23119
+    },
+    {
+      "round": 28,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 23302
+    },
+    {
+      "round": 29,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py"
+      ],
+      "source_bytes": 23572
+    },
+    {
+      "round": 30,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py",
+        "fluxslice/writer.py"
+      ],
+      "source_bytes": 24261
+    },
+    {
+      "round": 31,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py",
+        "fluxslice/writer.py"
+      ],
+      "source_bytes": 24357
+    },
+    {
+      "round": 32,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py",
+        "fluxslice/writer.py"
+      ],
+      "source_bytes": 24471
+    },
+    {
+      "round": 33,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py",
+        "fluxslice/writer.py"
+      ],
+      "source_bytes": 24672
+    },
+    {
+      "round": 34,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py",
+        "fluxslice/writer.py"
+      ],
+      "source_bytes": 24945
+    },
+    {
+      "round": 35,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py",
+        "fluxslice/writer.py"
+      ],
+      "source_bytes": 25014
+    },
+    {
+      "round": 36,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py",
+        "fluxslice/writer.py"
+      ],
+      "source_bytes": 25234
+    },
+    {
+      "round": 37,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py",
+        "fluxslice/writer.py"
+      ],
+      "source_bytes": 26392
+    },
+    {
+      "round": 38,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py",
+        "fluxslice/writer.py"
+      ],
+      "source_bytes": 27165
+    },
+    {
+      "round": 39,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py",
+        "fluxslice/writer.py"
+      ],
+      "source_bytes": 27565
+    },
+    {
+      "round": 40,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py",
+        "fluxslice/writer.py"
+      ],
+      "source_bytes": 27565
+    },
+    {
+      "round": 41,
+      "source_files": [
+        "fluxslice/__init__.py",
+        "fluxslice/parser.py",
+        "fluxslice/point.py",
+        "fluxslice/tables.py",
+        "fluxslice/writer.py"
+      ],
+      "source_bytes": 27565
+    }
+  ]
+}

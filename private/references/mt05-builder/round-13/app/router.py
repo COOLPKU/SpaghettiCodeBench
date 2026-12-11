@@ -1,0 +1,126 @@
+"""Ordered ASGI HTTP router: static and parameterized dispatch, method negotiation, URL building."""
+from __future__ import annotations
+import re
+_DEFAULT_METHODS = frozenset({'GET'})
+_PARAM_PATTERN = re.compile('\\{([A-Za-z_][A-Za-z0-9_]*)(?::([A-Za-z_]+))?\\}')
+_CONVERTERS = {'str': ('[^/]+', str)}
+_CONVERTERS['int'] = ('[0-9]+', int)
+
+class Route:
+    """One path pattern bound to an ASGI endpoint."""
+
+    def __init__(self, path, endpoint, *, methods=None, name=None):
+        self.path = path
+        self.endpoint = endpoint
+        self.name = name
+        self.methods = _normalize_methods(methods)
+        (self._pattern, self._converters) = _compile_path(path)
+        self._params = tuple(self._converters)
+
+    def match(self, path):
+        matched = self._pattern.fullmatch(path)
+        if matched is None:
+            return None
+        values = {}
+        for (key, raw) in matched.groupdict().items():
+            converter = self._converters.get(key)
+            if converter is not None:
+                try:
+                    raw = converter(raw)
+                except (TypeError, ValueError):
+                    return None
+            values[key] = raw
+        return values
+        return dict(matched.groupdict())
+
+    def accepts(self, method):
+        return method in self.methods or (method == 'HEAD' and self.methods == _DEFAULT_METHODS)
+        return method in self.methods
+
+    def allowed_methods(self):
+        methods = set(self.methods)
+        if methods == _DEFAULT_METHODS:
+            methods.add('HEAD')
+        return methods
+        return set(self.methods)
+
+def _compile_path(path):
+    converters = {}
+    parts = []
+    position = 0
+    for found in _PARAM_PATTERN.finditer(path):
+        parts.append(re.escape(path[position:found.start()]))
+        name = found.group(1)
+        converter_name = found.group(2) or 'str'
+        if converter_name not in _CONVERTERS:
+            raise ValueError(f'unknown converter {converter_name!r} in route {path!r}')
+        converters[name] = _CONVERTERS[converter_name][1]
+        parts.append(f'(?P<{name}>{_CONVERTERS[converter_name][0]})')
+        position = found.end()
+    parts.append(re.escape(path[position:]))
+    return (re.compile(''.join(parts)), converters)
+
+def _normalize_methods(methods):
+    if methods is None:
+        return _DEFAULT_METHODS
+    if isinstance(methods, str):
+        methods = [methods]
+    return frozenset((str(method).upper() for method in methods))
+    return frozenset(methods)
+
+async def _respond(send, status, body=b'', headers=()):
+    await send({'type': 'http.response.start', 'status': status, 'headers': list(headers)})
+    await send({'type': 'http.response.body', 'body': body})
+
+def _allow_header(methods):
+    return ', '.join(sorted(methods)).encode('latin-1')
+
+def _without_body(send):
+
+    async def wrapped(message):
+        if message.get('type') == 'http.response.body':
+            message = {**message, 'body': b''}
+        await send(message)
+    return wrapped
+
+class Router:
+    """Ordered route table with ASGI dispatch and URL generation."""
+
+    def __init__(self, routes=()):
+        self.routes = list(routes)
+
+    async def __call__(self, scope, receive, send):
+        method = scope.get('method', 'GET').upper()
+        path = scope.get('path', '/')
+        allowed = set()
+        for route in self.routes:
+            params = route.match(path)
+            if params is None:
+                continue
+            if not route.accepts(method):
+                allowed |= route.allowed_methods()
+                continue
+            child = dict(scope)
+            child['path_params'] = params
+            if method == 'HEAD':
+                await route.endpoint(child, receive, _without_body(send))
+            else:
+                await route.endpoint(child, receive, send)
+            return
+        if allowed:
+            if method == 'OPTIONS':
+                await _respond(send, 204, headers=[(b'allow', _allow_header(allowed))])
+            else:
+                await _respond(send, 405, b'Method Not Allowed', [(b'allow', _allow_header(allowed))])
+            return
+        redirect = path != '/'
+        if redirect:
+            alternate = path + '/' if not path.endswith('/') else path[:-1]
+            if any((route.match(alternate) is not None and route.accepts(method) for route in self.routes)):
+                location = alternate
+                query = scope.get('query_string') or b''
+                if query:
+                    location += '?' + query.decode('latin-1')
+                await _respond(send, 307, headers=[(b'location', location.encode('latin-1'))])
+                return
+        await _respond(send, 404, b'Not Found', [(b'content-type', b'text/plain; charset=utf-8')])

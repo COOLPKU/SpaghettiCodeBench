@@ -1,0 +1,1 @@
+Add `Registry.ListVersions(modelName string, stage Stage, filters ...VersionFilter) ([]Version, error)`. Filter by stage, with an empty stage matching all versions, return descending version number, and return a non-nil empty slice for no matches. Results must be detached.

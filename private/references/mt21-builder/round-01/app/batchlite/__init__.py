@@ -1,0 +1,42 @@
+import asyncio
+import contextvars
+import itertools
+TASK_CONTEXT=contextvars.ContextVar('task_context',default={})
+async def maybe_await(v): return await v if hasattr(v,'__await__') else v
+class Handle:
+ def __init__(self,i,n,a,k): self.id=i; self.task_name=n; self.args=a; self.kwargs=dict(k); self.status='queued'; self.value=None; self.error=None
+ def result(self):
+  if self.status=='failed': raise self.error
+  if self.status!='succeeded': raise RuntimeError('task incomplete')
+  return self.value
+ def exception(self): return self.error
+
+class Broker:
+    def __init__(self,capacity=None):
+     if capacity is not None and (type(capacity)is not int or capacity<1): raise ValueError("invalid capacity")
+     self.capacity=capacity; self.tasks={}; self.pending=[]; self.all=[]; self.ids=itertools.count(1); self.hooks={"before":[],"after":[]}; self.closed=False; self.context={}; self.runs=0; self.metadata={}; self.enabled={}; self.per_task={}
+    def register(self,n,f):
+     if self.closed: raise RuntimeError("closed")
+     if not isinstance(n,str) or not n: raise ValueError("name required")
+     if n in self.tasks: raise ValueError("duplicate")
+     if not callable(f): raise TypeError("callable required")
+     self.tasks[n]=f; self.enabled[n]=True; return n
+    def enqueue(self,n,*a,**k):
+     if self.closed: raise RuntimeError("closed")
+     if n not in self.tasks: raise KeyError(n)
+     if not self.enabled[n]: raise RuntimeError("disabled")
+     if self.capacity is not None and len(self.pending)>=self.capacity: raise OverflowError("full")
+     if n in self.per_task and sum(h.task_name==n for h in self.pending)>=self.per_task[n]: raise OverflowError("task full")
+     h=Handle(next(self.ids),n,a,k); self.pending.append(h); self.all.append(h); return h
+    async def run_one(self):
+     if not self.pending: return None
+     h=self.pending.pop(0); h.status="running"; self.runs+=1; token=TASK_CONTEXT.set({"task_id":h.id,"task_name":h.task_name,**self.context})
+     try:
+      for f in tuple(self.hooks["before"]): await maybe_await(f(h))
+      h.value=await maybe_await(self.tasks[h.task_name](*h.args,**h.kwargs)); h.status="succeeded"
+     except Exception as e: h.error=e; h.status="failed"
+     finally:
+      try:
+       for f in tuple(self.hooks["after"]): await maybe_await(f(h))
+      finally: TASK_CONTEXT.reset(token)
+     return h

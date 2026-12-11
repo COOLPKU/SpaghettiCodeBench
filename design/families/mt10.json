@@ -1,0 +1,1171 @@
+{
+  "family": "mt10",
+  "namespace": "profilerpt",
+  "vertical_slice": "Import, validate, summarize, render, and export deterministic profile reports assembled from supplied frames, with a small argv/file interface.",
+  "excluded_product_surfaces": [
+    "Live sampling and call capture: reports are supplied as data.",
+    "Python instrumentation hooks, async profiler control, HTML rendering, and full pyinstrument compatibility."
+  ],
+  "risks": [
+    "Keep the input schema explicit and bounded; this is not a pyinstrument session loader."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt10-pyinstrument-cli-k41-v5.3-builder",
+  "seed": {
+    "runtime": "Python 3.12; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "One-frame report",
+      "requirement": "make_frame(function, file, line, time) returns a report containing one frame.",
+      "one_behavior_delta": "make_frame(function, file, line, time) returns a report containing one frame.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert make_frame('main', 'app.py', 3, 1.25)['frames'][0]['function'] == 'main'"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 1 test asserts the one-frame report behavior.",
+      "private_discriminator": "Removing or changing make_frame behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 2,
+      "title": "Report duration",
+      "requirement": "Add report_duration(report) returning the sum of top-level frame times.",
+      "one_behavior_delta": "Add report_duration(report) returning the sum of top-level frame times.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert report_duration(make_frame('f','x',1,2.5)) == 2.5"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 2 test asserts the report duration behavior.",
+      "private_discriminator": "Removing or changing report_duration behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 3,
+      "title": "Frame validation",
+      "requirement": "validate_report rejects a frame missing function, file, line, or time with ValueError.",
+      "one_behavior_delta": "validate_report rejects a frame missing function, file, line, or time with ValueError.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "with pytest.raises(ValueError): validate_report({'frames':[{'function':'f'}]})"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 3 test asserts the frame validation behavior.",
+      "private_discriminator": "Removing or changing validate_report behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 4,
+      "title": "Nonempty function names",
+      "requirement": "Reject frames whose function is empty or not a string.",
+      "one_behavior_delta": "Reject frames whose function is empty or not a string.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "with pytest.raises(ValueError): validate_report({'frames':[{'function':'','file':'x','line':1,'time':1}]})"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 4 test asserts the nonempty function names behavior.",
+      "private_discriminator": "Removing or changing validate_report behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 5,
+      "title": "Nonnegative frame times",
+      "requirement": "Reject negative frame times.",
+      "one_behavior_delta": "Reject negative frame times.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "with pytest.raises(ValueError): validate_report({'frames':[{'function':'f','file':'x','line':1,'time':-1}]})"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 5 test asserts the nonnegative frame times behavior.",
+      "private_discriminator": "Removing or changing validate_report behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 6,
+      "title": "Multiple frame reports",
+      "requirement": "make_report(frames) stores the supplied frames in order.",
+      "one_behavior_delta": "make_report(frames) stores the supplied frames in order.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert [f['function'] for f in make_report([{'function':'a'},{'function':'b'}])['frames']] == ['a','b']"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 6 test asserts the multiple frame reports behavior.",
+      "private_discriminator": "Removing or changing make_report behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 7,
+      "title": "Frame count summary",
+      "requirement": "summarize(report) returns a frame_count field.",
+      "one_behavior_delta": "summarize(report) returns a frame_count field.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert summarize(make_report([{'function':'a'}]))['frame_count'] == 1"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 7 test asserts the frame count summary behavior.",
+      "private_discriminator": "Removing or changing summarize behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 8,
+      "title": "Total time summary",
+      "requirement": "Include total_time as the sum of frame times in summarize.",
+      "one_behavior_delta": "Include total_time as the sum of frame times in summarize.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert summarize(make_report([{'time':.2},{'time':.3}]))['total_time'] == .5"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 8 test asserts the total time summary behavior.",
+      "private_discriminator": "Removing or changing summarize behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 9,
+      "title": "Function time aggregation",
+      "requirement": "summarize includes function_times, summing times for repeated function names.",
+      "one_behavior_delta": "summarize includes function_times, summing times for repeated function names.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert summarize(r)['function_times'] == {'a':3}"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 9 test asserts the function time aggregation behavior.",
+      "private_discriminator": "Removing or changing summarize behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 10,
+      "title": "Sorted function summary",
+      "requirement": "function_summary(report) returns (function, time) pairs descending by time, then name.",
+      "one_behavior_delta": "function_summary(report) returns (function, time) pairs descending by time, then name.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert function_summary(make_report([{'function':'b','time':1},{'function':'a','time':2}])) == [('a',2),('b',1)]"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 10 test asserts the sorted function summary behavior.",
+      "private_discriminator": "Removing or changing function_summary behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 11,
+      "title": "Top function limit",
+      "requirement": "function_summary accepts limit=None or a nonnegative integer and returns only that many rows.",
+      "one_behavior_delta": "function_summary accepts limit=None or a nonnegative integer and returns only that many rows.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert function_summary(make_report([{'function':'a','time':2},{'function':'b','time':1}]), limit=1) == [('a',2)]"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 11 test asserts the top function limit behavior.",
+      "private_discriminator": "Removing or changing function_summary behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 12,
+      "title": "Function name filtering",
+      "requirement": "filter_function(report, name) keeps frames with an exact function name.",
+      "one_behavior_delta": "filter_function(report, name) keeps frames with an exact function name.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert [f['function'] for f in filter_function(make_report([{'function':'a'},{'function':'b'}]),'b')['frames']] == ['b']"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 12 test asserts the function name filtering behavior.",
+      "private_discriminator": "Removing or changing filter_function behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 13,
+      "title": "File suffix filtering",
+      "requirement": "filter_file(report, suffix) keeps frames whose file ends with suffix.",
+      "one_behavior_delta": "filter_file(report, suffix) keeps frames whose file ends with suffix.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert len(filter_file(make_report([{'file':'a.py'},{'file':'b.txt'}]),'.py')['frames']) == 1"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 13 test asserts the file suffix filtering behavior.",
+      "private_discriminator": "Removing or changing filter_file behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 14,
+      "title": "Minimum time filtering",
+      "requirement": "filter_min_time(report, threshold) keeps frames at or above threshold.",
+      "one_behavior_delta": "filter_min_time(report, threshold) keeps frames at or above threshold.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert [f['time'] for f in filter_min_time(make_report([{'time':.1},{'time':.5}]),.5)['frames']] == [.5]"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 14 test asserts the minimum time filtering behavior.",
+      "private_discriminator": "Removing or changing filter_min_time behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 15,
+      "title": "Stable time ordering",
+      "requirement": "order_frames(report) returns a new report ordered by descending time, preserving ties.",
+      "one_behavior_delta": "order_frames(report) returns a new report ordered by descending time, preserving ties.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert [f['function'] for f in order_frames(make_report([{'function':'a','time':1},{'function':'b','time':2}]))['frames']] == ['b','a']"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 15 test asserts the stable time ordering behavior.",
+      "private_discriminator": "Removing or changing order_frames behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 16,
+      "title": "Text report",
+      "requirement": "render_text(report) emits one line per frame with function and time.",
+      "one_behavior_delta": "render_text(report) emits one line per frame with function and time.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert 'main' in render_text(make_report([{'function':'main','time':1}]))"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 16 test asserts the text report behavior.",
+      "private_discriminator": "Removing or changing render_text behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 17,
+      "title": "Text source location",
+      "requirement": "Text lines include file and line location.",
+      "one_behavior_delta": "Text lines include file and line location.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert 'app.py:4' in render_text(make_report([{'function':'f','file':'app.py','line':4,'time':1}]))"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 17 test asserts the text source location behavior.",
+      "private_discriminator": "Removing or changing render_text behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 18,
+      "title": "Text total",
+      "requirement": "Include total frame time in the text header.",
+      "one_behavior_delta": "Include total frame time in the text header.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert 'Total: 2' in render_text(make_report([{'function':'f','file':'x','line':1,'time':2}]))"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 18 test asserts the text total behavior.",
+      "private_discriminator": "Removing or changing render_text behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 19,
+      "title": "JSON report",
+      "requirement": "render_json(report) serializes report data as JSON.",
+      "one_behavior_delta": "render_json(report) serializes report data as JSON.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert json.loads(render_json(make_report([{'function':'x'}])))['frames'][0]['function']=='x'"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 19 test asserts the json report behavior.",
+      "private_discriminator": "Removing or changing render_json behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 20,
+      "title": "Unicode JSON",
+      "requirement": "JSON output preserves readable Unicode characters.",
+      "one_behavior_delta": "JSON output preserves readable Unicode characters.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert 'café' in render_json(make_report([{'function':'café'}]))"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 20 test asserts the unicode json behavior.",
+      "private_discriminator": "Removing or changing render_json behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 21,
+      "title": "Indented JSON",
+      "requirement": "render_json accepts indent and formats output accordingly.",
+      "one_behavior_delta": "render_json accepts indent and formats output accordingly.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert '\\n' in render_json(make_report([]), indent=2)"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 21 test asserts the indented json behavior.",
+      "private_discriminator": "Removing or changing render_json behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 22,
+      "title": "JSON sort control",
+      "requirement": "render_json accepts sort_keys and honors false to retain insertion order.",
+      "one_behavior_delta": "render_json accepts sort_keys and honors false to retain insertion order.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert render_json({'z':1,'a':2},sort_keys=False).startswith('{\\\"z\\\"')"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 22 test asserts the json sort control behavior.",
+      "private_discriminator": "Removing or changing render_json behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 23,
+      "title": "Speedscope frame table",
+      "requirement": "render_speedscope(report) emits a Speedscope-compatible file with shared frame names and no profile when there are no samples yet.",
+      "one_behavior_delta": "render_speedscope(report) emits a Speedscope-compatible file with shared frame names and no profile when there are no samples yet.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert v['shared']['frames'][0]['name']=='f' and v['profiles']==[]"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 23 test asserts the speedscope frame table behavior.",
+      "private_discriminator": "Removing or changing render_speedscope behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 24,
+      "title": "Speedscope sampled profile",
+      "requirement": "Speedscope export contains one sampled profile with frame indices and weights.",
+      "one_behavior_delta": "Speedscope export contains one sampled profile with frame indices and weights.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert p['samples']==[[0]] and p['weights']==[2]"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 24 test asserts the speedscope sampled profile behavior.",
+      "private_discriminator": "Removing or changing render_speedscope behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 25,
+      "title": "Speedscope source names",
+      "requirement": "Speedscope frames include file and line in their names.",
+      "one_behavior_delta": "Speedscope frames include file and line in their names.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert s=='f (x.py:3)'"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 25 test asserts the speedscope source names behavior.",
+      "private_discriminator": "Removing or changing render_speedscope behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 26,
+      "title": "Validate exported sample weights",
+      "requirement": "Add validate_speedscope(document): each sampled profile must have one finite nonnegative numeric weight per sample. Reject bool weights, invalid sample/weight counts or negative/nonfinite weights with ValueError; return the input document when valid.",
+      "one_behavior_delta": "Validate the numerical sample-weight invariant of an export.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "One sample and weight 2.0 is valid; a negative weight or two weights for one sample raises ValueError."
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Add validate_speedscope(document): each sampled profile must have one finite nonnegative numeric weight per sample. Reject bool weights, invalid sample/weight counts or negative/nonfinite weights with ValueError; return the input document when valid.",
+      "private_discriminator": "The immediately preceding prefix lacks this new public operation or option.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 27,
+      "title": "Format dispatch",
+      "requirement": "render(report, format) selects text, json, or speedscope and rejects unknown formats. `render(report, 'text')` begins with the fixed line `Profile report`; `render(report, 'json')` returns JSON text; `render(report, 'speedscope')` returns the Speedscope JSON document.",
+      "one_behavior_delta": "render(report, format) selects text, json, or speedscope and rejects unknown formats. `render(report, 'text')` begins with the fixed line `Profile report`; `render(report, 'json')` returns JSON text; `render(report, 'speedscope')` returns the Speedscope JSON document.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "with pytest.raises(ValueError): render(make_report([]),'xml')"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 27 test asserts the format dispatch behavior.",
+      "private_discriminator": "Removing or changing render behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 28,
+      "title": "Report file loading",
+      "requirement": "load_report(path) reads UTF-8 JSON report data from a path.",
+      "one_behavior_delta": "load_report(path) reads UTF-8 JSON report data from a path.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert load_report(p)=={'frames':[]}"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 28 test asserts the report file loading behavior.",
+      "private_discriminator": "Removing or changing load_report behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 29,
+      "title": "Validated file loading",
+      "requirement": "load_report validates parsed report data before returning it.",
+      "one_behavior_delta": "load_report validates parsed report data before returning it.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "with pytest.raises(ValueError): load_report(p)"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 29 test asserts the validated file loading behavior.",
+      "private_discriminator": "Removing or changing load_report behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 30,
+      "title": "Report output file",
+      "requirement": "write_report(path, report, format) writes rendered output and returns the destination path.",
+      "one_behavior_delta": "write_report(path, report, format) writes rendered output and returns the destination path.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert p.read_text().startswith('Profile report')"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 30 test asserts the report output file behavior.",
+      "private_discriminator": "Removing or changing write_report behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 31,
+      "title": "Output parent creation",
+      "requirement": "write_report creates missing parent directories before writing.",
+      "one_behavior_delta": "write_report creates missing parent directories before writing.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert p.exists()"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 31 test asserts the output parent creation behavior.",
+      "private_discriminator": "Removing or changing write_report behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 32,
+      "title": "Argument parser",
+      "requirement": "build_parser() defines one positional input path and output options. The input is available as `args.input`; output is available as `args.output` with default `-`, and both `-o PATH` and `--output PATH` must be accepted.",
+      "one_behavior_delta": "build_parser() defines one positional input path and output options. The input is available as `args.input`; output is available as `args.output` with default `-`, and both `-o PATH` and `--output PATH` must be accepted.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert args.input=='in.json' and args.output=='out.txt'"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 32 test asserts the argument parser behavior.",
+      "private_discriminator": "Removing or changing build_parser behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 33,
+      "title": "CLI format option",
+      "requirement": "The CLI parser accepts --format text, json, or speedscope.",
+      "one_behavior_delta": "The CLI parser accepts --format text, json, or speedscope.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert build_parser().parse_args(['x','--format','json']).format=='json'"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 33 test asserts the cli format option behavior.",
+      "private_discriminator": "Removing or changing build_parser behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 34,
+      "title": "CLI output routing",
+      "requirement": "main(argv) reads the report and writes rendered output to stdout when output is '-', which is the default when no output option is supplied.",
+      "one_behavior_delta": "main(argv) reads the report and writes rendered output to stdout when output is '-', which is the default when no output option is supplied.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert main([str(p)])==0"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 34 test asserts the cli output routing behavior.",
+      "private_discriminator": "Removing or changing main behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 35,
+      "title": "CLI output file",
+      "requirement": "main routes output to the requested path when -o is supplied.",
+      "one_behavior_delta": "main routes output to the requested path when -o is supplied.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert main([str(p),'-o',str(out)])==0 and out.exists()"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 35 test asserts the cli output file behavior.",
+      "private_discriminator": "Removing or changing main behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 36,
+      "title": "CLI function filter",
+      "requirement": "Add --function exact-name filtering before rendering.",
+      "one_behavior_delta": "Add --function exact-name filtering before rendering.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert main([str(p),'--function','b'])==0"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 36 test asserts the cli function filter behavior.",
+      "private_discriminator": "Removing or changing build_parser behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 37,
+      "title": "CLI top limit",
+      "requirement": "Add --top nonnegative integer to restrict summary/render output to the highest-time functions.",
+      "one_behavior_delta": "Add --top nonnegative integer to restrict summary/render output to the highest-time functions.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert build_parser().parse_args(['x','--top','2']).top==2"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 37 test asserts the cli top limit behavior.",
+      "private_discriminator": "Removing or changing build_parser behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 38,
+      "title": "Exclusive output file creation",
+      "requirement": "Extend write_report(path, report, format='text', *, exclusive=False). When exclusive=True create a UTF-8 output file only if it does not already exist; an existing target raises FileExistsError without changing bytes. Default replacement and parent-directory creation remain unchanged.",
+      "one_behavior_delta": "Optional exclusive output refuses replacement atomically.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "exclusive=True writes a new file; a second call raises FileExistsError and preserves its bytes."
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Extend write_report(path, report, format='text', *, exclusive=False). When exclusive=True create a UTF-8 output file only if it does not already exist; an existing target raises FileExistsError without changing bytes. Default replacement and parent-directory creation remain unchanged.",
+      "private_discriminator": "The immediately preceding prefix lacks this new public operation or option.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 39,
+      "title": "CLI input error",
+      "requirement": "Invalid JSON or an unreadable report path raises `ValueError` whose message begins with `cannot load report`.",
+      "one_behavior_delta": "Invalid JSON or an unreadable report path raises `ValueError` whose message begins with `cannot load report`.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "with pytest.raises(ValueError): load_report(p)"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 39 test asserts the cli input error behavior.",
+      "private_discriminator": "Removing or changing load_report behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 40,
+      "title": "Frame-count summary output",
+      "requirement": "CLI --summary writes the deterministic function summary instead of frame rendering. Each line is exactly `function_name: time` in the same descending-time/name order as function_summary, and stdout is used when the output option is `-`.",
+      "one_behavior_delta": "CLI --summary writes the deterministic function summary instead of frame rendering. Each line is exactly `function_name: time` in the same descending-time/name order as function_summary, and stdout is used when the output option is `-`.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert build_parser().parse_args(['x','--summary']).summary is True"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 40 test asserts the frame-count summary output behavior.",
+      "private_discriminator": "Removing or changing build_parser behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    },
+    {
+      "round": 41,
+      "title": "CLI help description",
+      "requirement": "The parser help identifies this as a supplied profile report renderer, not a live profiler.",
+      "one_behavior_delta": "The parser help identifies this as a supplied profile report renderer, not a live profiler.",
+      "preconditions": [
+        "The profilerpt package is importable.",
+        "Input reports and frame collections are deterministic."
+      ],
+      "observable_examples": [
+        "assert 'profile report' in build_parser().description.lower()"
+      ],
+      "errors_side_effects": [
+        "Invalid input raises ValueError where the requirement says so.",
+        "Rendering and filtering do not mutate the caller's report."
+      ],
+      "public_discriminator": "Round 41 test asserts the cli help description behavior.",
+      "private_discriminator": "Removing or changing build_parser behavior makes the behavioral assertion fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:83-137",
+        "SpaghettiCodeBench-v5.3/authors/mt10.py:138-250",
+        "SpaghettiCodeBench-v5.3/tasks.json:3573-3583"
+      ],
+      "reference_feasibility": "A single standard-library function or a focused extension to the existing report helper implements this increment.",
+      "difficulty_risk": "low; input is supplied report data and no live profiler, external dependency, or runtime capture is involved."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add an optional top-level meta mapping to reports: make_report(frames, *, meta=None) stores a deep copy, validate_report and load_report reject a non-mapping meta with ValueError, filter_function/filter_file/filter_min_time/order_frames return independent deep copies of the source meta (and no meta key when the source has none), and render_json/render/write_report('json') serialize it so write_report followed by load_report round-trips meta, while summarize, function_summary, render_text and render_speedscope ignore it.",
+      "independent_behavior": "Report metadata flows through construction, validation, loading, every derived-report operation and JSON serialization.",
+      "base_precondition": "Canonical41 reports are {'frames': [...]}; filter_function, filter_file, filter_min_time and order_frames return frames-only reports and render_json serializes the report as given.",
+      "gold_discriminator": "A report built with meta keeps an independent, equal deep copy through all four derived-report operations and round-trips through write_report/load_report, while a non-mapping meta is rejected by make_report, validate_report and load_report.",
+      "partial_mutant": "Carries meta only through make_report and one derived-report operation (or aliases it instead of deep-copying), or skips the non-mapping validation.",
+      "public_behavior": "Callers can attach provenance to a report and have it survive filtering, ordering, writing and loading.",
+      "regression_scope": "Reports without meta, summaries, text and Speedscope output, and the published validation and load errors are unchanged.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a keyword-only include_source parameter (default True) to render_json. With include_source=False every serialized frame omits its file key while preserving function, line, time, and any other frame keys; indent and sort_keys still control formatting, the caller's report is not mutated, and an empty report serializes to {\"frames\": []}. Default include_source=True output is byte-for-byte identical to canonical.",
+        "reason": "The old future was a 6-line redaction option on render_json that passed on every repository; the replacement threads a new report field through construction, validation, loading, four derived-report operations and serialization."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "A frame time is valid only if it is a non-bool int or float that is finite and non-negative; validate_report, load_report, report_duration, summarize, function_summary, filter_min_time, order_frames, render_text, render_speedscope (hence render and write_report) and main raise ValueError for any other time, write_report leaves the destination untouched, and main prints and writes nothing.",
+      "independent_behavior": "One finite-time invariant is enforced by every operation that reads frame times, not only by validate_report.",
+      "base_precondition": "Canonical41 validate_report only rejects negative times; other operations accept bool, NaN, infinite or non-numeric times and compute wrong totals or rankings.",
+      "gold_discriminator": "True/False, NaN, inf, -inf, negative numbers, strings, None and lists as the time of either frame raise ValueError from every listed entry point, including JSON files spelling NaN/Infinity/true/null and the CLI, with no output file created.",
+      "partial_mutant": "Rejects bad times only in validate_report/load_report, or rejects NaN/inf but still accepts bool and non-numeric times.",
+      "public_behavior": "Reports with unusable times fail loudly everywhere instead of producing silently wrong summaries.",
+      "regression_scope": "Valid reports (including zero and float times) keep the published results in every operation, and invalid limit and unknown format errors are unchanged.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add function_summary_percent(report, limit=None) returning (name, percent) pairs where percent is the function's aggregated time divided by the report total time scaled by 100. Repeated frames for one function aggregate before scaling; ordering is descending percent then ascending name; limit truncates after ordering; a zero total time (including an empty report) yields 0.0 for every row; limit must be None or a non-bool non-negative int (ValueError otherwise). function_summary seconds output is unchanged.",
+        "reason": "The old future was a 9-line percentage helper that passed on every repository; the replacement changes one shared invariant that eleven existing entry points must honor."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add a keyword-only ignore_case option (default False, must be a bool) to summarize, function_summary and filter_function and a CLI --ignore-case flag, so that function identity uses str.casefold in aggregation, ranking, filtering, --function, --top and --summary while default behavior and original frame spellings are unchanged.",
+      "independent_behavior": "Function names that differ only in case denote one function consistently across every summary, filter and CLI path.",
+      "base_precondition": "Canonical41 compares function names exactly in summarize, function_summary, filter_function and the CLI --function/--top/--summary options.",
+      "gold_discriminator": "With ignore_case, Main/main/MAIN and Straße/STRASSE aggregate to casefolded groups in summarize and function_summary, filter_function keeps every spelling, and the CLI --function, --top and --summary honor the groups; a non-bool ignore_case raises ValueError.",
+      "partial_mutant": "Folds names only inside function_summary so summarize, filter_function or the CLI top/function selection still compare exactly, or skips the bool check.",
+      "public_behavior": "Reports from tools that spell function names in different cases produce one row per function.",
+      "regression_scope": "Case-sensitive results of the three functions and of --function, --top, --summary and -o are unchanged by default.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a boolean --reverse CLI flag to build_parser/main. When set, the complete function_summary sequence is reversed (ascending time, and descending name for equal-time functions) before --top truncation, so --top N --reverse reports the N fastest functions in ascending-time order. -o/--output writes the same reversed text it would print. Default ordering, --function, --format, --summary, and negative --top ValueError behavior are unchanged.",
+        "reason": "The old future was a 6-line --reverse flag whose test assumed the CLI prints summary lines by default (rounds 34 and 40 publish frame rendering), so every repository failed it on an unpublished premise; the replacement flows one name-identity policy through three functions and the CLI."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add a dry-run mode: write_report(..., dry_run=False) with dry_run=True renders and enforces exclusivity (unknown format ValueError, existing exclusive target FileExistsError) but creates or modifies no file or directory and returns the destination path, and the CLI --dry-run flag runs the complete load/filter/render pipeline but writes nothing to stdout or the -o file and returns 0; dry_run must be a bool.",
+      "independent_behavior": "Every output path can be validated without producing output.",
+      "base_precondition": "Canonical41 write_report always writes the file (creating parents, exclusive-aware) and main always prints or writes its output.",
+      "gold_discriminator": "For text, json and speedscope, a dry run leaves new and existing destinations (and their parent directories) untouched, still raises FileExistsError and ValueError exactly like a real run, does not consume exclusivity, and main --dry-run is silent for stdout and -o while still raising input errors.",
+      "partial_mutant": "Supports dry_run only in write_report (no CLI flag), or returns before rendering and exclusivity checks so errors are not raised.",
+      "public_behavior": "Callers can check that a report would render and be writable without side effects.",
+      "regression_scope": "Real writes (replace, parent creation, exclusive errors) and CLI stdout/-o routing are unchanged without the new options.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a keyword-only trailing_newline parameter (default False) to write_report. When True exactly one \\n is appended to the rendered payload before writing, so JSON files never end with two newlines; the written bytes still parse back to the report and an empty report writes {\"frames\": []}\\n. Writing a file emits nothing on stdout, exclusive=True still raises FileExistsError without touching existing bytes, and default file bytes are unchanged.",
+        "reason": "The old future was a 3-line trailing-newline option whose varying outcomes came from unpublished pins (render_text vs render('text') and extra JSON keys); the replacement is a side-effect-free mode that must flow through write_report, its exclusive path and the CLI."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add filter_report(report, *, function=None, file=None, min_time=None, top=None) applying filter_function, filter_file, per-frame filter_min_time and then top-N ranking over the surviving frames, and expose --file SUFFIX and --min-time SECONDS on the CLI through the same rule, so selections combine identically for the library, --summary, frame rendering and -o; invalid min_time/top raise ValueError and invalid --min-time values are usage errors.",
+      "independent_behavior": "One frame-selection pipeline serves the library and every CLI output path.",
+      "base_precondition": "Canonical41 offers filter_file and filter_min_time only as separate library helpers; the CLI supports only --function and --top.",
+      "gold_discriminator": "filter_report and the CLI agree on every combination of function, file suffix, min time and top, including ranking top after the other selections, per-frame min-time, empty selections, and rejection of negative/NaN/infinite/non-numeric --min-time without output.",
+      "partial_mutant": "Adds the CLI flags but ranks top before the other selections or applies min-time after aggregation, or implements filter_report without wiring it to the CLI, or skips the invalid-value checks.",
+      "public_behavior": "Command-line users and library callers select the same frames the same way.",
+      "regression_scope": "CLI --function, --top, --summary, --format, -o and the three filter helpers are unchanged without the new options.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a keyword-only max_frames parameter (default None) to load_report. When set, a report whose frame count exceeds the limit is rejected with ValueError instead of being truncated; exactly max_frames frames succeeds; max_frames=0 accepts an empty report and rejects any non-empty one; None imposes no limit; max_frames must be None or a non-bool non-negative int (ValueError otherwise) and canonical parse/validation error messages are unchanged.",
+        "reason": "The old future was a 5-line max_frames check on load_report that passed on every repository; the replacement composes four existing selections into one pipeline reached by the library and the CLI."
+      }
+    }
+  ],
+  "review_status": "draft"
+}

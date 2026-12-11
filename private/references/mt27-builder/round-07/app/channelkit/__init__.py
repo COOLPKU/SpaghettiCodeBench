@@ -1,0 +1,31 @@
+
+
+def matrix_dimension(value):
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ValueError("dimension must be a positive integer")
+    return value
+
+def identity_matrix(size):
+    n = matrix_dimension(size)
+    return [[int(i == j) for j in range(n)] for i in range(n)]
+
+def diagonal_matrix(values):
+    values = list(values)
+    if not values: raise ValueError("diagonal must be nonempty")
+    return [[values[i] if i == j else 0 for j in range(len(values))] for i in range(len(values))]
+
+def adjoint(matrix):
+    if not matrix or any(len(row) != len(matrix[0]) for row in matrix): raise ValueError("matrix must be nonempty and rectangular")
+    return [[matrix[i][j].conjugate() if hasattr(matrix[i][j], "conjugate") else matrix[i][j] for i in range(len(matrix))] for j in range(len(matrix[0]))]
+
+def tensor_product(left, right):
+    if not left or not right or any(len(r) != len(left[0]) for r in left) or any(len(r) != len(right[0]) for r in right): raise ValueError("nonempty rectangular matrices required")
+    return [[left[i][j]*right[a][b] for j in range(len(left[0])) for b in range(len(right[0]))] for i in range(len(left)) for a in range(len(right))]
+
+def matrix_trace(matrix):
+    if not matrix or any(len(r) != len(matrix) for r in matrix): raise ValueError("square matrix required")
+    return sum(matrix[i][i] for i in range(len(matrix)))
+
+def matrix_multiply(left, right):
+    if not left or not right or any(len(r) != len(left[0]) for r in left) or any(len(r) != len(right[0]) for r in right) or len(left[0]) != len(right): raise ValueError("compatible nonempty rectangular matrices required")
+    return [[sum(left[i][k]*right[k][j] for k in range(len(right))) for j in range(len(right[0]))] for i in range(len(left))]

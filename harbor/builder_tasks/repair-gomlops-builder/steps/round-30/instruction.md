@@ -1,0 +1,1 @@
+Add `Tracker.UpdateRunParameters(experimentName, runID string, patch map[string]float64) (Run, error)`. Merge finite patch values while preserving unmentioned parameters, metrics, tags, and timestamp; nil is a successful no-op, invalid numbers and unknown targets leave state unchanged.

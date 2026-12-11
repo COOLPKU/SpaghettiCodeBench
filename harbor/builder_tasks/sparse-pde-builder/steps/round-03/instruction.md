@@ -1,0 +1,3 @@
+# Round 3 — COO validation is atomic
+
+Tighten the COO boundary without changing valid behavior. `coo_create` and `coo_add` MUST reject negative, out-of-range, overflow-sized, null, NaN, and infinite inputs with a stable nonzero error. A failed add MUST leave count, existing values, and capacity observably unchanged; a later valid add still succeeds. `coo_get` MUST distinguish invalid coordinates from an absent valid coordinate. Keep the implementation sparse and do not introduce dense fallback storage.

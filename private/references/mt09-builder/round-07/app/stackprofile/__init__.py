@@ -1,0 +1,105 @@
+
+
+import json
+import math
+from collections import OrderedDict
+
+def _records(samples):
+    out=[]
+    try: iterator=iter(samples)
+    except TypeError as exc: raise ValueError("samples must be iterable") from exc
+    for record in iterator:
+        try: stack,duration=record
+        except (TypeError,ValueError) as exc: raise ValueError("sample must be (stack, duration)") from exc
+        try: path=tuple(stack)
+        except TypeError as exc: raise ValueError("stack must be iterable") from exc
+        if not path or any(not isinstance(f,str) or not f for f in path): raise ValueError("invalid stack")
+        if isinstance(duration,bool) or not isinstance(duration,(int,float)) or not math.isfinite(duration) or duration < 0: raise ValueError("invalid duration")
+        out.append((path, float(duration)))
+    return out
+
+def aggregate_stacks(samples):
+    counts=OrderedDict()
+    for stack in samples:
+        path=tuple(stack)
+        if not path or any(not isinstance(f,str) or not f for f in path): raise ValueError("invalid stack")
+        counts[path]=counts.get(path,0)+1
+    return counts
+
+
+def aggregate_weighted(samples):
+    totals=OrderedDict()
+    for stack,duration in samples:
+        path=tuple(stack)
+        totals[path]=totals.get(path,0.0)+duration
+    return totals
+
+def aggregate_stacks(samples):
+    counts=OrderedDict()
+    for stack in samples:
+        path=tuple(stack)
+        counts[path]=counts.get(path,0)+1
+    return counts
+
+
+def aggregate_stacks(samples):
+    counts=OrderedDict()
+    for stack in samples:
+        path=tuple(stack)
+        if not path or any(not isinstance(f,str) or not f for f in path): raise ValueError("invalid stack")
+        counts[path]=counts.get(path,0)+1
+    return counts
+
+def aggregate_weighted(samples):
+    totals=OrderedDict()
+    for stack,duration in _records(samples): totals[stack]=totals.get(stack,0.0)+duration
+    return totals
+
+def _validated_stacks(samples):
+    out=[]
+    for stack in samples:
+        path=tuple(stack) if not isinstance(stack,(str,bytes)) else ()
+        if not path or any(not isinstance(f,str) or not f for f in path): raise ValueError("invalid stack")
+        out.append(path)
+    return out
+
+
+def aggregate_frames(samples):
+    counts=OrderedDict()
+    for path in _validated_stacks(samples):
+        for name in path: counts[name]=counts.get(name,0)+1
+    return counts
+
+
+def build_tree(samples):
+    root={"name":"<root>","children":OrderedDict(),"inclusive_time":0.0,"self_time":0.0}
+    for path,duration in _records(samples):
+        root["inclusive_time"]+=duration
+        node=root
+        for name in path:
+            node=node["children"].setdefault(name,{"name":name,"children":OrderedDict(),"inclusive_time":0.0,"self_time":0.0})
+            node["inclusive_time"]+=duration
+        node["self_time"]+=duration
+    return root
+
+
+def build_tree(samples):
+    root={"name":"<root>","children":OrderedDict(),"hits":0,"inclusive_time":0.0,"self_time":0.0}
+    for path,duration in _records(samples):
+        root["hits"]+=1; root["inclusive_time"]+=duration
+        node=root
+        for name in path:
+            node=node["children"].setdefault(name,{"name":name,"children":OrderedDict(),"hits":0,"inclusive_time":0.0,"self_time":0.0})
+            node["hits"]+=1; node["inclusive_time"]+=duration
+        node["self_time"]+=duration
+    return root
+
+
+def walk_tree(tree):
+    yield tree
+    for child in tree["children"].values():
+        yield from walk_tree(child)
+
+
+def find_frame(tree,name):
+    return next((node for node in walk_tree(tree) if node["name"]==name),None)

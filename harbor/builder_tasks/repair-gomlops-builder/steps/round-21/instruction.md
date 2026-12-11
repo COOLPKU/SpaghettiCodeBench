@@ -1,0 +1,1 @@
+Add `Tracker.LogRunPayload(experimentName string, parameters, metrics map[string]float64, tags map[string]string) (Run, error)`. Append the next global run_N, deep-copy all payload maps, persist once, and reject unknown experiments.

@@ -1,0 +1,13 @@
+{
+  "schema_version": "spaghetticodebench.greenfield_authoring.v1",
+  "family": "mt23",
+  "namespace": "entitydsl",
+  "source_epoch": "v5.3",
+  "source_task_id": "mt23",
+  "owned_production_implementation_at_R0": [],
+  "rounds": 41,
+  "reference_prefixes": 41,
+  "functional_qualification": "inconclusive",
+  "runtime_qualification": "inconclusive",
+  "reference_visibility": "evaluator-only; never present in the builder app/image"
+}

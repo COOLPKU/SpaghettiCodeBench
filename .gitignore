@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# secrets and local environment
+.secrets/
+*.env
+
+# run outputs
+runs/
+runs_*/
+suite-results/
+*.log
+*.pid
+*.lock
+
+# measured evidence is not part of the public package; preflight proofs are
+# regenerated locally after binding images
+evidence/

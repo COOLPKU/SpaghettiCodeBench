@@ -1,0 +1,977 @@
+{
+  "family": "mt28",
+  "namespace": "statekind",
+  "vertical_slice": "Validate finite probability vectors and pure-state amplitudes, compute bounded classical/diagonal-state metrics, apply finite stochastic channels, and produce deterministic pairwise reports.",
+  "excluded_product_surfaces": [
+    "Generic mixed-state matrix eigensolvers, SDP/diamond-norm optimization, Kraus/Choi channel machinery, quantum channel composition beyond classical stochastic matrices, and external numerical dependencies; these are outside this finite-vector slice."
+  ],
+  "risks": [
+    "All state and channel operations are deliberately finite-dimensional and represented by ordinary Python sequences; complex pure-state amplitudes are supported, but mixed states are diagonal probability vectors only.",
+    "No source implementation or numerical package is required; mathematical definitions are explicit in each prompt."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt28",
+  "seed": {
+    "runtime": "Python 3.10+; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Validate probability vectors",
+      "requirement": "Add `validate_distribution(values)` returning a fresh list of finite, nonnegative real probabilities whose sum is one (absolute tolerance 1e-12). Reject empty input, booleans, complex numbers, strings, NaN and infinity with ValueError.",
+      "one_behavior_delta": "Validate probability vectors",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert validate_distribution([0.25, 0.75]) == [0.25, 0.75]",
+        "assert validate_distribution((1,)) == [1.0]",
+        "with pytest.raises(ValueError): validate_distribution([0.2, 0.2])"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:407-415",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:417-424"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 2,
+      "title": "Normalize nonzero weights",
+      "requirement": "Add `normalize_weights(weights)`: accept a nonempty finite nonnegative real sequence with positive sum and return a new list divided by its sum. Input need not already sum to one.",
+      "one_behavior_delta": "Normalize nonzero weights",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert normalize_weights([2, 6]) == [0.25, 0.75]",
+        "with pytest.raises(ValueError): normalize_weights([0, 0])"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:90-99",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:506-511"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 3,
+      "title": "Classical overlap",
+      "requirement": "Add `distribution_overlap(p, q)` returning the dot product of equally sized valid probability vectors.",
+      "one_behavior_delta": "Classical overlap",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert distribution_overlap([1,0], [0.25,0.75]) == 0.25",
+        "with pytest.raises(ValueError): distribution_overlap([1], [0.5,0.5])"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:287-292",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:538-544"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 4,
+      "title": "Classical root fidelity",
+      "requirement": "Add `classical_fidelity(p, q)` returning sum(sqrt(p_i*q_i)); require valid equal-length probability vectors.",
+      "one_behavior_delta": "Classical root fidelity",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert math.isclose(classical_fidelity([1,0], [0.25,0.75]), 0.5)",
+        "assert classical_fidelity([0.2,0.8], [0.2,0.8]) == 1.0"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:133-149",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:425-429"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 5,
+      "title": "Total variation distance",
+      "requirement": "Add `total_variation(p, q)` as one half the L1 distance between valid equal-length probability vectors.",
+      "one_behavior_delta": "Total variation distance",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert total_variation([1,0], [0.25,0.75]) == 0.75",
+        "assert total_variation([0.3,0.7], [0.3,0.7]) == 0"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:139-149",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:430-434"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 6,
+      "title": "Euclidean distribution distance",
+      "requirement": "Add `euclidean_distance(p, q)` returning the square-root sum of squared coordinate differences for valid equal-size distributions.",
+      "one_behavior_delta": "Euclidean distribution distance",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert math.isclose(euclidean_distance([1,0], [0,1]), math.sqrt(2))",
+        "assert euclidean_distance([0.4,0.6], [0.4,0.6]) == 0"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:145-150",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:435-439"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 7,
+      "title": "Distribution purity",
+      "requirement": "Add `purity(p)` returning sum(p_i squared) for a valid probability vector.",
+      "one_behavior_delta": "Distribution purity",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert purity([0.5,0.5]) == 0.5",
+        "assert purity([1,0,0]) == 1"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:163-174",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:447-456"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 8,
+      "title": "Shannon entropy",
+      "requirement": "Add `shannon_entropy(p)` in bits; terms with zero probability contribute zero.",
+      "one_behavior_delta": "Shannon entropy",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert shannon_entropy([0.5,0.5]) == 1",
+        "assert shannon_entropy([1,0]) == 0"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:169-174",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:452-456"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 9,
+      "title": "Rényi entropy",
+      "requirement": "Add `renyi_entropy(p, alpha)` in bits for finite positive real alpha; when alpha differs from one by less than 1e-8, return Shannon entropy.",
+      "one_behavior_delta": "Rényi entropy",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert renyi_entropy([0.5,0.5], 2) == 1",
+        "assert renyi_entropy([0.25,0.75], 1) == shannon_entropy([0.25,0.75])",
+        "with pytest.raises(ValueError): renyi_entropy([1], 0)"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:175-188",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:457-463"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 10,
+      "title": "Distribution support size",
+      "requirement": "Add `support_size(p, tol=0)` counting valid entries strictly greater than a finite nonnegative tolerance.",
+      "one_behavior_delta": "Distribution support size",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert support_size([0.5,0.5,0]) == 2",
+        "assert support_size([0.01,0.99], tol=0.01) == 1"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:189-196",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:464-469"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 11,
+      "title": "Maximum outcome probability",
+      "requirement": "Add `maximum_probability(p)` returning the largest coordinate in a valid distribution.",
+      "one_behavior_delta": "Maximum outcome probability",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert maximum_probability([0.1,0.6,0.3]) == 0.6",
+        "assert maximum_probability([1]) == 1"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:189-196"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 12,
+      "title": "Min-entropy",
+      "requirement": "Add `min_entropy(p)` in bits, defined as minus log2 of the maximum probability.",
+      "one_behavior_delta": "Min-entropy",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert min_entropy([0.5,0.5]) == 1",
+        "assert min_entropy([1,0]) == 0"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:175-195"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 13,
+      "title": "Validate pure-state amplitudes",
+      "requirement": "Add `validate_amplitudes(values)` returning fresh complex amplitudes for a nonempty finite sequence with squared magnitudes summing to one within 1e-12. Reject invalid/non-normalized vectors with ValueError.",
+      "one_behavior_delta": "Validate pure-state amplitudes",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert validate_amplitudes([1,0]) == [1+0j, 0j]",
+        "assert validate_amplitudes([1/math.sqrt(2), 1j/math.sqrt(2)])",
+        "with pytest.raises(ValueError): validate_amplitudes([2])"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:46-55",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:197-205"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 14,
+      "title": "Pure-state inner-product magnitude",
+      "requirement": "Add `pure_overlap(a,b)` returning the absolute inner product magnitude of valid equal-length normalized amplitude vectors.",
+      "one_behavior_delta": "Pure-state inner-product magnitude",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert pure_overlap([1,0], [0,1]) == 0",
+        "assert math.isclose(pure_overlap([1,0], [1/math.sqrt(2),1/math.sqrt(2)]), 1/math.sqrt(2))"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:197-205",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:287-292"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 15,
+      "title": "Pure-state fidelity",
+      "requirement": "Add `pure_fidelity(a,b)` as the squared pure-state overlap; valid equal dimensions are required.",
+      "one_behavior_delta": "Pure-state fidelity",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert pure_fidelity([1,0], [0,1]) == 0",
+        "assert math.isclose(pure_fidelity([1,0], [1/math.sqrt(2),1/math.sqrt(2)]), 0.5)"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:133-149",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:197-205"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 16,
+      "title": "Pure-state trace distance",
+      "requirement": "Add `pure_trace_distance(a,b)` returning sqrt(max(0,1-|<a,b>|^2)) for valid equal-size normalized pure states.",
+      "one_behavior_delta": "Pure-state trace distance",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert pure_trace_distance([1,0], [0,1]) == 1",
+        "assert pure_trace_distance([1,0], [1,0]) == 0"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:139-149",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:197-205"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 17,
+      "title": "Global-phase equivalence",
+      "requirement": "Add `phase_equivalent(a,b,tol=1e-12)`, true iff normalized vectors have same global phase up to Euclidean amplitude error tol; validate tol and both states.",
+      "one_behavior_delta": "Global-phase equivalence",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert phase_equivalent([1,0], [1j,0])",
+        "assert not phase_equivalent([1,0], [0,1])"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:197-205"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 18,
+      "title": "Validate diagonal states",
+      "requirement": "Add `validate_diagonal_state(diagonal)` as a direct alias-by-value contract: return a fresh valid probability list representing a diagonal density operator.",
+      "one_behavior_delta": "Validate diagonal states",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert validate_diagonal_state([0.2,0.8]) == [0.2,0.8]",
+        "with pytest.raises(ValueError): validate_diagonal_state([0.2,0.3])"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:46-55",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:163-174"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 19,
+      "title": "Diagonal-state overlap",
+      "requirement": "Add `diagonal_overlap(a,b)` returning Tr(rho sigma)=sum_i a_i*b_i for valid equal-size diagonals.",
+      "one_behavior_delta": "Diagonal-state overlap",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert diagonal_overlap([0.5,0.5],[0.5,0.5]) == 0.5",
+        "assert diagonal_overlap([1,0],[0,1]) == 0"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:287-292"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 20,
+      "title": "Diagonal-state root fidelity",
+      "requirement": "Add `diagonal_fidelity(a,b)` returning the root fidelity sum(sqrt(a_i*b_i)) for diagonal states.",
+      "one_behavior_delta": "Diagonal-state root fidelity",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert diagonal_fidelity([1,0],[0.25,0.75]) == 0.5",
+        "assert diagonal_fidelity([0.2,0.8],[0.2,0.8]) == 1"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:133-149",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:235-248"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 21,
+      "title": "Diagonal-state trace distance",
+      "requirement": "Add `diagonal_trace_distance(a,b)` as half the coordinate L1 distance.",
+      "one_behavior_delta": "Diagonal-state trace distance",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert diagonal_trace_distance([1,0],[0.25,0.75]) == 0.75",
+        "assert diagonal_trace_distance([0.5,0.5],[0.5,0.5]) == 0"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:139-149",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:242-248"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 22,
+      "title": "Diagonal-state Euclidean distance",
+      "requirement": "Add `diagonal_euclidean_distance(a,b)` as the Frobenius distance between represented diagonal matrices.",
+      "one_behavior_delta": "Diagonal-state Euclidean distance",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert math.isclose(diagonal_euclidean_distance([1,0],[0,1]), math.sqrt(2))",
+        "assert diagonal_euclidean_distance([0.5,0.5],[0.5,0.5]) == 0"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:145-150"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 23,
+      "title": "Diagonal-state purity",
+      "requirement": "Add `diagonal_purity(diagonal)` returning Tr(rho squared) without constructing a matrix.",
+      "one_behavior_delta": "Diagonal-state purity",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert diagonal_purity([0.5,0.5]) == 0.5",
+        "assert diagonal_purity([1,0]) == 1"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:163-168"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 24,
+      "title": "Diagonal-state entropy",
+      "requirement": "Add `diagonal_entropy(diagonal)` in bits with zero terms omitted.",
+      "one_behavior_delta": "Diagonal-state entropy",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert diagonal_entropy([0.5,0.5]) == 1",
+        "assert diagonal_entropy([1,0]) == 0"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:169-174"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 25,
+      "title": "Diagonal Rényi entropy",
+      "requirement": "Add `diagonal_renyi_entropy(diagonal,alpha)` in bits using the same alpha rules and alpha-near-one continuity as `renyi_entropy`.",
+      "one_behavior_delta": "Diagonal Rényi entropy",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert diagonal_renyi_entropy([0.5,0.5],2) == 1",
+        "assert diagonal_renyi_entropy([0.25,0.75],1) == diagonal_entropy([0.25,0.75])"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:175-188"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 26,
+      "title": "Dephase a pure state",
+      "requirement": "Add `dephase_amplitudes(amplitudes)` returning coordinate probabilities |amplitude_i| squared for a valid normalized pure state.",
+      "one_behavior_delta": "Dephase a pure state",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert dephase_amplitudes([1/math.sqrt(2),1j/math.sqrt(2)]) == [0.4999999999999999,0.4999999999999999]",
+        "assert dephase_amplitudes([1,0]) == [1,0]"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:197-205",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:259-270"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 27,
+      "title": "Computational-basis probabilities",
+      "requirement": "Add `measurement_probabilities(amplitudes)` returning the ordered computational-basis outcome probabilities of a valid pure state.",
+      "one_behavior_delta": "Computational-basis probabilities",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert measurement_probabilities([0,1]) == [0,1]",
+        "assert math.isclose(sum(measurement_probabilities([1/math.sqrt(2),1j/math.sqrt(2)])),1)"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:259-270"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 28,
+      "title": "Classical relative entropy",
+      "requirement": "Add `relative_entropy(p,q)` in bits, returning positive infinity when p has positive mass where q is zero; equal valid dimensions required.",
+      "one_behavior_delta": "Classical relative entropy",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert relative_entropy([0.5,0.5],[0.25,0.75]) > 0",
+        "assert math.isinf(relative_entropy([1,0],[0,1]))",
+        "assert relative_entropy([0.2,0.8],[0.2,0.8]) == 0"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:151-161",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:440-446"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 29,
+      "title": "Validate a column-stochastic channel",
+      "requirement": "Add `validate_stochastic(matrix)` for a nonempty rectangular row-major matrix of finite nonnegative real entries whose each column sums to one; return fresh rows.",
+      "one_behavior_delta": "Validate a column-stochastic channel",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert validate_stochastic([[1,0],[0,1]]) == [[1.0,0.0],[0.0,1.0]]",
+        "assert validate_stochastic([[0.2],[0.8]]) == [[0.2],[0.8]]",
+        "with pytest.raises(ValueError): validate_stochastic([[0.5,0.5]])"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:407-415",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:612-618"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 30,
+      "title": "Apply a stochastic channel",
+      "requirement": "Add `apply_stochastic(channel,p)` returning q_i=sum_j channel[i][j]*p_j; channel columns are output distributions, and dimensions must match.",
+      "one_behavior_delta": "Apply a stochastic channel",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert apply_stochastic([[0,1],[1,0]],[0.8,0.2]) == [0.2,0.8]",
+        "assert apply_stochastic([[0.2],[0.8]],[1]) == [0.2,0.8]"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:235-248",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:259-270"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 31,
+      "title": "Compose stochastic channels",
+      "requirement": "Add `compose_stochastic(after,before)` returning matrix product `after @ before`; each argument is a valid column-stochastic matrix and inner dimensions must match.",
+      "one_behavior_delta": "Compose stochastic channels",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert compose_stochastic([[0,1],[1,0]],[[0,1],[1,0]]) == [[1,0],[0,1]]",
+        "assert compose_stochastic([[0.2],[0.8]],[[1]]) == [[0.2],[0.8]]"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:293-300"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 32,
+      "title": "Identity channel constructor",
+      "requirement": "Add `identity_stochastic(size)` returning an integer-sized square identity matrix; reject booleans, nonintegers, and sizes below one.",
+      "one_behavior_delta": "Identity channel constructor",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert identity_stochastic(2) == [[1.0,0.0],[0.0,1.0]]",
+        "with pytest.raises(ValueError): identity_stochastic(0)",
+        "with pytest.raises(ValueError): identity_stochastic(True)"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:293-300"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 33,
+      "title": "Permutation channel",
+      "requirement": "Add `permutation_stochastic(permutation)` returning the column-stochastic matrix mapping input coordinate j to output coordinate permutation[j]; require a permutation of 0..n-1.",
+      "one_behavior_delta": "Permutation channel",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert permutation_stochastic([1,0]) == [[0.0,1.0],[1.0,0.0]]",
+        "with pytest.raises(ValueError): permutation_stochastic([0,0])"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:302-309"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 34,
+      "title": "Mix probability distributions",
+      "requirement": "Add `mix_distributions(distributions,weights)` as the weighted convex combination; require nonempty equally sized valid distributions and valid normalized weights.",
+      "one_behavior_delta": "Mix probability distributions",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert mix_distributions([[1,0],[0,1]],[0.25,0.75]) == [0.25,0.75]",
+        "with pytest.raises(ValueError): mix_distributions([[1,0]],[0.5])"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:310-318"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 35,
+      "title": "Stochastic channel powers",
+      "requirement": "Add `stochastic_power(channel,exponent)` for square channels and nonnegative integer (not bool) exponents; exponent zero returns identity.",
+      "one_behavior_delta": "Stochastic channel powers",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert stochastic_power([[0,1],[1,0]],0) == [[1.0,0.0],[0.0,1.0]]",
+        "assert stochastic_power([[0,1],[1,0]],2) == [[1,0],[0,1]]",
+        "with pytest.raises(ValueError): stochastic_power([[1]],[True])"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:320-328",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:576-582"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 36,
+      "title": "Channel output distribution",
+      "requirement": "Add `channel_output(channel,p)` as a named operation applying a validated stochastic channel to a validated input distribution.",
+      "one_behavior_delta": "Channel output distribution",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert channel_output([[0,1],[1,0]],[1,0]) == [0,1]",
+        "with pytest.raises(ValueError): channel_output([[1,0]],[1,0])"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:235-248"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 37,
+      "title": "Channel output entropy",
+      "requirement": "Add `output_entropy(channel,p)` returning Shannon entropy in bits of the channel output.",
+      "one_behavior_delta": "Channel output entropy",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "assert output_entropy([[0.5],[0.5]],[1]) == 1",
+        "assert output_entropy([[1,0],[0,1]],[1,0]) == 0"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:265-270"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 38,
+      "title": "Channel output comparison",
+      "requirement": "Add `output_pair_metrics(channel_a,channel_b,p)` returning keys `overlap`, `fidelity`, `total_variation`, and `euclidean` comparing outputs on the same input; require compatible channels.",
+      "one_behavior_delta": "Channel output comparison",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "report=output_pair_metrics([[1,0],[0,1]],[[0,1],[1,0]],[1,0])",
+        "assert report == {\"overlap\":0.0,\"fidelity\":0.0,\"total_variation\":1.0,\"euclidean\":math.sqrt(2)}"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:235-248",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:287-292"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 39,
+      "title": "Deterministic distribution report",
+      "requirement": "Add `distribution_report(p,q)` returning a deterministic dictionary of overlap, root fidelity, total variation, Euclidean distance, both purities, and both Shannon entropies. Validate equal dimensions.",
+      "one_behavior_delta": "Deterministic distribution report",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "r=distribution_report([1,0],[0.5,0.5])",
+        "assert list(r) == [\"overlap\",\"fidelity\",\"total_variation\",\"euclidean\",\"purity_a\",\"purity_b\",\"entropy_a\",\"entropy_b\"]",
+        "assert r[\"total_variation\"] == 0.5 and r[\"entropy_b\"] == 1"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:287-292",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:538-544"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 40,
+      "title": "Pairwise distribution report",
+      "requirement": "Add `pairwise_report(distributions)` returning an ordered list of `(i,j,report)` for each unordered pair i<j; reject an empty collection or inconsistent dimensions.",
+      "one_behavior_delta": "Pairwise distribution report",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "r=pairwise_report([[1,0],[0,1],[0.5,0.5]])",
+        "assert [(i,j) for i,j,_ in r] == [(0,1),(0,2),(1,2)]",
+        "assert pairwise_report([[1]]) == []"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:417-424",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:538-544"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    },
+    {
+      "round": 41,
+      "title": "Weighted pairwise summary",
+      "requirement": "Add `weighted_pairwise_report(distributions,weights)` returning ordered `(i,j,weight,report)` rows where weight is the product of the corresponding validated ensemble weights.",
+      "one_behavior_delta": "Weighted pairwise summary",
+      "preconditions": [
+        "Use finite ordinary Python sequences; the function validates its declared inputs."
+      ],
+      "observable_examples": [
+        "r=weighted_pairwise_report([[1,0],[0,1]],[0.25,0.75])",
+        "assert len(r)==1 and r[0][:3] == (0,1,0.1875)",
+        "with pytest.raises(ValueError): weighted_pairwise_report([[1,0]],[1,0])"
+      ],
+      "errors_side_effects": "Raise ValueError for invalid inputs described above; do not mutate input sequences.",
+      "public_discriminator": "The public test checks the mathematical result on a fixed nontrivial example and a relevant boundary.",
+      "private_discriminator": "The same behavior test runs against the cumulative private reference prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:250-258",
+        "SpaghettiCodeBench-v5.3/authors/mt28.py:506-511"
+      ],
+      "reference_feasibility": "One small stdlib function with no setup or external dependencies.",
+      "difficulty_risk": "low: finite sequence formulas and explicit bounded domains."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add a keyword-only sum_tol option (default 1e-12, finite nonnegative real) to all 38 existing functions that validate probability vectors, amplitudes or stochastic matrices, replacing the absolute tolerance of every normalization check made during the call, including intermediate results.",
+      "independent_behavior": "Callers can relax or tighten the normalization tolerance per call and every validating entry point, including channel outputs and repeated compositions, honors it consistently.",
+      "base_precondition": "Canonical 41 validates probabilities, amplitudes and column-stochastic channels with a fixed 1e-12 tolerance.",
+      "gold_discriminator": "Inputs whose totals are off by 3e-9 are rejected by default and accepted with sum_tol=1e-6 at all 38 entry points; invalid sum_tol raises ValueError.",
+      "partial_mutant": "sum_tol honored only by the single-vector validation path (primary-only) or never validated (no-error-contract).",
+      "public_behavior": "Results with strict inputs are identical with or without sum_tol; accepted values are not renormalized.",
+      "regression_scope": "Without sum_tol every function, error type, dimension check and report order is unchanged."
+    },
+    {
+      "future": 2,
+      "requirement": "Add a keyword-only metrics option to distribution_report, pairwise_report, weighted_pairwise_report and output_pair_metrics that selects and orders report keys from one shared ten-name vocabulary (including relative_entropy_ab/ba), with ValueError for empty, duplicate, unknown or non-sequence selections even when there are no pairs.",
+      "independent_behavior": "Consumers can choose which metrics every comparison report contains and in which order, consistently across all four report producers.",
+      "base_precondition": "Four report builders each return a fixed key set.",
+      "gold_discriminator": "Every vocabulary name, in any order, from each of the four functions equals the standalone function value, including infinite relative entropy.",
+      "partial_mutant": "metrics honored only by distribution_report (primary-only) or invalid selections silently ignored (no-error-contract).",
+      "public_behavior": "Reports are fresh dicts with exactly the requested keys in the requested order; None keeps the default key sets.",
+      "regression_scope": "Calls without metrics keep values, key order, row order and error types."
+    },
+    {
+      "future": 3,
+      "requirement": "Let mix_distributions, pairwise_report and weighted_pairwise_report accept ensembles given as Mapping label -> distribution (weights as a Mapping with exactly the same labels), returning rows keyed by the original labels in iteration order, with ValueError for empty, mismatched, mixed-kind or invalid ensembles.",
+      "independent_behavior": "Ensembles can be addressed by labels instead of positions, consistently through mixing and both pairwise reports, while sequence ensembles behave as before.",
+      "base_precondition": "Ensemble functions identify members only by position and key rows by integer indexes.",
+      "gold_discriminator": "Unsorted string, non-index integer and mixed-type labels with reversed weight order give rows keyed by the original labels and weights matched by key.",
+      "partial_mutant": "Only pairwise_report accepts mappings (primary-only) or weights are paired by position instead of by label (no-error-contract).",
+      "public_behavior": "Rows are (label_i, label_j, report) and (label_i, label_j, weight, report) in iteration order; mix returns a list.",
+      "regression_scope": "Sequence ensembles behave exactly as before."
+    },
+    {
+      "future": 4,
+      "requirement": "Add a keyword-only orientation option ('column' default, 'row') to nine existing channel functions (validate_stochastic, apply_stochastic, compose_stochastic, stochastic_power, channel_output, output_entropy, output_pair_metrics, identity_stochastic, permutation_stochastic) so channels can be given row-stochastic, defined by transposition; invalid orientation raises ValueError.",
+      "independent_behavior": "The same channel can be supplied in either the column-stochastic or the transposed row-stochastic convention across validation, application, composition, powers and output comparisons.",
+      "base_precondition": "Channels are column-stochastic only; apply, compose, power and output metrics all assume that layout.",
+      "gold_discriminator": "Every function's row-oriented result equals the column result on the transposed channel, on rectangular and square channels.",
+      "partial_mutant": "Only validate/apply accept orientation (primary-only) or invalid orientation is treated as column (no-error-contract).",
+      "public_behavior": "Matrix results are transposed back for row orientation; a matrix valid only in the other orientation is rejected.",
+      "regression_scope": "Default and explicit column orientation behave exactly as before."
+    },
+    {
+      "future": 5,
+      "requirement": "Export StateKindError (a ValueError subclass with a code attribute in {sequence, entries, normalization, dimension, parameter}) and raise it with the specified code from every existing rejection path of all 41 public validating functions.",
+      "independent_behavior": "Callers can classify any rejection by machine-readable code instead of message text, across every validation path.",
+      "base_precondition": "Every rejection is a plain ValueError distinguishable only by message.",
+      "gold_discriminator": "876 single-fault invalid calls over all 41 functions raise StateKindError with the exact published code.",
+      "partial_mutant": "Only the shared vector helpers raise coded errors (primary-only) or parameter errors stay plain ValueError (no-error-contract).",
+      "public_behavior": "StateKindError is a ValueError subclass; code is one of five lowercase strings; messages are unspecified.",
+      "regression_scope": "Valid calls and results are unchanged; every earlier failure is still a ValueError."
+    }
+  ],
+  "review_status": "draft"
+}

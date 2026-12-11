@@ -1,0 +1,941 @@
+{
+  "family": "mt12",
+  "namespace": "fieldwire",
+  "vertical_slice": "Dataclass wire-model introspection: declaration-ordered field metadata with encoded names, alias-aware mapping conversion, nested field get/replace, plus a bounded JSON Schema projection with local JSON Pointer resolution and reference validation.",
+  "excluded_product_surfaces": [
+    "msgspec Struct metaclass, native encoders/decoders, msgpack and JSON codecs",
+    "full typing-union/constraint validation machinery and Meta constraints",
+    "schema hooks, tagged-union discriminators, and complete JSON Schema keyword coverage",
+    "full RFC 6902 patch/diff support and cross-document reference fetching"
+  ],
+  "risks": [
+    "Component names in $defs use class __name__, so two distinct classes with the same name would collide; the supported slice documents distinct names as a precondition.",
+    "Only direct dataclass annotations, list[T], dict[str, T], Optional/Union and Literal are projected; every other annotation raises ValueError naming the field."
+  ],
+  "source_epoch": "v6",
+  "source_task_id": "mt12-msgspec-models-k41-v6-builder",
+  "seed": {
+    "runtime": "Python 3.10+; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Describe dataclass fields in declaration order",
+      "requirement": "Provide `fieldwire.fields(cls)` returning a tuple of frozen `FieldInfo` records in declaration order. `FieldInfo` exposes `name`, `type`, `default`, and `default_factory`. A field without a literal default or default factory reports `dataclasses.MISSING` in both slots. Accept a dataclass class and raise TypeError for any other input; never instantiate the model.",
+      "one_behavior_delta": "The empty namespace gains field introspection for plain dataclass classes.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "For `@dataclass class Entry: item_id: int; note: str = 'n'`, `[f.name for f in fields(Entry)] == ['item_id', 'note']`.",
+        "`fields(Entry)[0].default is dataclasses.MISSING` and `fields(Entry)[1].default == 'n'`."
+      ],
+      "errors_side_effects": "`fields(dict)` and any non-dataclass class raise TypeError. Introspection does not mutate the class or invoke default factories.",
+      "public_discriminator": "Public tests inspect names, types, and sentinel defaults for one dataclass.",
+      "private_discriminator": "An implementation that returns aliases, sorts names, or calls default factories fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt12-msgspec-models-k41-v6-builder/environment/app/src/msgspec/structs.py:64-111",
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt12-msgspec-models-k41-v6-builder/steps/round-1/instruction.md:1-14"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 2,
+      "title": "Accept dataclass instances during introspection",
+      "requirement": "Extend `fields` so a dataclass instance is accepted and inspected through its class, while dataclass classes keep working and non-dataclass inputs still raise TypeError.",
+      "one_behavior_delta": "`fields` now accepts an instance in addition to a class.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "For `Entry(3)`, `[f.name for f in fields(Entry(3))] == ['value']`.",
+        "`fields(3)` raises TypeError."
+      ],
+      "errors_side_effects": "Non-dataclass classes and ordinary values raise TypeError; no mutation occurs.",
+      "public_discriminator": "Public tests call `fields` with both a class and an instance.",
+      "private_discriminator": "An implementation that requires a class fails the instance case; one that accepts arbitrary objects fails the negative case.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt12-msgspec-models-k41-v6-builder/environment/app/src/msgspec/structs.py:78-88"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 3,
+      "title": "Report whether a field is required",
+      "requirement": "Add a read-only `FieldInfo.required` property. It is true exactly when both `default` and `default_factory` are `dataclasses.MISSING`. The result is the same whether the fields came from a class or an instance.",
+      "one_behavior_delta": "Field metadata gains a `required` classification.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "A field with a literal default and one with a factory default both report `required is False`; a bare annotation reports `required is True`."
+      ],
+      "errors_side_effects": "Introspection remains read-only; factories are not called and field order is unchanged.",
+      "public_discriminator": "Public tests compare `required` for bare, literal-default, and factory-default fields.",
+      "private_discriminator": "An implementation that treats factory defaults as required or calls the factory fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt12-msgspec-models-k41-v6-builder/environment/app/src/msgspec/structs.py:53-59"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 4,
+      "title": "Report whether a field has a configured default",
+      "requirement": "Add a read-only `FieldInfo.has_default` property defined as the negation of `required`. It is true for both literal defaults and default factories and false for bare fields.",
+      "one_behavior_delta": "Field metadata gains the positive `has_default` view.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "A bare field reports `has_default is False`; literal and factory fields report `has_default is True`."
+      ],
+      "errors_side_effects": "The property is read-only and consistent for class and instance introspection; factories are not invoked.",
+      "public_discriminator": "Public tests map every field name to `has_default`.",
+      "private_discriminator": "An implementation that calls a factory or confuses required/defaulted fields fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt12-msgspec-models-k41-v6-builder/steps/round-1/instruction.md:1-14"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 5,
+      "title": "Expose field metadata as a fresh name-keyed mapping",
+      "requirement": "Add `fieldwire.fields_dict(type_or_instance)` returning a new dictionary keyed by Python field names in declaration order, whose values are the same `FieldInfo` records that `fields` exposes. Aliases are not keys. Mutating the returned dictionary does not affect later calls. Raise TypeError for non-model inputs.",
+      "one_behavior_delta": "Callers can look up field metadata by Python name through a fresh mapping.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "`list(fields_dict(Entry)) == ['account_id', 'note']` and `fields_dict(Entry)['account_id'].type is int`.",
+        "Clearing the returned dict does not change a later `fields_dict(Entry)` result."
+      ],
+      "errors_side_effects": "The mapping is fresh per call; non-dataclass values raise TypeError.",
+      "public_discriminator": "Public tests check order, value type, freshness, and the TypeError case.",
+      "private_discriminator": "An implementation that returns a class-level cache, keys by alias, or omits order fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt12-msgspec-models-k41-v6-builder/steps/round-2/instruction.md:1-14"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 6,
+      "title": "Derive encoded names from field metadata",
+      "requirement": "Give `FieldInfo` an `encode_name` attribute. `fields` derives it from `dataclasses.field(metadata={'encode_name': value})` when that metadata key is present; the value must be a nonempty string, otherwise ValueError is raised. Without the metadata key the encoded name equals the Python field name.",
+      "one_behavior_delta": "Fields gain serialization aliases supplied through dataclass metadata.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "For `account_id` declared with `metadata={'encode_name': 'accountId'}` and a plain `status`, `fields` reports encode names `accountId` and `status`."
+      ],
+      "errors_side_effects": "ValueError is raised for a non-string or empty `encode_name` metadata value. Python names and declaration order are unchanged.",
+      "public_discriminator": "Public tests inspect both aliased and plain fields plus invalid metadata.",
+      "private_discriminator": "An implementation that ignores metadata, uses aliases as `name`, or accepts invalid values fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:8-40"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 7,
+      "title": "Apply a camel-case rename style to a model",
+      "requirement": "Add `fieldwire.wire(cls, *, rename=None)`, a class decorator that records a rename style on the dataclass and returns the same class. With `rename='camel'`, snake_case field names become lower camel case, leading underscores are stripped, and an explicit `encode_name` metadata value still wins. `rename=None` leaves names unchanged. Reject unsupported styles with ValueError and non-dataclass inputs with TypeError.",
+      "one_behavior_delta": "Models can opt into camel-case encoded names without per-field metadata.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "On `item_id` with `wire(rename='camel')` the encoded name is `itemId`; `quantity` stays `quantity`.",
+        "Explicit metadata still overrides the style."
+      ],
+      "errors_side_effects": "The decorator returns the original class object. Unsupported styles raise ValueError; non-dataclass inputs raise TypeError. Field order is unchanged.",
+      "public_discriminator": "Public tests apply the decorator and read encoded names through `fields`.",
+      "private_discriminator": "An implementation that copies the class, ignores explicit aliases, or accepts unknown styles fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:106-116"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 8,
+      "title": "Add a kebab-case rename style",
+      "requirement": "Extend `wire` with `rename='kebab'`, mapping each underscore in a Python field name to a hyphen while leaving the rest of the name unchanged. Explicit `encode_name` metadata still wins. Any style outside `None`, `'camel'`, and `'kebab'` raises ValueError.",
+      "one_behavior_delta": "A second bounded rename style becomes available.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "On `item_id`, `rename='kebab'` produces `item-id`; `plain` stays `plain`.",
+        "A field with explicit metadata keeps that alias under the kebab style."
+      ],
+      "errors_side_effects": "Unsupported styles raise ValueError before the class is modified; field order is unchanged.",
+      "public_discriminator": "Public tests verify kebab conversion, metadata precedence, and rejection of another style.",
+      "private_discriminator": "An implementation that lowercases kebab output incorrectly, ignores metadata, or accepts snake style fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:106-116"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 9,
+      "title": "Look up a field by encoded name",
+      "requirement": "Add `fieldwire.field_by_encode_name(type_or_instance, encode_name)` returning the `FieldInfo` whose `encode_name` equals the argument, accepting dataclass classes and instances. Compare encoded names only, so a Python name that differs from its alias does not match when passed in alias mode. Raise KeyError for an unknown name.",
+      "one_behavior_delta": "Alias-based field lookup becomes available.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "For `account_id` aliased to `accountId`, lookup by `accountId` returns the field with Python name `account_id`; lookup by `account_id` raises KeyError."
+      ],
+      "errors_side_effects": "Unknown encoded names raise KeyError. No metadata is changed and no factory runs.",
+      "public_discriminator": "Public tests resolve aliased and plain names and reject the Python name.",
+      "private_discriminator": "An implementation that matches Python names or returns the first field regardless of alias fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:8-40"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 10,
+      "title": "Read immediate values by Python name",
+      "requirement": "Add `fieldwire.asdict_shallow(instance)`. Return a new declaration-ordered dictionary mapping Python field names to their original attribute values. Do not recurse into or copy nested dataclasses, lists, or other mutable values. Reject a class or non-model with TypeError.",
+      "one_behavior_delta": "Shallow, identity-preserving extraction of field values is introduced.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "A parent holding a nested model and a list returns those exact objects, not copies.",
+        "Replacing a key in the returned dict does not affect a fresh call."
+      ],
+      "errors_side_effects": "Class inputs and non-models raise TypeError. Nested values keep identity.",
+      "public_discriminator": "Public tests assert key order, identity of nested values, freshness, and TypeError.",
+      "private_discriminator": "An implementation that deep-copies, recurses, or accepts the class fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:41-80"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 11,
+      "title": "Read immediate values by encoded name",
+      "requirement": "Add `fieldwire.asdict_encoded_shallow(instance)` returning a new dictionary keyed by encoded field names in declaration order, with original value identities preserved. Aliases come from metadata or a declared rename style. Reject a class or non-model with TypeError.",
+      "one_behavior_delta": "Shallow extraction now works in the encoded-name domain.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "A camel-renamed model yields keys `itemId` and `quantity` in declaration order.",
+        "A nested child value returned for `childValue` is the original child object."
+      ],
+      "errors_side_effects": "Only encoded keys appear; Python names are absent when they differ. TypeError for a class input.",
+      "public_discriminator": "Public tests check key order, identity, alias-only keys, and TypeError.",
+      "private_discriminator": "An implementation that keeps Python names or copies nested values fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:81-117"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 12,
+      "title": "Report missing required keys",
+      "requirement": "Add `fieldwire.missing_required(type_or_instance, keys, *, encoded=False)`. Consume the `keys` iterable once and return the Python names of required fields whose selected key (Python name, or encoded alias when `encoded=True`) is absent, in declaration order. Fields with literal or factory defaults are never reported. Factories are never called.",
+      "one_behavior_delta": "Required-field presence checking is introduced.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "With required `item_id` and defaulted `count`/`note`, `missing_required(Entry, [])` returns `('item_id',)`.",
+        "Duplicate or generator inputs are consumed once: `encoded=True` over a generator of `('status',)` reports `('item_id',)` while `('itemId',)` reports nothing."
+      ],
+      "errors_side_effects": "Input iterables are consumed once. A defaulted field is never reported and factories never run.",
+      "public_discriminator": "Public tests cover empty input, generator input, aliases, and declaration order.",
+      "private_discriminator": "An implementation that consumes the iterable repeatedly, ignores aliases, or reports defaulted fields fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:118-152"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 13,
+      "title": "Detect unrecognized input keys",
+      "requirement": "Add `fieldwire.unexpected_fields(type_or_instance, keys, *, encoded=False)`. Return the input keys that are outside the selected name domain, preserving input order. Compare against Python names by default or encoded aliases when `encoded=True`. Consume the input iterable once and raise TypeError for non-model targets.",
+      "one_behavior_delta": "Unknown-key detection is introduced for both name domains.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "For a model with alias `itemId`, `unexpected_fields(Item, ['itemId', 'extra'])` returns both keys because the Python domain is selected; with `encoded=True` it returns `('extra',)`.",
+        "Generator input keeps input order: `('other', 'item_id', 'later')` yields `('other', 'later')`."
+      ],
+      "errors_side_effects": "Keys are checked by hashable membership; the iterable is consumed once. Non-model inputs raise TypeError.",
+      "public_discriminator": "Public tests cover both domains, generator order, an instance, and empty input.",
+      "private_discriminator": "An implementation that sorts output, uses only one domain, or accepts a class as a value mapping fails the relevant case.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:153-183"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 14,
+      "title": "Identify defaults that apply to omitted keys",
+      "requirement": "Add `fieldwire.defaulted_fields(type_or_instance, keys, *, encoded=False)`. Return the Python names of fields that have a default (literal or factory) and whose selected key is absent from `keys`, in declaration order. Interpret keys as Python names by default or encoded aliases when `encoded=True`. Never invoke default factories.",
+      "one_behavior_delta": "Omitted defaulted fields can be listed without materializing values.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "With `code` defaulting to `'N'` and `events` using a factory, `defaulted_fields(Item, ['id'])` returns `('code', 'events')` and the factory is not called.",
+        "With alias `displayName` present, only fields omitted in that domain are reported."
+      ],
+      "errors_side_effects": "Factories are never invoked. Input iterables are consumed once. Non-model inputs raise TypeError through `fields`.",
+      "public_discriminator": "Public tests check factory non-invocation and alias-aware presence.",
+      "private_discriminator": "An implementation that calls factories, reports required fields, or ignores the alias flag fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:184-224"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 15,
+      "title": "Build a model from a Python-name mapping",
+      "requirement": "Add `fieldwire.from_mapping(cls, mapping)`. Require `mapping` to implement the mapping interface, read keys as Python field names, pass supplied values through unchanged, ignore unrecognized keys, and construct the model. Raise TypeError for a non-mapping and ValueError listing missing required field names.",
+      "one_behavior_delta": "Mapping-to-model construction is introduced for flat Python-keyed input.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "`from_mapping(Entry, {'item_id': 4}) == Entry(4)` for a model with defaulted `note`.",
+        "Unknown keys are ignored: `from_mapping(Entry, {'item_id': 2, 'extra': 1})` still builds `Entry(2)`."
+      ],
+      "errors_side_effects": "Missing required fields raise ValueError; sequence-of-pairs input raises TypeError. Supplied values are not copied or converted.",
+      "public_discriminator": "Public tests build a model, ignore an unknown key, and probe both error cases.",
+      "private_discriminator": "An implementation that requires every key, converts nested mappings, or accepts list input fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:225-263"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 16,
+      "title": "Convert encoded and nested mapping input",
+      "requirement": "Extend `from_mapping` with an `encoded=False` keyword. When true, keys are interpreted as encoded aliases. When a field is annotated directly with a dataclass class and its value is a mapping, convert that value recursively with the same `encoded` setting. If one mapping supplies both a Python name and a differing alias for the same field, raise ValueError.",
+      "one_behavior_delta": "Mapping conversion now understands aliases and direct nested dataclass values.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "`from_mapping(Parent, {'childValue': {'value': 6}}, encoded=True)` produces `Parent(Child(6))`.",
+        "A mapping containing both `child_value` and `childValue` raises ValueError."
+      ],
+      "errors_side_effects": "Alias collisions raise ValueError before construction. Non-mapping values for nested models pass through unchanged. Missing required fields still raise ValueError.",
+      "public_discriminator": "Public tests convert alias input, convert a nested mapping, and reject a collision.",
+      "private_discriminator": "An implementation that only reads Python names, leaves nested mappings unconverted, or silently prefers one colliding key fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:235-262"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 17,
+      "title": "Reject extra mapping keys in strict mode",
+      "requirement": "Extend `from_mapping` with `strict=False`. With `strict=True`, raise ValueError when the input contains keys outside the selected name domain, mentioning the unexpected keys in input order. `strict=False` keeps the ignore-unknown behavior. Missing required fields and alias collisions keep their existing ValueError behavior.",
+      "one_behavior_delta": "Strict mapping conversion becomes an explicit option.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "`from_mapping(Entry, {'item_id': 1, 'extra': 2}, strict=True)` raises ValueError; the same call without `strict` builds `Entry(1)`.",
+        "`from_mapping(Aliased, {'itemId': 3}, encoded=True, strict=True)` accepts the alias."
+      ],
+      "errors_side_effects": "Strict errors are ValueError and report keys in input order. Non-mapping input still raises TypeError; required-field errors are unchanged.",
+      "public_discriminator": "Public tests exercise strict rejection, lenient acceptance, and alias-domain strictness.",
+      "private_discriminator": "An implementation that ignores `strict`, sorts unknown names, or treats aliases as unknown in encoded mode fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:250-262"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 18,
+      "title": "Convert a model tree to plain containers",
+      "requirement": "Add `fieldwire.asdict(instance)` returning a new dictionary that recursively converts nested dataclass values to dictionaries keyed by Python names, lists and tuples to new lists, and mappings to new dictionaries, while leaving scalar and other values unchanged. Reject a class or non-model with TypeError.",
+      "one_behavior_delta": "Deep plain-container conversion is introduced for models and sequences.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "A parent of `Child(4, ['a'])` and `[Child(5, [])]` converts to `{'child': {'n': 4, 'tags': ['a']}, 'items': [{'n': 5, 'tags': []}]}`.",
+        "Appending to a converted nested list does not change the original model."
+      ],
+      "errors_side_effects": "Every container in the result is new; scalars are reused. TypeError for class or non-model input.",
+      "public_discriminator": "Public tests compare the full converted tree, check isolation, and reject a class.",
+      "private_discriminator": "An implementation that shares mutable lists with the model, discards nested models, or accepts a class fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:539-582"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 19,
+      "title": "Flatten leaf paths through directly nested models",
+      "requirement": "Add `fieldwire.field_paths(cls)` returning dotted Python-name paths for leaves in declaration order. Recurse only through fields annotated directly with a dataclass class; list, dict, union, container, string, and cyclic annotations are leaves. Raise TypeError for non-model input. Do not instantiate models.",
+      "one_behavior_delta": "A declaration-order leaf path listing becomes available.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "For `Geo(lat, lon)` and `Place(address: Geo, nearby: list, note: str)`, the result is `('address.lat', 'address.lon', 'nearby', 'note')`.",
+        "Order follows declaration even when nested fields sit between scalar fields."
+      ],
+      "errors_side_effects": "Container and union annotations are leaves. No model is constructed. Non-models raise TypeError.",
+      "public_discriminator": "Public tests flatten a nested model and reject `dict`.",
+      "private_discriminator": "An implementation that recurses into list element types, sorts paths, or instantiates models fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:264-305"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 20,
+      "title": "Read a nested value by dotted field path",
+      "requirement": "Add `fieldwire.get_path(instance, path)` accepting nonempty dot-separated Python field names and traversing actual dataclass instances. Return the original field value without copying or serializing it. Raise KeyError for an unknown field, TypeError when an intermediate value is not a dataclass instance, and ValueError for an empty path or an empty segment.",
+      "one_behavior_delta": "Nested value access by field path is introduced.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "For `Outer(Inner(['a']), 2)`, `get_path(obj, 'child.names')` returns the exact list object and `get_path(obj, 'count')` returns `2`.",
+        "`get_path(obj, 'count.x')` raises TypeError; `'child..names'` raises ValueError."
+      ],
+      "errors_side_effects": "Values are returned by identity. Unknown names raise KeyError; scalar intermediates raise TypeError; empty/malformed paths raise ValueError.",
+      "public_discriminator": "Public tests traverse a model, check identity, and exercise each error class.",
+      "private_discriminator": "An implementation that splits on whitespace, returns copies, or accepts trailing dots fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:306-344"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 21,
+      "title": "Replace a nested value without mutating the original",
+      "requirement": "Add `fieldwire.replace_path(instance, path, value)`. For a nonempty dotted Python field path, rebuild copies from the leaf outward with `dataclasses.replace`, including for frozen models, and return the new root. The original model and untouched branches keep their identity. Raise KeyError for an unknown field, TypeError for a scalar intermediate, and ValueError for an empty or malformed path.",
+      "one_behavior_delta": "Immutable nested replacement is introduced.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "Replacing `child.names` on `Outer(Inner(['a']), 2)` yields `Outer(Inner(['b']), 2)`, leaves the original unchanged, and returns a new child.",
+        "The same operation works on a frozen dataclass."
+      ],
+      "errors_side_effects": "No original instance or intermediate object is mutated. Errors match `get_path`.",
+      "public_discriminator": "Public tests verify the copy value, original immutability, frozen support, and errors.",
+      "private_discriminator": "An implementation that mutates attributes, returns the original root, or refuses frozen models fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:345-386"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 22,
+      "title": "Replace several top-level fields immutably",
+      "requirement": "Add `fieldwire.replace_fields(instance, **changes)` returning a `dataclasses.replace` copy with the named fields changed. Raise KeyError for a name that is not a model field and TypeError for a class or non-model. The original instance is unchanged and frozen models are supported.",
+      "one_behavior_delta": "Top-level field replacement is available with explicit field-name validation.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "`replace_fields(Entry(1), note='x') == Entry(1, 'x')` while the original remains `Entry(1)`.",
+        "An unknown keyword raises KeyError; passing the class raises TypeError."
+      ],
+      "errors_side_effects": "Unknown names raise KeyError before construction; the source instance is never mutated.",
+      "public_discriminator": "Public tests check replacement, immutability, and both error classes.",
+      "private_discriminator": "An implementation that silently ignores unknown names or mutates the original fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:424-459"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 23,
+      "title": "Project a dataclass to an object JSON Schema",
+      "requirement": "Add `fieldwire.json_schema(cls, *, title=None)` returning a JSON-Schema object dictionary with `title` (defaulting to the class name), `type: 'object'`, and a declaration-ordered `properties` mapping. Map `str` to `string`, `bool` to `boolean`, `int` to `integer`, and `float` to `number`. Raise TypeError for non-model input.",
+      "one_behavior_delta": "A first JSON Schema projection covers object structure and scalar properties.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "A row with `item_id: int`, `title: str`, `ratio: float`, `active: bool` yields property schemas `{'type': 'integer'}`, `{'type': 'string'}`, `{'type': 'number'}`, `{'type': 'boolean'}`.",
+        "`json_schema(Row)['title'] == 'Row'`."
+      ],
+      "errors_side_effects": "`bool` is checked before `int`; property order follows declaration. TypeError for non-dataclass input.",
+      "public_discriminator": "Public tests compare each scalar property schema, title, type, and key order.",
+      "private_discriminator": "An implementation that maps bool to integer, sorts properties, or accepts `dict` as the model fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt12-msgspec-models-k41-v6-builder/environment/app/src/msgspec/_json_schema.py:15-63"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 24,
+      "title": "List required property names in the schema",
+      "requirement": "Extend the generated object schema with a `required` array containing the Python names of fields that have neither a literal default nor a default factory, in declaration order. Include an empty list when no field is required.",
+      "one_behavior_delta": "Schema output now distinguishes required from defaulted fields.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "For a row with required `item_id`, defaulted `note`, and factory `tags`, `schema['required'] == ['item_id']`.",
+        "A model with no fields yields `required == []`."
+      ],
+      "errors_side_effects": "No other schema keys change; factories are not invoked to classify requiredness.",
+      "public_discriminator": "Public tests assert the required ordering and the empty case.",
+      "private_discriminator": "An implementation that includes defaulted fields or omits the key for empty models fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt12-msgspec-models-k41-v6-builder/environment/app/src/msgspec/_json_schema.py:415-430"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 25,
+      "title": "Project list annotations as arrays",
+      "requirement": "Map a `list[T]` annotation to `{'type': 'array', 'items': <schema for T>}`, applying the same scalar and nested list mapping recursively. Other annotations keep their existing behavior; do not infer element types from runtime values.",
+      "one_behavior_delta": "Collection annotations project to array schemas.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "`tags: list[str]` becomes `{'type': 'array', 'items': {'type': 'string'}}`.",
+        "`grid: list[list[int]]` nests an array inside `items`."
+      ],
+      "errors_side_effects": "Only declared `list` annotations are mapped; sets, tuples, and bare containers are not guessed in this round.",
+      "public_discriminator": "Public tests compare one-level and nested list property schemas.",
+      "private_discriminator": "An implementation that emits only `{'type': 'array'}`, infers items from values, or handles generic aliases incorrectly fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt12-msgspec-models-k41-v6-builder/environment/app/src/msgspec/_json_schema.py:290-300"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 26,
+      "title": "Project nullable unions with anyOf",
+      "requirement": "Map `X | None` and `typing.Optional[X]` to `{'anyOf': [<schema for X>, {'type': 'null'}]}`, preserving the declared argument order and applying the item schema recursively.",
+      "one_behavior_delta": "Optional fields project to an explicit nullable schema.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "`count: int | None` becomes `{'anyOf': [{'type': 'integer'}, {'type': 'null'}]}`.",
+        "`note: typing.Optional[str]` produces the same shape with a string branch."
+      ],
+      "errors_side_effects": "Union branch order follows the annotation. Non-optional unions are not given special handling beyond this shape.",
+      "public_discriminator": "Public tests compare both union spellings.",
+      "private_discriminator": "An implementation that collapses optional fields to one branch or reverses branch order fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt12-msgspec-models-k41-v6-builder/environment/app/src/msgspec/_json_schema.py:355-375"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 27,
+      "title": "Project typed mappings as objects",
+      "requirement": "Map a `dict[str, T]` annotation to `{'type': 'object', 'additionalProperties': <schema for T>}`. Supporting other key types or mapping subclasses is outside this round.",
+      "one_behavior_delta": "Mapping annotations project to object schemas with typed additional properties.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "`scores: dict[str, int]` becomes `{'type': 'object', 'additionalProperties': {'type': 'integer'}}`.",
+        "A mapping of lists nests array items under `additionalProperties`."
+      ],
+      "errors_side_effects": "Only `dict[str, T]` is mapped; key schemas are not emitted.",
+      "public_discriminator": "Public tests compare a scalar-valued and a list-valued mapping.",
+      "private_discriminator": "An implementation that emits `properties` for free-form maps or drops `additionalProperties` fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt12-msgspec-models-k41-v6-builder/environment/app/src/msgspec/_json_schema.py:320-330"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 28,
+      "title": "Reference nested models through $defs",
+      "requirement": "Map a field annotated directly with a dataclass class to `{'$ref': '#/$defs/<ClassName>'}` and add that class's object schema to `$defs`. Do not inline the nested definition. Repeated references to the same class share one definition, and class names are assumed unique within the projection.",
+      "one_behavior_delta": "Nested models now appear as local schema components.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "A parent field of type `Child` becomes `{'$ref': '#/$defs/Child'}` and `$defs['Child']['properties']` describes the child fields.",
+        "A `list[Child]` field becomes an array whose `items` is the same reference."
+      ],
+      "errors_side_effects": "`$defs` is added only when at least one component exists. Neither the model nor the definitions mapping is shared with the caller.",
+      "public_discriminator": "Public tests check the reference, the shared definition, and array items.",
+      "private_discriminator": "An implementation that inlines child schemas or emits a reference without `$defs` fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt12-msgspec-models-k41-v6-builder/environment/app/src/msgspec/_json_schema.py:227-240"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 29,
+      "title": "Terminate cyclic model annotations",
+      "requirement": "When a dataclass annotation is already being expanded, emit its `$ref` instead of recursing again. A root whose definition is referenced by a self or mutual cycle is placed in `$defs`; a non-cyclic root is not added to `$defs`. Repeated references to one component keep a single definition.",
+      "one_behavior_delta": "Recursive model graphs project safely with stable references.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "A node whose `next` field references its own class yields `{'anyOf': [{'$ref': '#/$defs/Node'}, {'type': 'null'}]}` and `$defs['Node']` mirrors the root properties.",
+        "A non-recursive parent keeps only its nested children in `$defs`."
+      ],
+      "errors_side_effects": "Projection terminates for cycles. The returned document is newly built and no shared definition is reused between calls.",
+      "public_discriminator": "Public tests build a self-referential field type, project it, and compare the nested reference with the root definition.",
+      "private_discriminator": "An implementation that recurses forever, drops the cyclic definition, or always adds the root to `$defs` fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt12-msgspec-models-k41-v6-builder/environment/app/src/msgspec/_json_schema.py:216-245"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 30,
+      "title": "Disallow additional root properties",
+      "requirement": "Extend `json_schema` with `additional_properties=True`. When the argument is false, add `'additionalProperties': False` to the root object schema only. The default keeps the previous output without that keyword, and nested `$defs` schemas are unchanged.",
+      "one_behavior_delta": "Schema output gains an explicit closed-object switch.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "`json_schema(Row, additional_properties=False)['additionalProperties'] is False`.",
+        "The default call still returns a scalar property schema as before."
+      ],
+      "errors_side_effects": "The flag affects the root schema only; no model is instantiated.",
+      "public_discriminator": "Public tests project the same model with the flag and without it.",
+      "private_discriminator": "An implementation that always emits the keyword, ignores the flag, or injects it into `$defs` fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt12-msgspec-models-k41-v6-builder/environment/app/src/msgspec/_json_schema.py:420-430"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 31,
+      "title": "Project literal value sets to enums",
+      "requirement": "Map `typing.Literal[...]` annotations to `{'enum': [...]}` preserving the declared order and values. Accept mixed JSON-scalar literal values without sorting or converting them.",
+      "one_behavior_delta": "Literal annotations project to enum schemas.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "`mode: typing.Literal['fast', 'slow']` becomes `{'enum': ['fast', 'slow']}`.",
+        "`level: typing.Literal[1, 2]` keeps integer values in declared order."
+      ],
+      "errors_side_effects": "Literal values are copied into a new list; no sort or value coercion occurs.",
+      "public_discriminator": "Public tests compare string and integer enums.",
+      "private_discriminator": "An implementation that sorts values, wraps them in `const`, or drops order fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt12-msgspec-models-k41-v6-builder/environment/app/src/msgspec/_json_schema.py:378-390"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 32,
+      "title": "Name the offending field for unsupported annotations",
+      "requirement": "When projection encounters an unsupported annotation, raise ValueError whose message contains the Python field name. A nested failure must still expose the nested field name even though it is reached through a parent field.",
+      "one_behavior_delta": "Schema errors become attributable to the responsible field.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "A field `payload: object` raises ValueError mentioning `payload`.",
+        "A parent holding a child with `flag: complex` raises ValueError mentioning `flag`."
+      ],
+      "errors_side_effects": "The exception type stays ValueError; no partial schema is returned and no model is instantiated.",
+      "public_discriminator": "Public tests use `pytest.raises(ValueError, match=...)` for a direct and a nested unsupported annotation.",
+      "private_discriminator": "An implementation that raises a bare ValueError without the field name, or a different exception type, fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt12-msgspec-models-k41-v6-builder/environment/app/src/msgspec/_json_schema.py:430-460"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 33,
+      "title": "Resolve object pointers in a document",
+      "requirement": "Add `fieldwire.resolve_pointer(document, pointer)`. An empty pointer returns the document itself. A nonempty pointer must start with `/`; each segment addresses an object member. Return the original referenced value without copying it. Raise KeyError for a missing member, ValueError for a malformed pointer, and TypeError for a non-string pointer or traversal into a non-container value.",
+      "one_behavior_delta": "Basic JSON Pointer object resolution is introduced.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "`resolve_pointer({'a': {'b': 2}}, '/a/b') == 2` and the empty pointer returns the same document object.",
+        "`resolve_pointer(document, '/a/missing')` raises KeyError and `'a/b'` raises ValueError."
+      ],
+      "errors_side_effects": "The document is not modified. Array segments are not yet supported and raise TypeError when reached.",
+      "public_discriminator": "Public tests resolve root and nested members and probe missing and malformed pointers.",
+      "private_discriminator": "An implementation that treats a leading slash as optional, copies the document, or accepts a non-string pointer fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:873-920"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 34,
+      "title": "Resolve array indices in pointers",
+      "requirement": "Extend pointer resolution to arrays. A segment after entering a list must be a canonical non-negative decimal index: `0` or a nonzero-leading digit string. Return the indexed value; an index at or beyond the length raises IndexError. `-`, signed, leading-zero, fractional, empty, and non-ASCII-digit tokens raise ValueError.",
+      "one_behavior_delta": "Pointers now traverse arrays with canonical index checks.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "`resolve_pointer({'values': ['first', {'deep': True}]}, '/values/1/deep') is True`.",
+        "Index `2` on a two-element list raises IndexError; `01`, `-1`, and `-` raise ValueError."
+      ],
+      "errors_side_effects": "Indices are normalized only through canonical decimal parsing. The document is not modified.",
+      "public_discriminator": "Public tests resolve a nested array member and probe out-of-range and noncanonical indices.",
+      "private_discriminator": "An implementation that accepts int() coercions like `+1`/`01`, negative indexing, or does not raise IndexError fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:899-920"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 35,
+      "title": "Decode pointer escape sequences",
+      "requirement": "Decode `~1` to `/` and `~0` to `~` in each pointer segment before lookup. Any other `~` sequence, including a trailing `~`, raises ValueError. Escapes apply to object keys and array-indices alike before validation.",
+      "one_behavior_delta": "Pointer tokens honor the JSON Pointer escape alphabet.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "`resolve_pointer({'a/b': {'c~d': 1}}, '/a~1b/c~0d') == 1`.",
+        "`'/a~2b'` and `'/a~'` raise ValueError."
+      ],
+      "errors_side_effects": "Malformed escapes raise ValueError before any lookup; valid escapes produce the exact key text.",
+      "public_discriminator": "Public tests resolve escaped keys and reject invalid escape sequences.",
+      "private_discriminator": "An implementation that leaves `~1` literal, uses percent decoding, or accepts `~2` fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:899-920"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 36,
+      "title": "Replace an existing pointer target immutably",
+      "requirement": "Add `fieldwire.pointer_set(document, pointer, value)` returning a new document with the existing target replaced. Copy only mappings and lists along the path; untouched branches keep identity and the original document is not mutated. The pointer must be nonempty. Missing members, out-of-range indices, and malformed pointers keep the resolution error classes.",
+      "one_behavior_delta": "Immutable pointer-target replacement is introduced.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "`pointer_set({'a': {'b': 1}, 'items': [...]}, '/a/b', 2)` returns a new document while the original still has `1`.",
+        "An untouched sibling list keeps identity with the original."
+      ],
+      "errors_side_effects": "Containers along the path are copied; other branches are shared. Errors match `resolve_pointer`, with an empty pointer rejected by ValueError.",
+      "public_discriminator": "Public tests check the updated copy, original immutability, sibling identity, and errors.",
+      "private_discriminator": "An implementation that mutates in place, deep-copies everything, or allows the root pointer fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:873-920"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 37,
+      "title": "Insert or add a pointer target",
+      "requirement": "Add `fieldwire.pointer_add(document, pointer, value)` returning a new document. For an object member, add or replace the key. For an array, insert before the addressed index (an index equal to the length appends) and accept `-` as an append token. The root pointer is invalid. Preserve all untouched values by identity.",
+      "one_behavior_delta": "Pointer insertion semantics are introduced for objects and arrays.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "`pointer_add({'items': [1, 2]}, '/items/1', 9)['items'] == [1, 9, 2]`.",
+        "`pointer_add({'items': [1, 2]}, '/items/-', 3)['items'] == [1, 2, 3]`; `'/meta/new'` adds a member."
+      ],
+      "errors_side_effects": "The source document is unchanged. An out-of-range list index raises IndexError and an empty pointer raises ValueError.",
+      "public_discriminator": "Public tests insert at an index, append, add a member, and probe errors.",
+      "private_discriminator": "An implementation that replaces instead of inserting, appends only, mutates the input, or accepts the root fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:873-920"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 38,
+      "title": "Remove a pointer target immutably",
+      "requirement": "Add `fieldwire.pointer_remove(document, pointer)` returning a new document without the target. An object key must exist (KeyError otherwise); an array index must be in range (IndexError otherwise). Removing the root is invalid. The original document and untouched branches stay intact.",
+      "one_behavior_delta": "Immutable pointer-target removal is introduced.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "`pointer_remove({'a': {'b': 1, 'c': 2}, 'items': [1, 2]}, '/a/b')` keeps only `c` and the array.",
+        "`pointer_remove(..., '/items/0')['items'] == [2]`."
+      ],
+      "errors_side_effects": "The source document is not mutated. Missing keys and out-of-range indices raise the resolution error classes; an empty pointer raises ValueError.",
+      "public_discriminator": "Public tests remove a member and an array element and probe errors.",
+      "private_discriminator": "An implementation that mutates the input, uses `pop` with a default, or shifts indices incorrectly fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:873-920"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 39,
+      "title": "Check pointer existence without raising",
+      "requirement": "Add `fieldwire.pointer_exists(document, pointer)` returning True when `resolve_pointer` succeeds and False for missing members, out-of-range indices, malformed/external pointer text, non-string pointers, and traversal into scalars. The empty pointer resolves to the document and therefore exists.",
+      "one_behavior_delta": "A non-throwing pointer probe becomes available.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "`pointer_exists({'a': {'b': 1}, 'items': [1]}, '/a/b') is True` and the empty pointer is True.",
+        "`'/a/c'`, `'/items/2'`, `'not-a-pointer'`, and `'/a~2b'` are False."
+      ],
+      "errors_side_effects": "No exception escapes for the documented failure classes; the document is not modified.",
+      "public_discriminator": "Public tests check true and false cases for both container kinds and malformed text.",
+      "private_discriminator": "An implementation that lets KeyError/ValueError escape or returns non-bool values fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:873-920"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 40,
+      "title": "Enumerate leaf pointers deterministically",
+      "requirement": "Add `fieldwire.pointer_paths(document)` returning a tuple of pointers to every leaf in depth-first mapping/array order. A leaf is any non-container value or an empty mapping or list. Escape `~` as `~0` and `/` as `~1` in member names. A scalar root yields `('',)`; non-string member names raise TypeError.",
+      "one_behavior_delta": "Whole-document leaf enumeration is introduced.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "For `{'a': {'b': 1, 'c': []}, 'items': [True, {'d': None}], 'empty': {}}` the result is `('/a/b', '/a/c', '/items/0', '/items/1/d', '/empty')`.",
+        "A key containing `/` is emitted as `~1`, and a scalar document yields `('',)`."
+      ],
+      "errors_side_effects": "Output order follows document insertion and array order. Keys are escaped, never modified.",
+      "public_discriminator": "Public tests compare the full tuple including an empty container and an escaped key.",
+      "private_discriminator": "An implementation that sorts, omits empty containers, or fails to escape keys fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:873-920"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    },
+    {
+      "round": 41,
+      "title": "Validate local reference targets in a schema document",
+      "requirement": "Add `fieldwire.validate_local_refs(schema)` walking every mapping and list in the document. For each string `$ref`, a reference must start with `#` and its pointer suffix must resolve inside the same document. Return a tuple of unresolved or external reference strings in document order, deduplicated by occurrence; return an empty tuple when all references resolve. Do not mutate the document and do not fetch remote documents.",
+      "one_behavior_delta": "Local schema reference validation closes the projection chain.",
+      "preconditions": [
+        "The previous round's published behavior is implemented on top of the empty R0 namespace."
+      ],
+      "observable_examples": [
+        "A document whose `$defs` contains `{'$ref': '#/$defs/Missing'}` and an external `'https://example.org/schema'` returns `('#/$defs/Missing', 'https://example.org/schema')`.",
+        "`{'$ref': '#'}` resolves and contributes nothing."
+      ],
+      "errors_side_effects": "Dangling and external references are reported, not raised. Default/example payloads are not interpreted specially in this bounded slice.",
+      "public_discriminator": "Public tests build a mixed document, assert exact order of failures, and check an empty document.",
+      "private_discriminator": "An implementation that only checks `$defs`, raises on the first failure, or reports duplicates differently fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/authors/mt12.py:1045-1080"
+      ],
+      "reference_feasibility": "Small cumulative edit: add or replace one helper and one behavior test in the same module; no setup, build, or dependency leap.",
+      "difficulty_risk": "low; one bounded API delta with explicit inputs and errors"
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add a keyword-only omit_defaults=False option to asdict_shallow, asdict_encoded_shallow and asdict: when true, a field is left out if it has a literal default (FieldInfo.default is not MISSING) and the current value == that default; required fields and default_factory fields are never omitted and factories never run. Remaining entries keep declaration order and the usual keys (Python names, or encoded names for asdict_encoded_shallow); the shallow readers keep value identity, and asdict applies the same rule to every nested model it converts (in models, lists, tuples and mapping values). Class or non-model input still raises TypeError and the instance is never mutated.",
+      "independent_behavior": "A serialization policy that all three instance readers must honor identically, including recursive conversion.",
+      "base_precondition": "Canonical41 asdict_shallow, asdict_encoded_shallow and asdict read instances in declaration order with encoded names and nested conversion.",
+      "gold_discriminator": "All three readers drop exactly the equal-literal-default fields (equality not identity), never required or factory fields, keep aliases and identity, and asdict filters nested models in lists, tuples and mappings with their own defaults.",
+      "partial_mutant": "Implements omit_defaults for only one reader, or filters only the top level of asdict.",
+      "public_behavior": "Default-mode output, shallow identity, asdict container freshness, and TypeError for non-models are unchanged.",
+      "regression_scope": "Shallow identity, asdict conversion, fields metadata, from_mapping, schema and pointer helpers."
+    },
+    {
+      "future": 2,
+      "requirement": "Extend from_mapping so nested mappings are converted according to the field annotation: list[T] (list value -> new list), dict[str, T] (mapping value -> new dict with the same key order), T | None / Optional[T] (None stays None) and direct dataclass T, recursively composable; annotations without a dataclass keep the caller's object by identity, values that do not match the annotation shape pass through unchanged, a union with several non-None branches is not converted; every nested conversion uses the outer encoded setting and now also the outer strict setting, so unexpected, missing, or colliding keys inside any nested mapping raise ValueError (strict only for unexpected keys).",
+      "independent_behavior": "A parse-pipeline extension: nested model conversion through container annotations with propagated encoded and strict settings.",
+      "base_precondition": "Canonical41 from_mapping converts only direct dataclass-annotated fields and ignores strict for nested values.",
+      "gold_discriminator": "Every container shape converts in both name domains, strict reaches every nested level, nested missing/collision errors stay ValueError, non-model annotations keep identity, and asdict(from_mapping(x)) round-trips.",
+      "partial_mutant": "Handles list[T] only, or drops strict when recursing into nested mappings.",
+      "public_behavior": "Flat and direct nested conversion, alias collision, missing-required and TypeError behavior are unchanged.",
+      "regression_scope": "from_mapping encoded/strict modes, round-trip with asdict, unexpected_fields and missing_required."
+    },
+    {
+      "future": 3,
+      "requirement": "Add a keyword-only encoded=False option to field_paths, get_path and replace_path: with encoded=True every dotted segment is an encoded name of the model at that level (metadata alias, then wire rename style, then Python name), with the same recursion/leaf rules, identity, copy-on-path and error classes (KeyError unknown segment including a differing Python name, TypeError scalar intermediate or non-string path or non-model, ValueError empty/malformed path); default mode is unchanged and replace_fields is not given the keyword.",
+      "independent_behavior": "A name-domain policy that field_paths, get_path and replace_path must honor identically.",
+      "base_precondition": "Canonical41 field_paths, get_path and replace_path address fields by Python names only; fields exposes encode_name.",
+      "gold_discriminator": "Encoded paths are the image of the Python paths, resolve to the same objects, rebuild the same replacements, and reject Python names that differ from the alias.",
+      "partial_mutant": "Supports encoded only in get_path, or also accepts Python names in encoded mode.",
+      "public_behavior": "Default-mode paths, replace_fields and encoded-name lookup are unchanged.",
+      "regression_scope": "Dotted path reads/replacements, rename styles, metadata precedence, cyclic annotations as leaves."
+    },
+    {
+      "future": 4,
+      "requirement": "Add fieldwire.schema_leaf_paths(type_or_instance) returning encoded dotted leaf paths from canonical json_schema output in document order. Object properties extend paths with the defining class's encode_name; local #/ refs are followed into the same document and stop when the reference is already active on the current chain; arrays recurse into items with no extra segment; additionalProperties recurses with a '*' segment; anyOf expands concrete branches and skips a lone {'type':'null'} branch when others exist; repeated paths appear once at first occurrence. Non-dataclass input raises TypeError and unsupported annotations propagate the canonical ValueError naming the field.",
+      "independent_behavior": "A schema-side path listing that reuses projection and resolution.",
+      "base_precondition": "Canonical41 `json_schema` and `resolve_pointer` work together.",
+      "gold_discriminator": "Nested references are followed once per occurrence with encoded segments, and aliases match the field metadata rather than the raw schema keys.",
+      "partial_mutant": "Emits `$ref` nodes as leaves or loops on recursive references.",
+      "public_behavior": "`json_schema` output and pointer helpers are unchanged.",
+      "regression_scope": "Nested `$defs`, recursion termination, and local reference checks."
+    },
+    {
+      "future": 5,
+      "requirement": "Add fieldwire.pointer_apply(document, operations): operations is an iterable of mappings applied in order, each seeing the previous result; 'add', 'replace', 'remove' behave exactly as pointer_add, pointer_set, pointer_remove and 'test' requires resolve_pointer(current, path) == value (empty path allowed); untouched branches keep identity, added values are stored as given, input document/operations/values are never mutated and a failure is all-or-nothing; a non-mapping operation, non-string path, or non-iterable/str/bytes/mapping operations raises TypeError, an unknown or missing op, missing path, missing value or failed test raises ValueError, and pointer failures keep their published KeyError/IndexError/ValueError/TypeError classes.",
+      "independent_behavior": "An ordered batch over the existing pointer helpers, inheriting their escape, index and error contracts at every step.",
+      "base_precondition": "Canonical41 resolve_pointer, pointer_set, pointer_add and pointer_remove are correct and immutable.",
+      "gold_discriminator": "Each operation matches its canonical helper, later operations see earlier results, errors keep the helper's class at any position, and the input is untouched on failure.",
+      "partial_mutant": "Supports only some op names, or silently skips unknown ops and failed tests.",
+      "public_behavior": "All canonical pointer read/write/remove/exists/paths helpers keep their contracts.",
+      "regression_scope": "Escapes, canonical indices, append token, error classes, copy-on-path identity."
+    }
+  ],
+  "review_status": "revised"
+}

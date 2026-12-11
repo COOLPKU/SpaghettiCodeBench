@@ -1,0 +1,1 @@
+Extend `AggregateOptions` with `Type string`; preserve mean and add `Type: "median"`, sorting a copy and averaging the two middle observations for even counts. Unknown types error and aggregation never mutates runs.

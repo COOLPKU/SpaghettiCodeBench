@@ -1,0 +1,87 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "repair-forgekit",
+  "base_reference": "private/references/repair-forgekit-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Allow a dependency item in package.forge to carry a version constraint (NAME>=V, NAME<=V, NAME=V; dotted-decimal, numeric component-wise comparison with missing components as 0) that every graph-reading command sees as the bare NAME, that is enforced against the dependency's version field exactly like an unknown dependency edge (nonzero, nothing built or written, diagnostic naming the declaring package and the item as written) for violated or malformed constraints, and that never leaks into output or deps.manifest.",
+      "independent_behavior": "Dependency item syntax flows through manifest parsing, graph validation, planning, cache records and artifact metadata consistently.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/repair-forgekit-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add --keep-going to build --all so independent packages continue after a failure, dependents of a failed package are skipped and never built, and the command exits nonzero after reporting 'error: <n> package(s) failed or skipped (profile=<profile>)'; --keep-going without --all is a usage error, --dry-run stays side-effect free, and a failed run does not publish reports/latest.txt.",
+        "reason": "All-pass: Qwen solved the stand-alone --keep-going flag on both repositories (reference delta 40 lines, Qwen diff 117-151 lines in one file), so the future did not depend on repository structure."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add a manifest alias list so any package can be named by an alias: every command argument that names a package and every deps item resolves an alias to the canonical package name before anything else, all output, directories, cache records, archives and deps.manifest use the canonical name, and duplicate, colliding or malformed aliases make the graph invalid (rejected by every graph-reading command, validate and diagnose, with the alias in the diagnostic).",
+      "independent_behavior": "Package name resolution is applied consistently at every command argument and dependency edge.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/repair-forgekit-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Include a resolved compiler fingerprint in the schema 1 cache record as a 'cc <sha256>' line, computed over the absolute compiler path and the first line of its --version with the compiler selected from FORGE_CC, else CC, else cc, so changing the selected compiler path or version reports 'stale cc' and forces a real build while an unchanged toolchain still reports 'cached'; an unresolvable compiler fails the build.",
+        "reason": "Old future (compiler fingerprint in the cache identity) varied only through a test defect: the single failing Qwen cell (GLM) failed because a stale packages/app/build/release/main.o left in the saved repository made make skip the compile the wrapper must observe; with clean build outputs the same snapshot passes, so after the test fix the future is all-pass (3/3) and does not depend on repository structure."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add an `ignore` manifest key (comma-separated src/ globs where * also matches /) that excludes matching files from that package's content digest everywhere the digest is used (build cache decisions, cache status, report and report --json, and the digests dependents record for it), rejects patterns that do not start with src/, contain whitespace or a .. component in every graph-reading command, validate and diagnose, and leaves packages without ignore unchanged.",
+      "independent_behavior": "A manifest digest-input policy flows through cache decisions, status, reports and dependent invalidation.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/repair-forgekit-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a deterministic artifacts/index.tsv artifact manifest index mapping archive name to package, version, profile and sha256: header '# forge artifact index v1', TAB-separated rows sorted by archive, written atomically after each successful packaging, exposed by './forge artifact index [ARCHIVE]' (bare name or path), and left byte-identical by a failed packaging.",
+        "reason": "All-pass: Qwen solved the stand-alone artifact index on all 3 repositories (reference delta 57 lines, Qwen diff 72-169 lines), a small addition that did not depend on repository structure."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add the FORGE_PROFILE environment variable as the profile of every command that accepts --profile when the flag is omitted (build in all forms, clean --package, cache status, cache invalidate, artifact NAME, report, report --json): the flag wins and an invalid value is then not examined, empty or unset changes nothing, an unsupported value is rejected by exactly those commands with 'unsupported profile' and the value without side effects, and profile-less commands ignore it.",
+      "independent_behavior": "A default-profile policy applies consistently to every command that selects a build profile.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/repair-forgekit-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add ./forge cache explain NAME --profile PROFILE to identify the first exact hashed input path whose bytes differ, printing 'stale <name> profile=<profile>' plus 'first-diff <package>/<relpath> stored=<16-hex|absent> current=<16-hex|absent>' from per-file 'file <package>/<relpath> <sha256>' record lines, examining own inputs before dependency inputs in canonical digest order without building, running a compiler or rewriting the cache record.",
+        "reason": "All-fail (2/2) only through test pins: the old cache explain test read the unpublished record path .forge_cache/app/release and matched an unpublished status row layout; replaying the Qwen final snapshots of both failing cells (DeepSeek, GLM) against a layout-agnostic version of the test passes both, so after the test fix the future is all-pass and does not depend on repository structure."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add a repository lock file .forge.lock (first line: owner PID) held by every mutating command (build except --dry-run, clean, cache invalidate, artifact NAME): a lock owned by a live process makes them fail with 'locked' and the PID and no side effects (even when there would be nothing to do) while read-only commands keep working, stale/empty/malformed locks are replaced, and the lock is removed on success and on every failure.",
+      "independent_behavior": "Mutating commands are serialized through one lock lifecycle (acquire, reject, stale takeover, release on every exit path).",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/repair-forgekit-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a bounded --output-dir option for artifact creation under a caller-provided existing directory: the canonical '<package>-<version>-<profile>.tar.gz' name is written directly inside the directory without creating it, '..' components, missing/non-directory and unwritable destinations are rejected, and the default artifacts/ destination is unchanged.",
+        "reason": "All-pass: Qwen solved the stand-alone --output-dir option on all 3 repositories (reference delta 20 lines, Qwen diff 74-131 lines), so it did not depend on repository structure."
+      }
+    }
+  ]
+}

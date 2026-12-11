@@ -1,0 +1,83 @@
+"""Deterministic comparison of reflected and metadata check constraints.
+
+The comparison reads both iterables without mutating them and returns plain
+result dictionaries that keep the originating provenance of every change.
+"""
+from __future__ import annotations
+from dataclasses import dataclass
+from .errors import ConstraintCompareError
+_ORIGINS = ('reflected', 'metadata')
+
+@dataclass(frozen=True)
+class ConstraintRecord:
+    """One check-constraint record carrying its source provenance."""
+    name: str
+    sql: str
+    table: str
+    schema: str | None = None
+    origin: str = 'metadata'
+
+@dataclass(frozen=True)
+class ComparisonContext:
+    """Per-pair context handed to callback policies."""
+    schema: str | None
+    table: str
+    dialect: str
+
+def compare(reflected, metadata, compare_checks=True, dialect='generic'):
+    callback = compare_checks if callable(compare_checks) else None
+    reflected_records = list(reflected)
+    metadata_records = list(metadata)
+    reflected_index = _index(reflected_records, 'reflected')
+    metadata_index = _index(metadata_records, 'metadata')
+    results = []
+    run_matched = compare_checks is not False
+    if run_matched:
+        for (key, old) in reflected_index.items():
+            new = metadata_index.get(key)
+            if new is None:
+                continue
+            decision = None
+            if callback is not None:
+                decision = callback(ComparisonContext(old.schema, old.table, dialect), old, new)
+            if decision is True:
+                results.append(_result('drop', old))
+                results.append(_result('add', new))
+                continue
+            differs = old.sql != new.sql
+            if differs:
+                results.append(_result('drop', old))
+                results.append(_result('add', new))
+    for (key, old) in reflected_index.items():
+        if key not in metadata_index:
+            results.append(_result('drop', old))
+    for (key, new) in metadata_index.items():
+        if key not in reflected_index:
+            results.append(_result('add', new))
+    results.sort(key=_sort_key)
+    return results
+
+def _index(records, origin):
+    index = {}
+    for record in records:
+        _check_origin(record, origin)
+        key = (record.schema, record.table, record.name)
+        if key in index:
+            raise ConstraintCompareError('duplicate constraint key ' + repr(key))
+        index[key] = record
+    return index
+
+def _check_origin(record, origin):
+    if not isinstance(record, ConstraintRecord):
+        raise ConstraintCompareError('expected a ConstraintRecord, got ' + type(record).__name__)
+    if record.origin not in _ORIGINS:
+        raise ConstraintCompareError('invalid record origin ' + repr(record.origin) + ': origin must be reflected or metadata')
+    if record.origin != origin:
+        raise ConstraintCompareError('record origin ' + repr(record.origin) + ' does not belong to the ' + origin + ' input')
+
+def _sort_key(result):
+    action_order = 0 if result['action'] == 'drop' else 1
+    return (result['schema'] or '', result['table'], result['name'], action_order)
+
+def _result(action, record):
+    return {'action': action, 'schema': record.schema, 'table': record.table, 'name': record.name, 'sql': record.sql}

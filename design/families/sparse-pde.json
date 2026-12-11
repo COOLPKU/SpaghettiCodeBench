@@ -1,0 +1,1080 @@
+{
+  "family": "sparse-pde",
+  "vertical_slice": "A small C99 numerical library and numsim CLI that assemble coordinate/CSR sparse operators, impose rectangular-grid boundary constraints, run a bounded iterative solve, and report deterministic numerical results.",
+  "excluded_product_surfaces": [
+    "Full finite-element meshes, element bases, adaptive refinement, and unstructured geometry are excluded; the slice uses a rectangular finite-difference grid.",
+    "Real Matrix Market coordinate/array general input remains in scope; only unsupported field types (complex, integer, pattern) and unsupported qualifiers beyond general/symmetric are excluded, along with dense direct factorization, ILU/SSOR/GMRES/eigenvalue/condition estimation.",
+    "A long-lived solver service, parallel execution, external solver dependency, and a general PDE language are excluded; every solve is local, deterministic, and iteration-bounded."
+  ],
+  "seed": {
+    "runtime": "C99 with make and the system C math library; numsim is a locally built executable.",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package/build metadata",
+      "test harness",
+      "empty importable namespace if required"
+    ],
+    "first_round_execution": "R0 contains only the build metadata, test runner, fixtures, and empty include/src scaffold. Its evaluator probe compiles a standalone C client that references only scaffold-safe headers/targets and checks the build result; it does not include or call undefined COO symbols and does not launch a missing executable. R1 then adds one owned COO data operation, with lifecycle setup, and tests it inside the test body; collection and compilation never depend on absent product APIs."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Store one coordinate entry",
+      "requirement": "Add an owned COO matrix lifecycle with coo_create(rows, cols) and coo_destroy, then implement exactly one data operation, coo_add(A,row,col,value), for a valid coordinate entry. Defer coo_get, conversion, matvec, and every numsim CLI path to later rounds.",
+      "one_behavior_delta": "One valid coordinate insertion is stored in owned COO storage and can be released safely.",
+      "preconditions": [
+        "rows and cols are nonnegative",
+        "the inserted coordinate is in range",
+        "the value is finite"
+      ],
+      "observable_examples": [
+        "Creating a 1x1 matrix and adding (0,0,3) returns success and stores one coordinate/value entry",
+        "Creating an empty 0x0 matrix succeeds and destroys cleanly"
+      ],
+      "errors_side_effects": [
+        "Invalid dimensions, null pointers, or an invalid coordinate return an error without partial output",
+        "coo_add mutates only the owned matrix"
+      ],
+      "public_discriminator": "A direct C client creates one COO object, performs the single documented add, observes the stored entry/count, and exits successfully; no CLI or lookup path is required.",
+      "private_discriminator": "A test uses a non-square 1x2 matrix, checks the untouched storage for the other column and release-safe ownership, and compiles without naming any deferred API.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:3-15",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/environment/app/include/dense.h:17-32"
+      ],
+      "reference_feasibility": "Small new header/source structs plus one coo_add path and a direct client; the reference can be edited and exercised from the empty scaffold without a CLI or hidden dependency.",
+      "difficulty_risk": "low; the first evaluator probe and one COO ownership boundary must be compile-safe"
+    },
+    {
+      "round": 2,
+      "title": "Coordinate duplicate accumulation",
+      "requirement": "Make coo_add accumulate an existing (row,col) value rather than create duplicate logical entries; coo_get returns the accumulated value.",
+      "one_behavior_delta": "Repeated insertion of one coordinate has one logical value equal to the arithmetic sum.",
+      "preconditions": [
+        "R1 matrix and finite entry preconditions apply"
+      ],
+      "observable_examples": [
+        "Adding 2 and -0.5 at (0,1) yields 1.5 and one exported entry"
+      ],
+      "errors_side_effects": [
+        "Nonfinite values are rejected and leave the matrix unchanged",
+        "exact cancellation leaves a zero logical entry that conversion may omit"
+      ],
+      "public_discriminator": "Public coordinate output shows accumulation rather than duplicate rows.",
+      "private_discriminator": "Insert entries in reverse order and cancel to zero, then verify deterministic retrieval and no duplicate CSR entry later.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:7-11"
+      ],
+      "reference_feasibility": "A focused lookup/accumulate branch in the existing COO implementation; no new subsystem.",
+      "difficulty_risk": "low; duplicate semantics must not depend on insertion order"
+    },
+    {
+      "round": 3,
+      "title": "Coordinate bounds and finite validation",
+      "requirement": "Validate COO indices and values at insertion, returning a stable failure code for negative or out-of-range indices and NaN or infinity; preserve prior entries after a failed add.",
+      "one_behavior_delta": "Invalid coordinate input is rejected atomically.",
+      "preconditions": [
+        "A valid COO object exists"
+      ],
+      "observable_examples": [
+        "coo_add(A,-1,0,1) and coo_add(A,rows,0,1) fail",
+        "coo_add(A,0,0,NAN) fails without changing coo_get"
+      ],
+      "errors_side_effects": [
+        "Failure has no allocation or mutation side effect visible through subsequent queries"
+      ],
+      "public_discriminator": "CLI prints a concise input error and exits nonzero for an invalid entry.",
+      "private_discriminator": "Boundary indices, overflow-sized dimensions, and failed insertion followed by a valid insertion are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/sparse_pde.py:318-334",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:19-24"
+      ],
+      "reference_feasibility": "Validation is local to coo_add/create and needs only standard C finite checks.",
+      "difficulty_risk": "low; error atomicity is the only boundary"
+    },
+    {
+      "round": 4,
+      "title": "COO to canonical CSR",
+      "requirement": "Add coo_to_csr(A) returning independently owned CSR arrays row_ptr, col_indices, values with one nonzero per coordinate, ascending columns within each row, and zero entries omitted.",
+      "one_behavior_delta": "Coordinate storage can be converted to canonical compressed-row storage.",
+      "preconditions": [
+        "COO entries satisfy R3 validation"
+      ],
+      "observable_examples": [
+        "Unordered entries in rows 1 then 0 export with row_ptr [0,1,2] and sorted columns",
+        "a canceled zero is absent"
+      ],
+      "errors_side_effects": [
+        "Null input or allocation failure returns null",
+        "the source COO is not mutated"
+      ],
+      "public_discriminator": "A public conversion example exposes exact dimensions, nnz, row pointers, and values.",
+      "private_discriminator": "Rows with no entries, duplicate cancellation, and columns inserted out of order are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:5-11",
+        "SpaghettiCodeBench-v5.3/authors/sparse_pde.py:84-109"
+      ],
+      "reference_feasibility": "One conversion pass over the small coordinate list plus row counts; feasible without dense materialization.",
+      "difficulty_risk": "medium; canonical ordering and independent ownership must agree"
+    },
+    {
+      "round": 5,
+      "title": "CSR lifecycle and structural checks",
+      "requirement": "Add csr_create(rows,cols,nnz), csr_destroy, and csr_validate; creation initializes row_ptr and arrays, and validation checks monotonic row pointers, bounds, sorted unique columns, and finite values.",
+      "one_behavior_delta": "CSR objects have a documented lifecycle and reject malformed structure before numerical operations.",
+      "preconditions": [
+        "CSR dimensions and nnz are nonnegative and representable"
+      ],
+      "observable_examples": [
+        "A zero-nnz 3x2 CSR validates with four equal row pointers",
+        "a row pointer beyond nnz fails validation"
+      ],
+      "errors_side_effects": [
+        "Invalid create arguments return null",
+        "validation is read-only"
+      ],
+      "public_discriminator": "The CLI/API reports valid versus malformed CSR fixtures deterministically.",
+      "private_discriminator": "Tests mutate a fixture to duplicate columns, descending columns, NaN values, and a bad terminal pointer.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/sparse_pde.py:71-81",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/environment/app/include/dense.h:17-23"
+      ],
+      "reference_feasibility": "Small lifecycle functions and a linear structural validator; no algorithmic dependency beyond R4.",
+      "difficulty_risk": "low; malformed-input checks must not read out of bounds"
+    },
+    {
+      "round": 6,
+      "title": "CSR entry lookup",
+      "requirement": "Add csr_get(A,row,col) using the sorted row range, returning zero for an absent entry and a stable error/sentinel for invalid dimensions or null input.",
+      "one_behavior_delta": "Canonical CSR supports safe scalar lookup.",
+      "preconditions": [
+        "A validates under R5"
+      ],
+      "observable_examples": [
+        "csr_get finds a stored negative value and returns zero for a missing column"
+      ],
+      "errors_side_effects": [
+        "No CSR or output mutation occurs",
+        "out-of-range coordinates are rejected distinctly from a missing entry"
+      ],
+      "public_discriminator": "Lookup results are printed or returned with the documented missing-entry convention.",
+      "private_discriminator": "Empty rows and first/last columns distinguish binary-search boundaries from a valid zero value.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/sparse_pde.py:894-912",
+        "SpaghettiCodeBench-v5.3/authors/sparse_pde.py:751-771"
+      ],
+      "reference_feasibility": "A short row-range binary/linear search reuses R5 layout.",
+      "difficulty_risk": "low; distinguish absent entry from invalid coordinate"
+    },
+    {
+      "round": 7,
+      "title": "CSR sparse matvec",
+      "requirement": "Add csr_matvec(A,x,y) computing y=A*x in one row-pointer pass, overwriting all rows and accepting rectangular matrices.",
+      "one_behavior_delta": "Canonical CSR performs allocation-free sparse matrix-vector multiplication.",
+      "preconditions": [
+        "A validates",
+        "x has cols values and y has rows values"
+      ],
+      "observable_examples": [
+        "A [[2,0,-1],[0,3,4]] times [1,2,3] returns [-1,18]"
+      ],
+      "errors_side_effects": [
+        "Invalid pointers or dimensions return failure without partial output",
+        "x is not mutated"
+      ],
+      "public_discriminator": "The coordinate-matvec path now converts to CSR and returns the same result.",
+      "private_discriminator": "Zero rows, zero columns, negative values, and y prefilled with sentinels are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:13-15",
+        "SpaghettiCodeBench-v5.3/authors/sparse_pde.py:840-857"
+      ],
+      "reference_feasibility": "One nested loop over canonical CSR; no allocations and a direct test oracle.",
+      "difficulty_risk": "low; output overwrite and rectangular dimensions"
+    },
+    {
+      "round": 8,
+      "title": "CSR transpose",
+      "requirement": "Add csr_transpose(A) returning an independently owned canonical CSR transpose for rectangular input.",
+      "one_behavior_delta": "Sparse operators can be transposed without dense conversion.",
+      "preconditions": [
+        "A validates"
+      ],
+      "observable_examples": [
+        "A 2x3 transposes to 3x2 with each column's entries sorted"
+      ],
+      "errors_side_effects": [
+        "Null or allocation failure returns null",
+        "A remains unchanged"
+      ],
+      "public_discriminator": "The transpose has exact dimensions, entries, and matvec equivalence.",
+      "private_discriminator": "Repeated empty rows and a zero-column matrix are checked, including transpose(matvec) dimensions.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:13-17"
+      ],
+      "reference_feasibility": "Count columns, prefix-sum row pointers, and scatter entries; bounded by nnz.",
+      "difficulty_risk": "medium; prefix offsets must preserve canonical order"
+    },
+    {
+      "round": 9,
+      "title": "Vector norms and dot products",
+      "requirement": "Add finite-aware vec_dot and vec_norm2 helpers for solver vectors; reject negative lengths and nonfinite inputs rather than emitting misleading numerical results.",
+      "one_behavior_delta": "The numerical core has deterministic Euclidean reductions.",
+      "preconditions": [
+        "Vectors have declared length"
+      ],
+      "observable_examples": [
+        "dot([1,-2],[3,4])=-5 and norm2([3,4])=5"
+      ],
+      "errors_side_effects": [
+        "Invalid input reports failure/NaN by the API contract and never writes unrelated storage"
+      ],
+      "public_discriminator": "A numeric helper example reports exact small-vector values.",
+      "private_discriminator": "Empty vectors, cancellation, and nonfinite input are distinguished.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/environment/app/include/vector.h:18-25",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:35-40"
+      ],
+      "reference_feasibility": "Two short loops using libm; all prior sparse operations remain untouched.",
+      "difficulty_risk": "low; finite and zero-length conventions must be stable"
+    },
+    {
+      "round": 10,
+      "title": "Residual vector",
+      "requirement": "Add csr_residual(A,x,b,out) writing out=b-A*x and a relative_l2_residual helper using ||out||2/max(||b||2,1) for a zero-safe denominator.",
+      "one_behavior_delta": "The library can measure a candidate solution against a sparse system.",
+      "preconditions": [
+        "A, x, b, and out dimensions agree",
+        "all vector values are finite"
+      ],
+      "observable_examples": [
+        "For A=I, x=[1,2], b=[1,3], residual is [0,1] and relative residual is 1/sqrt(10)"
+      ],
+      "errors_side_effects": [
+        "Invalid dimensions fail without writing out",
+        "A, x, and b remain unchanged"
+      ],
+      "public_discriminator": "Reported residual matches direct arithmetic on a nonzero RHS.",
+      "private_discriminator": "Zero RHS, exact solution, and rectangular-dimension rejection are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/sparse_pde.py:475-492",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:37-40"
+      ],
+      "reference_feasibility": "Reuse R7 matvec and R9 reductions with one temporary or caller-provided residual.",
+      "difficulty_risk": "low; zero-RHS reporting convention is explicit"
+    },
+    {
+      "round": 11,
+      "title": "Diagonal extraction",
+      "requirement": "Add csr_diagonal(A,out) for square and rectangular matrices, writing zero when a row has no diagonal entry.",
+      "one_behavior_delta": "Diagonal coefficients are available for constraints and preconditioning.",
+      "preconditions": [
+        "A validates and out has rows elements"
+      ],
+      "observable_examples": [
+        "A 2x3 with only (0,0)=4 yields [4,0]"
+      ],
+      "errors_side_effects": [
+        "Null or undersized input fails; output is not partially changed on failure"
+      ],
+      "public_discriminator": "A diagonal query reports missing entries as zero.",
+      "private_discriminator": "Diagonal entries at row boundaries and a nonsquare matrix are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:13-17",
+        "SpaghettiCodeBench-v5.3/authors/sparse_pde.py:290-316"
+      ],
+      "reference_feasibility": "A row scan over existing CSR entries; no new representation.",
+      "difficulty_risk": "low; missing diagonal must not be confused with invalid shape"
+    },
+    {
+      "round": 12,
+      "title": "Symmetry predicate",
+      "requirement": "Add csr_is_symmetric(A,tol), requiring square shape and comparing mirrored entries with absolute tolerance tol; absent entries count as zero.",
+      "one_behavior_delta": "The solver can reject nonsymmetric operators before CG.",
+      "preconditions": [
+        "A validates",
+        "tol is finite and nonnegative"
+      ],
+      "observable_examples": [
+        "A=[[2,-1],[-1,2]] is symmetric and [[1,2],[2,1.01]] is symmetric only for tol >= .01"
+      ],
+      "errors_side_effects": [
+        "Invalid tolerance or nonsquare input returns failure, not true",
+        "A is read-only"
+      ],
+      "public_discriminator": "The predicate distinguishes exact, tolerance-equal, and nonsymmetric matrices.",
+      "private_discriminator": "Missing mirrored zeros, signed values, and a nonsquare matrix are exercised.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:13-17",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-5/instruction.md:25-31"
+      ],
+      "reference_feasibility": "Use csr_get from R6 for each stored entry and its mirror; bounded O(nnz log row length).",
+      "difficulty_risk": "medium; tolerance and absent-entry semantics"
+    },
+    {
+      "round": 13,
+      "title": "General Matrix Market reader",
+      "requirement": "Add a reader for real Matrix Market coordinate general matrices, accepting comment lines and 1-based indices and producing canonical CSR.",
+      "one_behavior_delta": "A sparse operator can enter the library from a deterministic text file.",
+      "preconditions": [
+        "Header is matrix coordinate real general",
+        "size and entry counts are nonnegative"
+      ],
+      "observable_examples": [
+        "A file with comments and three 1-based entries yields the expected 0-based CSR"
+      ],
+      "errors_side_effects": [
+        "Unreadable, malformed, truncated, out-of-range, duplicate-nonfinite, or trailing-invalid input returns a clear error and no matrix",
+        "input file is never modified"
+      ],
+      "public_discriminator": "numsimmatrix read path accepts comments and reports rows, cols, and nnz.",
+      "private_discriminator": "Whitespace variants, duplicate coordinates, bad header, one-based boundary indices, and extra tokens are tested.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:19-24",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-5/instruction.md:46-48"
+      ],
+      "reference_feasibility": "A small line/token parser feeding the established COO then CSR path; no third-party parser.",
+      "difficulty_risk": "medium; malformed text must fail before partial publication"
+    },
+    {
+      "round": 14,
+      "title": "Symmetric Matrix Market expansion",
+      "requirement": "Extend the reader to accept the Matrix Market symmetric qualifier and materialize each off-diagonal entry in both directions while keeping diagonal entries once.",
+      "one_behavior_delta": "Symmetric shorthand becomes a full canonical operator.",
+      "preconditions": [
+        "R13 Matrix Market syntax is otherwise valid"
+      ],
+      "observable_examples": [
+        "A 2x2 file storing (2,1,-1) reads as both (1,2) and (2,1)"
+      ],
+      "errors_side_effects": [
+        "A symmetric rectangular header or invalid mirrored entry fails",
+        "the source file is untouched"
+      ],
+      "public_discriminator": "Read nnz and matvec reflect the expanded full matrix.",
+      "private_discriminator": "Diagonal-only, duplicate mirrored input, and lower/upper stored triangle cases are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:19-24",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-6/instruction.md:25-29"
+      ],
+      "reference_feasibility": "One qualifier branch in the R13 entry loop; COO accumulation handles duplicates.",
+      "difficulty_risk": "low; diagonal must not be doubled"
+    },
+    {
+      "round": 15,
+      "title": "Matrix Market vector reader",
+      "requirement": "Add a Matrix Market array real general reader for a one-column vector, accepting comments and returning its declared length and values.",
+      "one_behavior_delta": "RHS and initial vectors can be loaded from the same deterministic interchange family.",
+      "preconditions": [
+        "Header is matrix array real general",
+        "size is n 1 and values are finite"
+      ],
+      "observable_examples": [
+        "A 3 1 file reads three values in order"
+      ],
+      "errors_side_effects": [
+        "Wrong shape, truncated data, nonfinite data, malformed header, or trailing tokens fails without a partial vector"
+      ],
+      "public_discriminator": "A CLI read/echo path preserves vector order and length.",
+      "private_discriminator": "Comments between values, n=0, extra values, and a two-column declaration are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:25-30"
+      ],
+      "reference_feasibility": "A bounded scalar parser and allocation, independent of matrix parsing.",
+      "difficulty_risk": "low; exact shape rejection"
+    },
+    {
+      "round": 16,
+      "title": "Deterministic Matrix Market writer",
+      "requirement": "Add CSR and vector writers using Matrix Market coordinate general and array real general formats with stable headers, 1-based indices, and round-trippable finite decimal values.",
+      "one_behavior_delta": "Computed sparse results can be persisted and read back deterministically.",
+      "preconditions": [
+        "Objects validate and output stream/path is writable"
+      ],
+      "observable_examples": [
+        "Writing then reading a CSR preserves dimensions and values; zero entries are not emitted"
+      ],
+      "errors_side_effects": [
+        "Write/open failure returns an error and does not claim success",
+        "input objects remain unchanged"
+      ],
+      "public_discriminator": "A byte-stable fixture has the specified header and entry ordering.",
+      "private_discriminator": "Empty matrices, negative values, and repeated writes produce identical bytes and round-trip equality.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:19-30"
+      ],
+      "reference_feasibility": "Linear serialization over canonical CSR/vector arrays with one shared formatting policy.",
+      "difficulty_risk": "medium; stable ordering and zero omission"
+    },
+    {
+      "round": 17,
+      "title": "One-dimensional diffusion assembly",
+      "requirement": "Add diffusion_1d(n,h) producing the interior negative-Laplacian tridiagonal CSR operator with diagonal 2/h² and neighbors -1/h².",
+      "one_behavior_delta": "The sparse core can assemble a physically meaningful positive-definite stencil.",
+      "preconditions": [
+        "n is nonnegative",
+        "h is finite and positive with finite nonzero h² inverse"
+      ],
+      "observable_examples": [
+        "n=3,h=0.5 yields diagonal 8 and off-diagonals -4"
+      ],
+      "errors_side_effects": [
+        "Invalid n or h returns null",
+        "assembly does not use dense storage"
+      ],
+      "public_discriminator": "The exact tridiagonal fixture is visible through CSR writer or lookup.",
+      "private_discriminator": "n=0, n=1, tiny h overflow, and boundary rows with one neighbor are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/sparse_pde.py:725-749"
+      ],
+      "reference_feasibility": "Direct row construction with at most three entries per row; matches an existing v5.3 stencil contract.",
+      "difficulty_risk": "low; scaling and empty case"
+    },
+    {
+      "round": 18,
+      "title": "Rectangular grid indexing",
+      "requirement": "Add grid_index(nx,ny,i,j) and inverse grid_coords with row-major i*ny+j mapping and validation for interior/boundary coordinates.",
+      "one_behavior_delta": "Two-dimensional assembly has one documented index convention.",
+      "preconditions": [
+        "nx and ny are positive and products fit the index type"
+      ],
+      "observable_examples": [
+        "grid_index(3,4,2,1)=9 and inverse(9)=(2,1)"
+      ],
+      "errors_side_effects": [
+        "Negative or out-of-range coordinates fail without wrapping",
+        "overflowing nx*ny is rejected"
+      ],
+      "public_discriminator": "A grid-index example round-trips all four corners.",
+      "private_discriminator": "Degenerate dimensions, last index, and invalid inverse indices are tested.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:65-73"
+      ],
+      "reference_feasibility": "Two arithmetic helpers and bounds checks; no matrix changes yet.",
+      "difficulty_risk": "low; integer overflow must be rejected"
+    },
+    {
+      "round": 19,
+      "title": "Two-dimensional symmetric base stencil",
+      "requirement": "Add poisson_interior(nx,ny,hx,hy,source,A,b) assembling a symmetric graph negative-Laplacian: each in-domain horizontal edge contributes -1/hx² symmetrically and each vertical edge -1/hy² symmetrically; each diagonal is the sum of incident edge weights. Interior RHS entries equal source and boundary RHS entries are zero placeholders with no constraint applied.",
+      "one_behavior_delta": "The grid produces a symmetric base operator with source values only on interior RHS entries and unconstrained boundary placeholders.",
+      "preconditions": [
+        "nx,ny >= 3",
+        "hx,hy finite positive",
+        "source length is nx*ny and finite"
+      ],
+      "observable_examples": [
+        "An interior row has center 2/hx²+2/hy² and four neighbor coefficients",
+        "b at an interior node equals its source"
+      ],
+      "errors_side_effects": [
+        "Invalid grid, spacing, or source length fails without publishing A/b",
+        "boundary rows remain explicitly marked for the next constraint round"
+      ],
+      "public_discriminator": "A 3x3 fixture has one five-entry center row with the expected anisotropic coefficients.",
+      "private_discriminator": "hx != hy, source sign, and corner/edge placeholder behavior are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:65-83"
+      ],
+      "reference_feasibility": "Each grid row is emitted through COO then canonical CSR; bounded five-neighbor work per node.",
+      "difficulty_risk": "medium; row-major indexing and anisotropic coefficients"
+    },
+    {
+      "round": 20,
+      "title": "Dirichlet boundary records",
+      "requirement": "Add a boundary specification containing per-side Dirichlet masks/values and a constructor that validates side lengths and finite boundary values without yet changing interior rows.",
+      "one_behavior_delta": "Boundary constraints become explicit data rather than ad hoc CLI flags.",
+      "preconditions": [
+        "Grid dimensions are known",
+        "each side has exactly its grid boundary-node count"
+      ],
+      "observable_examples": [
+        "left values have length ny and top values length nx"
+      ],
+      "errors_side_effects": [
+        "Missing side data, wrong length, NaN, or conflicting side allocation fails",
+        "constructor owns copies and does not mutate caller arrays"
+      ],
+      "public_discriminator": "A boundary spec can be created, queried, and destroyed.",
+      "private_discriminator": "Corners supplied by two sides and all four side lengths are exercised.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:74-83"
+      ],
+      "reference_feasibility": "A small owned struct with side arrays; no solver dependency.",
+      "difficulty_risk": "medium; side orientation and corner policy must be declared"
+    },
+    {
+      "round": 21,
+      "title": "Dirichlet row replacement",
+      "requirement": "Apply one Dirichlet constraint by replacing its CSR row with a unit diagonal and setting the corresponding RHS value, leaving unrelated rows unchanged.",
+      "one_behavior_delta": "A prescribed value is enforced as an equation in the sparse system.",
+      "preconditions": [
+        "A is square and index is valid",
+        "value is finite"
+      ],
+      "observable_examples": [
+        "Constraining index 0 to 3 yields row [1,0,...] and b[0]=3"
+      ],
+      "errors_side_effects": [
+        "Invalid index/value returns failure without changing A or b",
+        "operation may return an independently owned matrix"
+      ],
+      "public_discriminator": "A constrained row has exactly one unit entry and the requested RHS.",
+      "private_discriminator": "Existing diagonal, missing diagonal, aliasing RHS, and last-index constraints are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/sparse_pde.py:751-780",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:74-78"
+      ],
+      "reference_feasibility": "Filter one row through COO/CSR and copy RHS; directly grounded in the old Dirichlet contract.",
+      "difficulty_risk": "medium; ownership and nonmutation"
+    },
+    {
+      "round": 22,
+      "title": "Single symmetry-preserving Dirichlet elimination",
+      "requirement": "Apply one Dirichlet constraint by eliminating its constrained column from every other row, subtracting its contribution from RHS, then installing the unit constrained row; this round handles one index only and preserves symmetry for CG.",
+      "one_behavior_delta": "One prescribed value is enforced while its sparse system remains symmetry-compatible.",
+      "preconditions": [
+        "A is square and symmetric within the declared tolerance",
+        "the index is valid and the value is finite"
+      ],
+      "observable_examples": [
+        "Constraining endpoint k to value v changes neighboring RHS by -A[i,k]*v, removes column k, and sets row k to a unit diagonal"
+      ],
+      "errors_side_effects": [
+        "Invalid index/value fails atomically",
+        "original A and b remain unchanged"
+      ],
+      "public_discriminator": "The post-constraint matrix is symmetric with one unit constrained row/diagonal and the adjusted RHS.",
+      "private_discriminator": "Missing column entries, cancellation to zero, input aliasing, and a second independently applied constraint are checked without requiring a multi-constraint API.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/sparse_pde.py:751-780",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:74-78"
+      ],
+      "reference_feasibility": "One sparse filtering pass for one constraint on an already canonical matrix; no hidden factorization or composition API.",
+      "difficulty_risk": "medium; RHS adjustment and symmetry are easy to conflate"
+    },
+    {
+      "round": 23,
+      "title": "Neumann boundary flux records",
+      "requirement": "Extend the boundary specification with per-side Neumann type and flux values, using outward one-sided finite differences with the declared grid spacing.",
+      "one_behavior_delta": "A side can carry a validated flux condition in addition to Dirichlet values.",
+      "preconditions": [
+        "Flux arrays match side lengths",
+        "spacing is finite positive",
+        "flux values are finite"
+      ],
+      "observable_examples": [
+        "A left flux q is represented by a boundary relation involving the boundary and its inward neighbor"
+      ],
+      "errors_side_effects": [
+        "Invalid side type, length, spacing, or flux fails before assembly",
+        "boundary data is copied and caller-owned arrays are unchanged"
+      ],
+      "public_discriminator": "The spec query reports side type and flux in stable side order.",
+      "private_discriminator": "Left/right outward sign and bottom/top orientation are checked independently.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:74-83"
+      ],
+      "reference_feasibility": "Only boundary data and sign conventions are added; matrix assembly remains the next isolated step.",
+      "difficulty_risk": "medium; outward-normal sign is the main numerical risk"
+    },
+    {
+      "round": 24,
+      "title": "Single-side Neumann row assembly",
+      "requirement": "Apply one Neumann side using the first-order outward-normal equation at each selected boundary node: u_boundary - u_inward = q*h_normal on left/bottom, and u_boundary - u_inward = q*h_normal on right/top. Replace each selected row with coefficients +1,-1 and set RHS to q*h_normal. A corner belongs to the earliest configured side in left,right,bottom,top order. The result may be nonsymmetric and is valid for bounded Jacobi, not CG.",
+      "one_behavior_delta": "A flux boundary is translated into sparse rows and RHS values.",
+      "preconditions": [
+        "The side has Neumann data from R23",
+        "grid has at least two nodes along its normal direction"
+      ],
+      "observable_examples": [
+        "Left q=0 rows encode u_boundary-u_interior=0 with the declared sign/scaling"
+      ],
+      "errors_side_effects": [
+        "Invalid side or too-short grid fails without partial output",
+        "the function returns an independently owned modified system"
+      ],
+      "public_discriminator": "A one-side fixture exposes expected two-entry boundary rows and flux RHS.",
+      "private_discriminator": "Nonzero flux, right-side sign, and corner precedence are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:74-78"
+      ],
+      "reference_feasibility": "Boundary rows are emitted through the established COO filter; no iterative solve is required.",
+      "difficulty_risk": "medium; sign/scaling must match the documented one-sided formula"
+    },
+    {
+      "round": 25,
+      "title": "Mixed boundary assembly",
+      "requirement": "Compose the already-defined single-constraint Dirichlet elimination across Dirichlet sides first, then apply each single-side Neumann row operation; this deterministic order resolves corners (Dirichlet wins, side order left/right/bottom/top). This round introduces no new constraint transformation.",
+      "one_behavior_delta": "A complete rectangular system composes the previously isolated boundary operations for mixed types.",
+      "preconditions": [
+        "R20-R24 boundary, single-constraint, and grid contracts hold",
+        "source vector has grid size"
+      ],
+      "observable_examples": [
+        "Dirichlet left plus Neumann top changes only the corresponding boundary rows/columns and RHS"
+      ],
+      "errors_side_effects": [
+        "Conflicting duplicate corner policies are rejected or resolved only by the stated precedence",
+        "input matrix/spec/source remain unchanged"
+      ],
+      "public_discriminator": "A mixed 3x4 fixture has inspectable constrained, flux, and interior rows produced by the previously defined operations.",
+      "private_discriminator": "All 16 side-type combinations, corners, and anisotropic hx/hy are sampled; repeated Dirichlet sides are composed in deterministic side order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:65-83"
+      ],
+      "reference_feasibility": "Compose the already-tested single-row transformations in one ordered pass; no new numerical method or hidden multi-constraint primitive.",
+      "difficulty_risk": "medium; ordering and corner policy"
+    },
+    {
+      "round": 26,
+      "title": "Poisson system constructor",
+      "requirement": "Add poisson_assemble(nx,ny,x0,x1,y0,y1,source,boundary,A,b) that computes hx/hy, assembles the symmetric base operator, applies Dirichlet column elimination before Neumann row replacement, and returns one validated CSR system and RHS. Mixed systems may be nonsymmetric.",
+      "one_behavior_delta": "The domain inputs now produce a complete sparse linear system.",
+      "preconditions": [
+        "nx,ny >= 2",
+        "finite x0<x1 and y0<y1",
+        "source and boundary data sizes match"
+      ],
+      "observable_examples": [
+        "A 3x3 zero-source Dirichlet-zero problem assembles a valid symmetric positive semidefinite-with-boundary system"
+      ],
+      "errors_side_effects": [
+        "Invalid domain, grid, source, or boundary data fails atomically",
+        "no file or global state is changed"
+      ],
+      "public_discriminator": "The assembled matrix validates, has grid-size dimensions, and reports expected row classes.",
+      "private_discriminator": "Nonunit domain spacing, nonzero source, mixed sides, and corner precedence are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:65-83"
+      ],
+      "reference_feasibility": "A thin composition of R18-R25 with no full FEM object model.",
+      "difficulty_risk": "medium; integration must preserve each prior contract"
+    },
+    {
+      "round": 27,
+      "title": "Bounded solve options and report",
+      "requirement": "Define solve_options(tolerance,max_iterations) and solve_report{solution, converged, iterations, initial_residual, final_residual, reason, history, history_length}; validate finite positive tolerance and nonnegative bounded iterations. The owned history always stores iteration-zero residual first and then one residual for each completed iteration, up to max_iterations+1 entries.",
+      "one_behavior_delta": "Solver limits, residual-history ownership, and numerical outcomes have an explicit public representation before any solver consumes it.",
+      "preconditions": [
+        "A is square and b has matching length",
+        "max_iterations is finite within the configured hard cap"
+      ],
+      "observable_examples": [
+        "max_iterations=0 returns an iteration-zero report with one history entry rather than running unbounded work"
+      ],
+      "errors_side_effects": [
+        "Invalid options fail before allocating a solution or history",
+        "report owns or clearly borrows solution and history storage according to the API"
+      ],
+      "public_discriminator": "A zero-iteration call reports initial/final residual, history_length=1, and reason=iteration_limit.",
+      "private_discriminator": "Tolerance edge values, hard-cap overflow, zero RHS, bounded history capacity, and report cleanup are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:31-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:110-117"
+      ],
+      "reference_feasibility": "A small options/report struct with owned bounded history and validation before the first iteration.",
+      "difficulty_risk": "low; boundedness and history ownership must be impossible to bypass"
+    },
+    {
+      "round": 28,
+      "title": "One weighted Jacobi step",
+      "requirement": "Add jacobi_step(A,b,x,omega,out) computing x+omega*(b-Ax)/diag(A) simultaneously, requiring nonzero finite diagonal and 0<omega<2.",
+      "one_behavior_delta": "The system has one allocation-free relaxation primitive.",
+      "preconditions": [
+        "A is square with nonzero diagonal",
+        "vectors match",
+        "omega is finite in (0,2)"
+      ],
+      "observable_examples": [
+        "A=[[2,-1],[-1,2]], b=[1,0], x=[0,0], omega=1 gives [0.5,0]"
+      ],
+      "errors_side_effects": [
+        "Invalid diagonal/options leave out unchanged and return failure",
+        "x and b are not mutated"
+      ],
+      "public_discriminator": "A known two-by-two step matches the documented simultaneous formula.",
+      "private_discriminator": "Aliasing out=x, missing diagonal, omega endpoints, and nonfinite values are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/sparse_pde.py:807-838"
+      ],
+      "reference_feasibility": "Directly adapts the existing weighted-Jacobi contract to the R7/R11 primitives.",
+      "difficulty_risk": "low; alias-safe simultaneous update"
+    },
+    {
+      "round": 29,
+      "title": "Bounded Jacobi solve",
+      "requirement": "Implement solve_jacobi(A,b,options) from zero initial guess, recording iteration-zero and post-step relative 2-norm residuals, stopping on tolerance or max_iterations.",
+      "one_behavior_delta": "A bounded iterative solve returns a real solution/report without unbounded loops.",
+      "preconditions": [
+        "A is square with valid nonzero diagonal",
+        "options and b are valid"
+      ],
+      "observable_examples": [
+        "A=I converges in one reported step with residual history [1,0] for nonzero b"
+      ],
+      "errors_side_effects": [
+        "Nonconvergence is a report, not a process failure; invalid input returns an error",
+        "history length is at most max_iterations+1"
+      ],
+      "public_discriminator": "The report exposes convergence, iteration count, final residual, and bounded history.",
+      "private_discriminator": "max_iterations=0, exact zero RHS, slow convergence, and a singular diagonal are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/sparse_pde.py:807-838",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:33-40"
+      ],
+      "reference_feasibility": "A straightforward loop around R28 and R10 with an explicit counter.",
+      "difficulty_risk": "medium; stopping and history indexing"
+    },
+    {
+      "round": 30,
+      "title": "Diagonal preconditioner",
+      "requirement": "Add jacobi_precondition(A,r,z) applying z_i=r_i/A_ii and rejecting any missing or zero diagonal; do not silently substitute a fallback.",
+      "one_behavior_delta": "Solver residuals can be scaled by an explicit diagonal preconditioner.",
+      "preconditions": [
+        "A is square with finite nonzero diagonal",
+        "r and z match rows"
+      ],
+      "observable_examples": [
+        "diag([2,4]) and r=[2,8] produce z=[1,2]"
+      ],
+      "errors_side_effects": [
+        "Invalid diagonal/pointers leave z unchanged and return failure",
+        "A and r are read-only"
+      ],
+      "public_discriminator": "A preconditioner example reports exact scaled values.",
+      "private_discriminator": "Negative diagonals, missing diagonals, alias z=r, and zero-length systems are tested.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:50-58",
+        "SpaghettiCodeBench-v5.3/authors/sparse_pde.py:318-334"
+      ],
+      "reference_feasibility": "One row scan and division using R11; no factorization.",
+      "difficulty_risk": "low; explicit failure for unusable diagonal"
+    },
+    {
+      "round": 31,
+      "title": "Preconditioned CG initialization",
+      "requirement": "Add cg_init(A,b,options,preconditioner,state) for symmetric positive-definite A, zero x, residual b, preconditioned residual z, direction p=z, and iteration-zero residual report.",
+      "one_behavior_delta": "The bounded CG state has a documented initialization before any update.",
+      "preconditions": [
+        "A is square and symmetric within tolerance",
+        "b and options are valid",
+        "the selected preconditioner is none or diagonal"
+      ],
+      "observable_examples": [
+        "For A=I,b=[1,2], state x=0,r=b,z=b,p=b and rho=5"
+      ],
+      "errors_side_effects": [
+        "Nonsymmetric, invalid, or non-SPD-detectable input returns a precondition failure",
+        "A and b remain unchanged"
+      ],
+      "public_discriminator": "The initial state and residual are inspectable and no iteration is counted.",
+      "private_discriminator": "Zero RHS, tolerance already met, Jacobi scaling, and nonsymmetric rejection are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:33-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:52-58"
+      ],
+      "reference_feasibility": "A state struct and setup routine reuse R9-R12 and R30; no solver loop yet.",
+      "difficulty_risk": "medium; state invariants and preconditioner selection"
+    },
+    {
+      "round": 32,
+      "title": "One preconditioned CG update",
+      "requirement": "Add cg_step(state) performing one sparse matvec, alpha update of x/r, convergence-safe rho refresh, beta update of p, and incrementing exactly one iteration.",
+      "one_behavior_delta": "A valid CG state advances by one mathematically specified iteration.",
+      "preconditions": [
+        "R31 state is initialized and denominators are finite nonzero"
+      ],
+      "observable_examples": [
+        "CG on a two-by-two SPD system decreases its residual after one step"
+      ],
+      "errors_side_effects": [
+        "Breakdown returns a named failure while preserving the last valid state",
+        "no iteration exceeds one per call"
+      ],
+      "public_discriminator": "One call changes x/r/p and iteration count according to CG equations.",
+      "private_discriminator": "Near-zero denominator, preconditioned rho, and an exact one-step identity system are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:33-50"
+      ],
+      "reference_feasibility": "A compact implementation of the standard CG recurrence over existing CSR matvec and vector helpers.",
+      "difficulty_risk": "medium; breakdown must not produce NaN success"
+    },
+    {
+      "round": 33,
+      "title": "Bounded preconditioned CG solve",
+      "requirement": "Implement solve_cg(A,b,options,preconditioner) by initializing once, looping at most max_iterations, stopping on relative residual tolerance, and returning a complete report/history.",
+      "one_behavior_delta": "The library provides the selected bounded iterative solve for the assembled sparse system.",
+      "preconditions": [
+        "A is symmetric positive definite for the chosen boundary system",
+        "R27 options and R30-R32 contracts hold"
+      ],
+      "observable_examples": [
+        "A=I converges in one step; a two-by-two SPD fixture converges within its dimension"
+      ],
+      "errors_side_effects": [
+        "Iteration limit and numerical breakdown are distinct report reasons",
+        "history has exactly one entry per completed iteration plus iteration zero"
+      ],
+      "public_discriminator": "The complete report includes solution, convergence flag, iteration count, and residual history.",
+      "private_discriminator": "No-preconditioner versus Jacobi, max-iteration cap, and a breakdown fixture are differentiated.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:33-58",
+        "SpaghettiCodeBench-v5.3/authors/sparse_pde.py:807-838"
+      ],
+      "reference_feasibility": "A thin bounded loop around the already isolated CG update; no hidden solver package.",
+      "difficulty_risk": "medium; convergence versus breakdown reporting"
+    },
+    {
+      "round": 34,
+      "title": "Final true residual report",
+      "requirement": "Extend solve reports with a recomputed true residual vector and relative 2-norm after the final x, independent of the recurrence's cached norm; report both initial and final values deterministically.",
+      "one_behavior_delta": "Numerical reporting reflects the actual returned solution rather than a stale estimate.",
+      "preconditions": [
+        "A,b, and returned solution are valid"
+      ],
+      "observable_examples": [
+        "A deliberately stopped solve reports a nonzero recomputed final residual matching direct csr_residual"
+      ],
+      "errors_side_effects": [
+        "If recomputation fails, report failure rather than fabricating zero",
+        "the solver input remains unchanged"
+      ],
+      "public_discriminator": "Printed final residual agrees with an independent residual calculation.",
+      "private_discriminator": "Roundoff-level cancellation, max-iteration zero, and a preconditioned solve are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-6/instruction.md:3-15",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-9/instruction.md:47-54"
+      ],
+      "reference_feasibility": "Call R10 once at completion and populate existing report fields; no algorithm change.",
+      "difficulty_risk": "low; cached versus true residual distinction"
+    },
+    {
+      "round": 35,
+      "title": "Sparse solve CLI",
+      "requirement": "Add numsim sparse-solve --input matrix.mtx --rhs rhs.mtx --solver cg --precond none|jacobi --tol t --maxiter n, loading files and invoking solve_cg with deterministic option validation.",
+      "one_behavior_delta": "A user can solve a supplied CSR-compatible sparse system from the command line.",
+      "preconditions": [
+        "R13-R16 file formats and R33 solver contracts hold"
+      ],
+      "observable_examples": [
+        "An identity Matrix Market input and RHS converge and produce a solution file when requested"
+      ],
+      "errors_side_effects": [
+        "Unreadable files, dimension mismatch, unsupported solver/preconditioner, invalid tol/maxiter exit nonzero with a stable error",
+        "input files are never changed"
+      ],
+      "public_discriminator": "The documented command accepts a small fixture and emits solution/report output.",
+      "private_discriminator": "Missing flags, malformed vectors, maxiter=0, and Jacobi selection are tested.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:84-119"
+      ],
+      "reference_feasibility": "A narrow argument parser around existing readers and solver; no unrelated CLI commands.",
+      "difficulty_risk": "medium; CLI errors and ownership"
+    },
+    {
+      "round": 36,
+      "title": "Poisson CLI input",
+      "requirement": "Add numsim poisson --nx --ny --x0 --x1 --y0 --y1 --source source.mtx with four side boundary specifications (dirichlet or neumann files), assembling via poisson_assemble and solving with bounded Jacobi.",
+      "one_behavior_delta": "The complete sparse-PDE vertical slice is reachable from domain, source, and boundary files.",
+      "preconditions": [
+        "R15 vector files and R20-R26 assembly contracts hold",
+        "all side files match their boundary lengths"
+      ],
+      "observable_examples": [
+        "A zero-source unit square with zero Dirichlet sides returns the zero solution",
+        "a nonzero boundary produces a nonzero interior"
+      ],
+      "errors_side_effects": [
+        "Bad domain, side spec, or file dimensions exit nonzero before solve",
+        "no input or output is silently rewritten"
+      ],
+      "public_discriminator": "The command assembles and solves a documented 3x3 fixture.",
+      "private_discriminator": "Mixed side types, non-square grid, anisotropic domain, and malformed side file are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:65-119"
+      ],
+      "reference_feasibility": "Argument parsing and file loading compose already tested APIs; the solve remains bounded.",
+      "difficulty_risk": "medium; side parsing and assembly integration"
+    },
+    {
+      "round": 37,
+      "title": "Stable numerical stdout",
+      "requirement": "Make sparse-solve and poisson print exactly converged yes/no, iterations, residual, and reason lines in a fixed order using scientific notation for residual.",
+      "one_behavior_delta": "Numerical outcomes have a stable human- and evaluator-readable report.",
+      "preconditions": [
+        "A solve reaches a report, including nonconvergence"
+      ],
+      "observable_examples": [
+        "A converged identity solve prints converged: yes, iterations: 1, and residual: 0 in the prescribed order"
+      ],
+      "errors_side_effects": [
+        "Nonconvergence is reported normally; input errors remain stderr/nonzero",
+        "stdout contains no debug or nondeterministic text"
+      ],
+      "public_discriminator": "Public fixture compares labels/order and parses finite residual.",
+      "private_discriminator": "Iteration-limited and breakdown reports preserve distinct reason and residual values.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:110-117",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-6/instruction.md:3-15"
+      ],
+      "reference_feasibility": "A formatting-only CLI change over R34 reports.",
+      "difficulty_risk": "low; exact output contract"
+    },
+    {
+      "round": 38,
+      "title": "Solution output",
+      "requirement": "Add optional --output path to both solve commands, writing the returned solution as Matrix Market array real general only after a successful solve invocation, including nonconverged best estimates.",
+      "one_behavior_delta": "The numerical solution can be consumed by another tool without changing solver semantics.",
+      "preconditions": [
+        "Output path is writable and report contains a solution vector"
+      ],
+      "observable_examples": [
+        "A one-step identity solve writes an array with the expected length and values"
+      ],
+      "errors_side_effects": [
+        "Write failure exits nonzero and never claims a completed output",
+        "existing input files are untouched"
+      ],
+      "public_discriminator": "Output round-trips through R15 and matches the printed dimensions.",
+      "private_discriminator": "Empty/zero solutions, overwrite behavior, and a stopped nonconverged solution are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:116-117"
+      ],
+      "reference_feasibility": "Invoke the R16 vector writer after the existing solve; no duplicate formatting path.",
+      "difficulty_risk": "low; output timing and write errors"
+    },
+    {
+      "round": 39,
+      "title": "Residual history output",
+      "requirement": "Add optional --history path writing one relative 2-norm residual per line, with iteration zero first and one subsequent line per completed iteration; make repeated runs byte-stable.",
+      "one_behavior_delta": "Solver progress is externally reportable without changing stopping behavior.",
+      "preconditions": [
+        "The report contains a bounded history from R29/R33"
+      ],
+      "observable_examples": [
+        "A one-step identity solve writes exactly two lines: initial residual then final residual"
+      ],
+      "errors_side_effects": [
+        "History write failure is an explicit command error",
+        "history is not written from a fabricated or overrun iteration"
+      ],
+      "public_discriminator": "Public tests parse line count and iteration-zero value.",
+      "private_discriminator": "maxiter=0, nonconvergence, zero RHS, and repeated-run byte equality are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-1/instruction.md:39-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-9/instruction.md:47-62"
+      ],
+      "reference_feasibility": "Serialize the already-owned history array with one loop; no solver alteration.",
+      "difficulty_risk": "low; off-by-one history errors"
+    },
+    {
+      "round": 40,
+      "title": "Numerical input and report guards",
+      "requirement": "Reject nonfinite domain, matrix, vector, tolerance, boundary, and solver values at every public file/CLI boundary; report overflow or CG breakdown as an explicit nonconverged reason rather than emitting NaN success.",
+      "one_behavior_delta": "The vertical slice has honest failure behavior at numerical boundaries.",
+      "preconditions": [
+        "Existing valid paths remain unchanged"
+      ],
+      "observable_examples": [
+        "A NaN source file fails before assembly; a finite breakdown prints converged: no and reason: breakdown"
+      ],
+      "errors_side_effects": [
+        "No partial solution/history is advertised on rejected input",
+        "no fallback solver or hidden dependency is invoked"
+      ],
+      "public_discriminator": "CLI distinguishes input error from bounded nonconvergence with exit status and stderr/stdout placement.",
+      "private_discriminator": "Infinity in each input class, overflowed stencil coefficient, and denominator breakdown are checked.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/sparse_pde.py:318-334",
+        "SpaghettiCodeBench-v5.3/authors/sparse_pde.py:807-838",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-4/instruction.md:41-47"
+      ],
+      "reference_feasibility": "Central validation helpers and existing error returns; no new numerical algorithm.",
+      "difficulty_risk": "medium; guards must not alter valid floating-point results"
+    },
+    {
+      "round": 41,
+      "title": "Canonical bounded Poisson report",
+      "requirement": "Provide the final documented end-to-end fixture contract: assemble a mixed-boundary rectangular Poisson problem and solve it with bounded Jacobi; optionally solve a symmetric Dirichlet-only fixture with CG. Write solution/history when requested and report dimensions, convergence, iterations, residual, and solver reason deterministically.",
+      "one_behavior_delta": "All selected components compose into one small reproducible production behavior without expanding into a full PDE product.",
+      "preconditions": [
+        "R1-R40 APIs and CLI contracts are present",
+        "fixture files are local, finite, and dimensionally valid"
+      ],
+      "observable_examples": [
+        "The canonical 3x3 mixed-boundary fixture yields a stable solution/report and a history no longer than maxiter+1"
+      ],
+      "errors_side_effects": [
+        "Every invalid fixture is rejected at the responsible boundary",
+        "the command performs at most maxiter iterations and leaves inputs untouched"
+      ],
+      "public_discriminator": "A public fixture checks end-to-end matrix assembly, solution output, history line count, and report labels.",
+      "private_discriminator": "A distinct anisotropic mixed-boundary fixture checks true residual, corner precedence, deterministic bytes, and bounded work; a fake constant or dense-only implementation fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-8/instruction.md:3-52",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/v5-fork-043-sparse-pde-k41-v5.3-builder/steps/round-9/instruction.md:43-67"
+      ],
+      "reference_feasibility": "The final reference is composition and fixture wiring over all preceding tested pieces; no hidden upstream implementation or external solver is needed.",
+      "difficulty_risk": "medium; integration regressions across files and output surfaces"
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add --initial guess.mtx to numsim sparse-solve and numsim poisson: a Matrix Market array vector with one entry per unknown that replaces the zero starting iterate of CG (none and jacobi preconditioning) and of the poisson Jacobi solver; the residual history starts with the relative 2-norm residual of the guess, a guess meeting --tol does zero iterations, --maxiter 0 returns the guess, an all-zero or omitted guess is the canonical start, and a missing, malformed, wrong-length or non-finite guess exits nonzero without writing output or history (as do all inputs the commands already reject).",
+      "independent_behavior": "Callers can warm-start every iterative solve, which must flow through the shared option parsing, input loading, solver initialisation, residual history and report path of both commands.",
+      "base_precondition": "Canonical41 sparse-solve (CG none/jacobi) and poisson (Jacobi) exist with Matrix Market vector input, relative 2-norm reports and residual history.",
+      "gold_discriminator": "Gold loads the guess with the shared vector loader, starts CG from r=b-A x0 and Jacobi from x0 in all three solver paths, begins the history with the true relative residual of the guess, and rejects a bad guess before any output.",
+      "partial_mutant": "Mutant honours --initial only in one command or solver path, ignores or silently drops an invalid guess, or forgets the b-A x0 residual correction; the table-driven fixture over sparse-solve none/jacobi and poisson jacobi with history comparison exposes each.",
+      "public_behavior": "--initial is optional on both commands, formats stay canonical, a guess meeting the tolerance does zero iterations, and an invalid guess exits nonzero without output.",
+      "regression_scope": "Canonical solves without --initial, boundary assembly, Matrix Market formats and all library functions remain unchanged."
+    },
+    {
+      "future": 2,
+      "requirement": "Add --residual path to numsim sparse-solve and numsim poisson: after a valid solve write the true residual vector r = b - A x of the returned solution (the assembled, boundary-constrained system for poisson, the zero iterate giving r = b with --maxiter 0) as a Matrix Market array vector whose relative 2-norm is the printed residual; a missing option value, an unwritable destination exits nonzero, input errors write no residual file, and all other outputs are unchanged.",
+      "independent_behavior": "Callers can export the true residual of every solve, which must flow through the solver report, the assembled system and the shared vector serializer of both commands.",
+      "base_precondition": "Canonical41 reports the true final residual (round 34) for sparse-solve CG none/jacobi and poisson Jacobi and writes vectors with mm_write_vector.",
+      "gold_discriminator": "Gold writes the report's true residual b - A x of the returned solution through the shared vector writer in both commands, after input validation and the other outputs.",
+      "partial_mutant": "Mutant accepts --residual in one command only, writes b or the solution instead of b - A x, or ignores write failures; the fixture over sparse-solve none/jacobi (nonconverged and converged) and poisson Dirichlet and mixed boundaries exposes each.",
+      "public_behavior": "--residual path writes the true residual vector whose relative 2-norm is the printed residual; other outputs and the report are unchanged; bad destinations and input errors fail.",
+      "regression_scope": "Solver arithmetic, report/solution/history bytes, boundary assembly and Matrix Market formats remain unchanged."
+    },
+    {
+      "future": 3,
+      "requirement": "Make the result files of numsim sparse-solve and numsim poisson safe: when --output and/or --history are given, every requested file is written completely or no requested path is created or modified (an unwritable destination exits nonzero without a report, leaves existing files byte-identical, absent paths absent and no temporary files behind); success replaces existing files with the canonical bytes; and --output/--history may not name the same path string as an input file (--input/--rhs, or --source and the --bc-* files) or as each other, which exits nonzero without a report, creating nothing and leaving the input unchanged.",
+      "independent_behavior": "Result files of every solve command are committed atomically and never clobber the command's own inputs.",
+      "base_precondition": "Canonical41 has two solve commands that write --output and --history independently and print a report.",
+      "gold_discriminator": "Gold stages both result files, renames them only after both were written, cleans staged files on failure, and checks result paths against every input path of the command before solving.",
+      "partial_mutant": "Mutant applies the commit or the aliasing check to sparse-solve only, keeps direct writes, or skips the aliasing check; the fixture over sparse-solve none/jacobi and poisson with unwritable destinations and input-named results exposes each.",
+      "public_behavior": "A failed write leaves existing and absent result paths untouched without a report; result paths equal to an input path or to each other are rejected; successful runs replace files with canonical bytes.",
+      "regression_scope": "Solver arithmetic, report/history bytes, Matrix Market formats and argument parsing of the existing options remain unchanged."
+    },
+    {
+      "future": 4,
+      "requirement": "Add --atol a (finite, greater than zero) to numsim sparse-solve and numsim poisson: a solve has converged as soon as the relative 2-norm residual is at most --tol or the absolute residual norm ||b - A x||_2 is at most a, at the starting iterate, after every step and in the final report (converged and reason describe the true residual of the returned solution); printed residual and history stay relative, --maxiter still bounds the run, omitting --atol is canonical, and a zero, negative, non-finite, unparsable or missing value exits nonzero without output.",
+      "independent_behavior": "A second absolute stopping criterion that every solver path (CG none/jacobi, poisson Jacobi) must honour at the initial check, per step and in the final convergence decision.",
+      "base_precondition": "Canonical41 stops on the relative 2-norm residual max(||b||,1)-normalized in every solver and decides convergence again on the recomputed true residual.",
+      "gold_discriminator": "Gold converts the absolute bound into the equivalent relative threshold with the system's own right-hand side norm and applies the larger threshold in every convergence decision of both commands.",
+      "partial_mutant": "Mutant applies atol in one command only, treats it as a relative bound, or accepts non-positive values; steps chosen between successive absolute residuals of CG none/jacobi and poisson Jacobi expose each.",
+      "public_behavior": "--atol a ends the solve when either criterion holds; report/history stay relative; invalid values are rejected without output.",
+      "regression_scope": "Solver arithmetic, residual/history bytes without --atol, boundary assembly and Matrix Market formats remain unchanged."
+    },
+    {
+      "future": 5,
+      "requirement": "Make --solver, --precond, --tol and --maxiter optional in numsim sparse-solve (defaults cg, none, 1e-8, 1000) and --solver, --tol and --maxiter optional in numsim poisson (defaults jacobi, 1e-8, 1000): omitting any subset is byte-identical to passing the defaults, including a run stopped by the default bound; invalid given values are rejected rather than defaulted; the other options stay required and a command missing one exits nonzero without output.",
+      "independent_behavior": "Shared option defaults that both commands' argument parsing, required-option checks and solver setup must honour consistently.",
+      "base_precondition": "Canonical41 requires --solver, --precond, --tol and --maxiter (sparse-solve) and --solver, --tol and --maxiter (poisson) on every call.",
+      "gold_discriminator": "Gold preloads the four defaults in both argument parsers so that omission equals the explicit default while parse failures of given values still reject.",
+      "partial_mutant": "Mutant adds defaults to one command only, uses a wrong default value, or lets an invalid given value fall back to its default; the omit-subset table and a system that needs more than 1000 iterations expose each.",
+      "public_behavior": "The four solver options are optional with the stated defaults; invalid given values and missing required options exit nonzero without output.",
+      "regression_scope": "Solver arithmetic, report/solution/history formats, boundary assembly and Matrix Market formats remain unchanged."
+    }
+  ],
+  "risks": [
+    "Boundary corner precedence and outward-normal signs can create plausible but incorrect systems; fixtures must inspect rows as well as final solutions.",
+    "CG breakdown and zero-RHS residual conventions need exact, deterministic contracts to avoid accepting NaN or unbounded loops.",
+    "Matrix Market parsing is intentionally narrow; tests must distinguish unsupported formats from malformed supported input.",
+    "The chain composes many small C ownership boundaries, so reference prefixes should check independent destruction and nonmutation as well as arithmetic."
+  ],
+  "review_status": "draft"
+}

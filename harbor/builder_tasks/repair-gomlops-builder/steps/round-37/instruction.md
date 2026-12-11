@@ -1,0 +1,1 @@
+Extend QueryRuns with `Parameter string`, `MinParameter *float64`, and `MaxParameter *float64` using the same inclusive bounds, invalid-bound, and missing-key rules as metric filtering. Parameter filters inspect only Parameters.

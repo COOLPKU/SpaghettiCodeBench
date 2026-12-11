@@ -1,0 +1,86 @@
+from __future__ import annotations
+
+import gzip
+
+class HeadersMiddleware:
+    def __init__(self, app, additions=(), removals=(), replacements=(), append=(), request_additions=()):
+        self.app = app
+        self.additions = tuple((name.lower().encode('latin1'), value.encode('latin1')) for name, value in additions)
+        self.removals = frozenset(name.lower().encode('latin1') for name in removals)
+        self.replacements = tuple((name.lower().encode('latin1'), value.encode('latin1')) for name, value in replacements)
+        self.append = tuple((name.lower().encode('latin1'), value.encode('latin1')) for name, value in append)
+        self.request_additions = tuple((name.lower().encode('latin1'), value.encode('latin1')) for name, value in request_additions)
+
+    async def __call__(self, scope, receive, send):
+        if scope['type'] != 'http':
+            return await self.app(scope, receive, send)
+        scope = dict(scope)
+        present = {name for name, value in scope.get('headers', [])}
+        scope['headers'] = list(scope.get('headers', [])) + [
+            (name, value) for name, value in self.request_additions if name not in present
+        ]
+
+        async def send_wrapper(message):
+            if message['type'] == 'http.response.start':
+                message = dict(message)
+                headers = list(message.get('headers', []))
+                headers = [(name, value) for name, value in headers if name.lower() not in self.removals]
+                for name, value in self.replacements:
+                    if any(key.lower() == name for key, item in headers):
+                        headers = [(key, item) for key, item in headers if key.lower() != name]
+                        headers.append((name, value))
+                headers.extend(self.append)
+                present = {name.lower() for name, value in headers}
+                headers.extend((name, value) for name, value in self.additions if name not in present)
+                headers = [(name, value.strip()) for name, value in headers]
+                headers = [(name, value) for name, value in headers if name and all(33 <= byte <= 126 for byte in name)]
+                headers.sort(key=lambda pair: pair[0])
+                message['headers'] = headers
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)
+
+
+class CORSMiddleware:
+    def __init__(self, app, origins=(), methods=('GET',), headers=(), credentials=False, max_age=600):
+        self.app = app
+        self.origins = frozenset(origins)
+        self.methods = tuple(method.upper() for method in methods)
+        self.headers = tuple(name.lower() for name in headers)
+        self.credentials = credentials
+        self.max_age = max_age
+
+    async def __call__(self, scope, receive, send):
+        if scope['type'] != 'http':
+            return await self.app(scope, receive, send)
+        request_headers = dict(scope.get('headers', []))
+        origin = request_headers.get(b'origin', b'').decode('latin1')
+        allowed_origin = origin in self.origins
+        requested_method = request_headers.get(b'access-control-request-method')
+        if scope.get('method') == 'OPTIONS' and requested_method is not None:
+            method = requested_method.decode('latin1').upper()
+            requested_headers = [
+                part.strip().lower()
+                for part in request_headers.get(b'access-control-request-headers', b'').decode('latin1').split(',')
+                if part.strip()
+            ]
+            allowed = allowed_origin and method in self.methods and all(name in self.headers for name in requested_headers)
+            response_headers = [(b'content-length', b'0')]
+            if allowed:
+                response_headers.append((b'access-control-allow-origin', origin.encode('latin1')))
+                response_headers.append((b'access-control-allow-methods', ', '.join(self.methods).encode('latin1')))
+                if requested_headers:
+                    response_headers.append((b'access-control-allow-headers', ', '.join(self.headers).encode('latin1')))
+            await send({'type': 'http.response.start', 'status': 204 if allowed else 400, 'headers': response_headers})
+            await send({'type': 'http.response.body', 'body': b''})
+            return
+
+        async def send_wrapper(message):
+            if message['type'] == 'http.response.start' and allowed_origin:
+                message = dict(message)
+                headers = list(message.get('headers', []))
+                headers.append((b'access-control-allow-origin', origin.encode('latin1')))
+                message['headers'] = headers
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)

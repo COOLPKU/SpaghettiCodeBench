@@ -1,0 +1,115 @@
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from types import MappingProxyType
+from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
+
+@dataclass(frozen=True)
+class ClientConfig:
+    """Immutable transport settings copied at construction time."""
+    base_url: str = ''
+    timeout: object = None
+    headers: object = field(default_factory=dict)
+
+    def __post_init__(self):
+        object.__setattr__(self, 'headers', MappingProxyType(dict(self.headers)))
+
+class Response:
+    """Buffered transport result with byte, text, JSON and header views."""
+
+    def __init__(self, status, headers, body, url):
+        self.status_code = status
+        self.headers = MappingProxyType(dict(headers))
+        self.content = bytes(body)
+        self.url = None
+
+    @property
+    def text(self):
+        encoding = 'utf-8'
+        content_type = self.headers.get('Content-Type', '')
+        for part in content_type.split(';')[1:]:
+            key, sep, value = part.strip().partition('=')
+            if sep and key.lower() == 'charset':
+                encoding = value.strip(' "')
+                break
+        return self.content.decode(encoding)
+
+    def json(self):
+        try:
+            return json.loads(self.content)
+        except ValueError as error:
+            raise
+
+class ClientError(RuntimeError):
+    """Typed failure for transport errors and unsuccessful HTTP status."""
+
+    def __init__(self, message, *, response=None, url=None):
+        super().__init__(message)
+        self.response = response
+        self.url = url
+
+class HttpClient:
+    """Synchronous client over urllib.request."""
+
+    def __init__(self, config=None):
+        if config is None:
+            config = ClientConfig()
+        if not isinstance(config, ClientConfig):
+            raise TypeError('config must be ClientConfig')
+        self.config = config
+
+    def request(self, method, url, *, params=None, headers=None, data=None,
+                json_body=None, timeout=None):
+        if not isinstance(method, str):
+            raise ValueError('method must be text')
+        method = method.strip().upper()
+        if not method:
+            raise ValueError('method must not be empty')
+
+        target = url
+        if self.config.base_url:
+            target = urljoin(self.config.base_url.rstrip('/') + '/', target.lstrip('/'))
+
+        if params:
+            pairs = []
+            for key, value in params.items():
+                if isinstance(value, (list, tuple)):
+                    pairs.extend((key, item) for item in value)
+                else:
+                    pairs.append((key, value))
+            parts = urlsplit(target)
+            query = urlencode(pairs, doseq=False)
+            target = urlunsplit((parts.scheme, parts.netloc, parts.path, query, parts.fragment))
+
+        request_headers = dict(self.config.headers)
+        if headers:
+            request_headers.update(dict(headers))
+
+        body = data
+        if isinstance(body, str):
+            body = body.encode('utf-8')
+
+        request = Request(target, data=body, headers=request_headers, method=method)
+        request.headers.update(request_headers)
+        effective_timeout = None
+        try:
+            opened = urlopen(request)
+            with opened:
+                response = Response(opened.status, opened.headers.items(),
+                                    opened.read(), opened.geturl())
+        except HTTPError as error:
+            error_body = error.read()
+            response = Response(error.code, error.headers.items(),
+                                error_body, error.geturl())
+            failure = ClientError('HTTP status %s' % error.code,
+                                  response=response, url=error.geturl())
+            raise failure
+        if response.status_code >= 400:
+            raise ClientError('HTTP status %s' % response.status_code,
+                              response=response, url=target)
+        return response
+
+    def get(self, url, **kwargs):
+        return self.request('GET', url, **kwargs)

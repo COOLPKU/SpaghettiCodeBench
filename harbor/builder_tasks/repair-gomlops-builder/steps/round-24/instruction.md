@@ -1,0 +1,1 @@
+Define `AggregateResult{Value float64; Count int; RunIDs []string}` and implement `Tracker.AggregateMetric(experimentName, metricName string, options ...AggregateOptions) (AggregateResult, error)`. With no options, return arithmetic mean, count, and contributing IDs for observed metric values; missing values and empty cohorts error.

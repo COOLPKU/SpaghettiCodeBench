@@ -1,0 +1,93 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt03",
+  "base_reference": "private/references/mt03-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add an orderly close() to Condition, Event, Semaphore and Queue (plus a read-only closed property and a waiters.Closed exception): pending Condition.wait/wait_for, Event.wait and Semaphore.acquire waiters fail with Closed, later waits/acquires/context entries raise Closed for every timeout, Queue.put_nowait raises Closed and get_nowait/peek drain stored items before raising Closed, and published notify validation, flag/permit operations and unclosed behavior stay unchanged.",
+      "independent_behavior": "One shared shutdown rule must flow through every blocking entry point and the queue of all four primitives, not one helper.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt03-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Condition.transfer_waiters(target, n=None) -> int. Move at most n unfinished waiters (all when None) from this condition to a different Condition in source FIFO order, appending after the target's existing waiters, and return how many moved. Transferred waiters are not woken or replaced: target notifications and cancellation now govern them, source notifications no longer reach them, and their original timeouts still expire. Skip completed waiters, update both waiter_count values immediately, and reject a non-Condition or self target and an n that is not None or a nonnegative non-bool integer with ValueError before mutating either condition.",
+        "reason": "Replaced the all-pass stand-alone Condition-only helper (single-class, Qwen passed on every repository) with a lifecycle rule that must hold on nine blocking entry points and the Queue of four primitives."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add a read-only stats property to Condition, Event and Semaphore returning a fresh dict with exactly completed, timed_out and cancelled counts: every Condition.wait, Event.wait and Semaphore.acquire call (including wait_for's internal waits and async-with entry, immediate successes included) is counted exactly once when it finishes, as completed (returned True), timed_out (returned False) or cancelled (raised CancelledError, whether by task cancellation or cancel_waiters).",
+      "independent_behavior": "One outcome-accounting rule must hold on every exit path of every blocking primitive.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt03-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Event.change_count, incremented on every effective set/clear state transition, and async Event.wait_change(revision, timeout=None) that returns True once change_count has reached revision. Repeated set calls while set or clear calls while clear do not change the revision. A waiting consumer is released on the next effective transition and the event's change_count reports the latest revision when it resumes; revision must be a non-bool integer and is rejected with ValueError otherwise. A non-positive timeout returns False without consuming or resetting the revision, cancellation propagates, waiter_count counts pending flag and change waiters, and cancel_waiters cancels both kinds.",
+        "reason": "Replaced the all-pass single-class Event revision feature with an accounting rule that must be applied on every completion, timeout and cancellation path of Condition, Event and Semaphore."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add async Semaphore.acquire_many(count, timeout=None) that reserves count permits, waiting on the same FIFO queue, and returns an object supporting `async with` whose exit releases the whole batch. Acquiring a batch must be all-or-nothing: if the wait times out or is cancelled after partial success, every permit already taken is returned and the exception or False result propagates. count must be a positive non-bool integer (ValueError otherwise). The returned handle exposes count, an idempotent release() that returns True the first time and False afterwards, and async context management that releases it exactly once.",
+      "independent_behavior": "Atomic batch permit reservation.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt03-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": {
+        "old": "Add async Semaphore.acquire_many(count, timeout=None) that reserves count permits, waiting on the same FIFO queue, and returns an object supporting `async with` whose exit releases the whole batch. Acquiring a batch must be all-or-nothing: if the wait times out or is cancelled after partial success, every permit already taken is returned and the exception or False result propagates. count must be a positive non-bool integer (ValueError otherwise).",
+        "new": "Specified the returned handle contract: count, idempotent release() returning True then False, and single release on context exit.",
+        "reason": "Contract clarified to the published behavior and boundaries."
+      },
+      "test_revisions": [
+        {
+          "revision": "2-discrimination",
+          "kind": "test-only",
+          "reason": "Removed the mid-wait `value == 0` and exact `waiter_count` pins on a blocked batch (the instruction says a batch never holds permits while waiting, so the reference-style partial holding was an unpublished quirk that made every repository fail); only the published post-condition (all permits restored after timeout/cancel, FIFO order, final value) is asserted."
+        }
+      ]
+    },
+    {
+      "future": 4,
+      "requirement": "Add an optional integer priority=0 (higher served earlier, arrival order within a priority) to Condition.wait, Condition.wait_for, Event.wait and Semaphore.acquire, honored by notify(n), notify_all, Event.set and Semaphore.release; wait_for keeps its priority across internal waits, async-with uses 0, finished waiters are skipped, and a non-integer or bool priority raises ValueError before any side effect, including on immediate-return paths.",
+      "independent_behavior": "One shared ordering rule must be applied by every waiter queue and every wake-up path of Condition, Event and Semaphore.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt03-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add async Condition.iter_changes(getter, timeout=None), an async generator that yields getter() once immediately, then after each wait() it takes on the condition re-runs getter() and yields the new value only when it differs from the last yielded value under `!=`; equal values are skipped and the generator waits again. Notifications that arrive while no iterator wait is pending are not queued. Exceptions from getter or equality propagate, each wait uses the given timeout so a non-positive timeout ends the iteration without an extra getter call, and cancellation propagates without leaving a counted waiter.",
+        "reason": "Replaced the all-pass Condition-only generator helper with a priority ordering rule that changes the shared queueing/wake-up invariant of three primitives."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add awaitable Queue.put(item, timeout=None) and Queue.get(timeout=None) plus Queue.waiter_count and Queue.cancel_waiters(): get hands/receives items FIFO (put and put_nowait deliver straight to the oldest pending getter), a full queue blocks putters FIFO and get, get_nowait, clear and drain admit the oldest pending putters' items before returning, timeouts raise asyncio.TimeoutError (non-positive immediately), cancelled or timed-out calls neither store nor consume anything, and published put_nowait/get_nowait/peek errors stay unchanged.",
+      "independent_behavior": "Blocking get/put must stay consistent with every existing non-blocking Queue operation (put_nowait, get_nowait, peek, clear, drain, full/qsize) and with the waiter accounting of the other primitives.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt03-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add async Semaphore.run_locked(callback, *args, timeout=None, **kwargs) that acquires one permit, awaits callback(*args, **kwargs), and releases the permit on return, exception, or cancellation. The callback result is returned. If acquire reports a timeout, run_locked raises asyncio.TimeoutError without invoking the callback; cancelling while waiting for the permit propagates CancelledError the same way, and no permit is leaked on any path so a later acquire succeeds.",
+        "reason": "Replaced the all-pass wrapper around Semaphore.acquire/release (8 added lines) with blocking Queue operations that must integrate with every existing non-blocking Queue entry point."
+      }
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt20",
+  "base_reference": "private/references/mt20-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add an `operation_id` attribute to every lookup failure (LookupError, ModuleNotFoundError, non-callable TypeError) raised by the registry, the fixture resolvers, and `Controller.dispatch`/`dispatch_response`/`dispatch_request`, holding the fully qualified id that was looked up.",
+      "independent_behavior": "One error-construction rule that every existing resolution path must honor with the same qualified id (controller/module qualification, relative ids), without changing exception types or ordering.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt20-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Allow a registered operation to be disabled and report it as unavailable.",
+        "reason": "The retired disable() future was a 15-line stand-alone registry addition that Qwen solved on every saved repository; the id must be attached on every resolution path with correct qualification."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add `OperationRegistry.freeze()` / `frozen` so that `register`, the `operation(...)` decorator, `register_module` and `unregister` raise RuntimeError (before any argument/duplicate/unknown-id check) and change nothing, while `resolve`, `resolve_operation` and every Controller dispatch path keep working.",
+      "independent_behavior": "A lifecycle state that all four registry mutation entry points must honor with the same precedence, while the read and dispatch paths stay unaffected.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt20-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add an optional allow-list of controller module names to the controller.",
+        "reason": "The retired controller allow-list future asserted the unpublished Controller.resolve and, once that line was fixed, was a 26-line single-method addition; the freeze flag must be honored by every mutating entry point with a fixed error precedence."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add `coerce_binding(function, values)` and `Controller(..., coerce_types=True)` so str values bound to `int`/`float`-annotated parameters are converted after `validate_binding` in `dispatch`, `dispatch_response` and `dispatch_request`, with ValueError on failure and unchanged precedence of earlier errors.",
+      "independent_behavior": "A new conversion step that must sit in the existing bind -> validate -> invoke pipeline for every request source and entry point, and come after all earlier error checks.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt20-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Response.headers as an immutable snapshot of supplied string header pairs, defaulting to empty.",
+        "reason": "The retired Response.headers future was an isolated 41-line dataclass extension that every saved repository passed; typed binding must go through the shared bind/validate/invoke pipeline of every dispatch path."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add a `dry_run` option to `Controller.dispatch`, `dispatch_response` and `dispatch_request` that runs method check, operation resolution, binding and signature validation but returns `{'operation_id', 'arguments'}` instead of invoking the operation or the adapter.",
+      "independent_behavior": "A dry-run-versus-apply mode that must share the entire existing dispatch pipeline and its error ordering across three entry points, bypassing invocation and adaptation.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt20-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Permit registry aliases that point to another registered operation id.",
+        "reason": "The retired alias future asserted the unpublished Controller.resolve and, once that line was fixed, was a 32-line registry addition that Qwen solved; a dry-run mode must run through the full dispatch pipeline on every entry point."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add `Route.to_dict`/`Route.from_dict` and `Controller.export_routes`/`load_routes` so routes round-trip through plain data with the normal Route validation, the add_route duplicate rule and all-or-nothing loading, ordered like `Controller.routes`.",
+      "independent_behavior": "Consistency between the Route object, its serialized form and the controller route table: normalization, validation, ordering and duplicate detection must be shared with the existing constructors.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt20-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a request-local parameter override mapping to dispatch.",
+        "reason": "The retired per-call override future was a 4-line change to bind_parameters that every saved repository passed; route serialization must reuse Route validation, add_route's duplicate rule and the routes ordering."
+      }
+    }
+  ]
+}

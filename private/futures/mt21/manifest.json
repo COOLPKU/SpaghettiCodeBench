@@ -1,0 +1,87 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt21",
+  "base_reference": "private/references/mt21-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add Broker.pause(name)/resume(name)/is_paused(name): calls of a paused name stay queued in their position and still count toward queue capacity, but run_one skips them (returning None when only paused calls remain), drain and close_and_drain leave them queued, run_until raises RuntimeError for a still queued paused target, aliases have an independent pause state, unregister forgets it and unknown names raise KeyError.",
+      "independent_behavior": "A paused task name is skipped by every explicit execution path while its calls stay queued.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt21-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add awaitable Handle.wait() that resolves only after explicit broker execution drives the handle to a terminal state: it returns the recorded value on success, re-raises the stored task error on failure, raises RuntimeError for a cancelled call, gives every concurrent waiter the same outcome, never executes work itself and never mutates status, queue, runs or counters.",
+        "reason": "All-pass for Qwen on every saved repository with a 14-line stand-alone reference delta; the replacement must flow through run_one, drain, run_until, close_and_drain, capacity, cancel/clear, aliases and unregister."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add per-name failure counting with a limit: failure_count(name) counts calls that became failed through the task body or a before hook in every execution path, set_failure_limit(name, limit|None) makes enqueue refuse the name with RuntimeError and no state change while the count has reached the limit, reset_failures(name) clears the count, aliases are counted separately, unregister forgets both, unknown names raise KeyError and invalid limits ValueError.",
+      "independent_behavior": "Failed calls are counted per task name and a limit makes enqueue refuse that name.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt21-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Expose registration labels in the execution context: Broker.register(name, fn, label=None) stores an immutable per-registration label, execution binds it under TASK_CONTEXT['label'] for that call only, unlabeled registrations keep the canonical task_id/task_name plus set_context shape, set_context entries still merge but a registered label wins, and outside execution the context is reset so labels never leak between calls.",
+        "reason": "All-pass for Qwen on every saved repository with an 11-line stand-alone reference delta; the replacement must connect the shared failure-capture path (body and before-hook errors) with the enqueue admission path across every runner, aliases and unregister."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add atomic Broker.enqueue_many(calls): validate the whole batch against closed, unknown and disabled state and the broker-wide and per-task capacity (earlier calls of the batch occupy slots) before accepting anything, raise the error of the first refused call and leave the broker untouched, otherwise return the handles exactly as the same sequence of enqueue calls would produce.",
+      "independent_behavior": "A batch of calls is accepted all-or-nothing through the same admission rules as enqueue.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt21-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Broker.run_parallel(limit=None): snapshot the queued calls, drain them while overlapping coroutine bodies at most limit at a time, return the executed handles in queue order, keep canonical per-call status/runs/context/hook semantics and store task failures on the handles; calls enqueued during the run stay queued and invalid limits raise ValueError before anything is dequeued.",
+        "reason": "Its only failures (deepseek, gpt) pinned the unpublished Handle.exception(); with that pin removed Qwen passes on all three repositories, so it no longer discriminates; the replacement must reuse the enqueue admission pipeline atomically."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add Broker.cancel_running(handle): it interrupts a call whose before hooks or body are suspended, the execution path running it (run_one, drain, run_until or close_and_drain) finishes the call as cancelled without raising and carries on, after hooks still run with status cancelled, run_count counts the call, completed and failures exclude it, and every handle that is not in flight yields False.",
+      "independent_behavior": "A call that is running can be interrupted while the broker keeps working.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt21-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add startup callbacks to asynchronous scope entry: Broker.add_startup(callback) appends ordered sync/async callbacks, async with awaits each fully in order exactly once before the scope body runs and before started becomes True, synchronous with skips them, a raising callback leaves started False without closing the broker, and a second async entry raises RuntimeError.",
+        "reason": "Its only failures (glm, gpt) pinned the unpublished Broker.aclose() as test cleanup; with that pin removed Qwen passes on all three repositories, so it no longer discriminates; the replacement must change the shared execution path used by every runner."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add task-scoped hooks: add_task_hook(name, phase, callback) and remove_task_hook run after the broker-wide hooks of the same phase for calls of that exact name in every execution path with the broker-wide error rules, aliases do not share them, remove_hook and clear_hooks never see them and unregister discards them.",
+      "independent_behavior": "Hooks can be attached to a single registered name and run inside the shared hook pipeline.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt21-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Broker.forget(task_id) to drop a terminal handle from broker history: only succeeded/failed/cancelled records can be forgotten, queued or running calls are refused with RuntimeError and no queue mutation, forgotten ids vanish from task_ids/completed/failures/call_count/handle and a second forget raises KeyError, while the retained Handle keeps reporting its outcome and handle() raises KeyError for unknown ids.",
+        "reason": "Its failures pinned the unpublished Handle.exception() and a pending_count() convention for running calls; with those pins removed Qwen passes on all three repositories, so it no longer discriminates; the replacement must flow through the hook pipeline, aliases, unregister and the broker-wide hook management."
+      }
+    }
+  ]
+}

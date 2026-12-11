@@ -1,0 +1,1 @@
+Add `Registry.UpdateVersionTags(modelName string, versionNum int, tags []string) (Version, error)`. Replace only that version's tags with unique lexicographically sorted values, preserve all other fields, copy caller data, and persist the detached result.

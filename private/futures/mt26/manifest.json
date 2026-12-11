@@ -1,0 +1,94 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt26",
+  "base_reference": "private/references/mt26-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add a config key max_file_size (None, absent, or a non-negative int; anything else raises ValueError at construction) and the public FileTooLargeError(ValueError) with path/size/limit, so that every content-opening operation (open_bytes/open_text and everything built on them: read_*, digest, line/chunk/range/prefix readers, read_many*, CSV/TSV/JSON/JSONL readers, file_summary(ies), build_manifest, verify_manifest) refuses a file larger than the cap after resolve and missing-file errors, while resolve, metadata and file_uri ignore it.",
+      "independent_behavior": "A caller can put one hard size ceiling on every file the reader will open.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt26-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add read_json_many(paths, *, encoding=None) returning ordered (path, document) pairs for multiple JSON files, preserving duplicates and propagating json.JSONDecodeError per file.",
+        "reason": "Old read_json_many was a 3-line wrapper over read_json; Qwen passed it on every repository (all-pass), so it did not depend on repository structure. The cap must reach ~30 existing entry points."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add a keyword-only missing=\"error\"|\"skip\" option to read_many, read_many_bytes, read_many_text, file_summaries and build_manifest: \"skip\" omits entries whose target does not exist (ordered, duplicates kept, [] if none), only FileNotFoundError is skipped (RootEscapeError, SymlinkPolicyError, UnicodeDecodeError still propagate), any other value raises ValueError before any path is read.",
+      "independent_behavior": "A caller can read or summarize a list of expected files and leave the absent ones out instead of losing the whole batch.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt26-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add metadata_many(paths) returning ordered metadata mappings in input order, retaining duplicates and stopping at the first missing target.",
+        "reason": "Old metadata_many was a 3-line list comprehension over metadata; all-pass on every repository (Qwen diffs 10-53 lines, no structural dependence). The new option must flow through five existing batch methods and the existing error paths."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Extend file_uri(path, *, fragment=None) so an optional non-empty string fragment is percent-encoded with urllib.parse.quote(fragment, safe=\"!$&'()*+,;=:@/?-._~\") and appended after \"#\"; fragment=None returns the canonical file URI unchanged, a non-string fragment raises TypeError, and an empty string raises ValueError after target validation.",
+      "independent_behavior": "A file URI can identify a fragment such as a CSV row without changing the file target.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt26-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": {
+        "old": "Extend file_uri(path, *, fragment=None) so an optional non-empty fragment is percent-encoded and appended after #; default behavior remains the canonical file URI.",
+        "new": "Extend file_uri(path, *, fragment=None) so an optional non-empty string fragment is percent-encoded with urllib.parse.quote(fragment, safe=\"!$&'()*+,;=:@/?-._~\") and appended after \"#\"; fragment=None returns the canonical file URI unchanged, a non-string fragment raises TypeError, and an empty string raises ValueError after target validation.",
+        "reason": "Removed an unstated encoding/error contract so the reference behavior and tests are unambiguous."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add a keyword-only duplicate_keys=\"last\"|\"error\" option to read_json, iter_jsonl, iter_jsonl_nonblank, read_jsonl and jsonl_batches and the public DuplicateKeyError(ValueError) with .key: \"error\" rejects any JSON object (any depth, keys compared after decoding) with a repeated key; read_json raises DuplicateKeyError, the JSONL readers raise JSONLDecodeError with the physical line_number, cause=DuplicateKeyError and __cause__ chaining; invalid modes raise ValueError before the file is opened.",
+      "independent_behavior": "A caller can reject ambiguous JSON objects instead of letting the last duplicate key silently win.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt26-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": {
+        "old": "Extend open_text(path, *, encoding=None, newline=None, errors=\"strict\") and read_text likewise so a caller can select the decoding error handler; default strict behavior is unchanged.",
+        "new": "Extend open_text(path, *, encoding=None, newline=None, errors=\"strict\") and read_text(path, *, encoding=None, errors=\"strict\") so the decoding error handler is forwarded to the text stream; the default strict behavior is unchanged, every codec-registered handler works, and an unknown handler name raises LookupError when an offending byte is decoded.",
+        "reason": "Removed an unstated encoding/error contract so the reference behavior and tests are unambiguous."
+      },
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Extend open_text(path, *, encoding=None, newline=None, errors=\"strict\") and read_text(path, *, encoding=None, errors=\"strict\") so the decoding error handler is forwarded to the text stream; the default strict behavior is unchanged, every codec-registered handler works, and an unknown handler name raises LookupError when an offending byte is decoded.",
+        "reason": "Old errors=handler forwarding was a 5-line signature change that Qwen solved on every repository (all-pass). Duplicate-key rejection must pass through the five JSON readers and the shared JSONLDecodeError construction."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add a keyword-only strict=False option to select_csv_columns, filter_csv_rows, csv_batches and count_csv_rows and the public CSVShapeError(ValueError) with record_number/expected/actual: with strict=True the first data record whose field count differs from the header (whole record, not only selected columns; multi-line quoted fields count once; header is record 1) raises it, lazily for filter_csv_rows/csv_batches (only full batches before the failure are yielded), while KeyError/ValueError precedence and empty/header-only results are unchanged.",
+      "independent_behavior": "A caller can fail fast on ragged CSV exports in every header-keyed helper.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt26-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": {
+        "old": "Add with_config(overrides) returning a new DataRoot at the same root and symlink policy with a recursively copied config containing the overrides merged at the top level; the original root config is unchanged.",
+        "new": "Add with_config(overrides) returning a new DataRoot at the same resolved root and symlink policy whose config is a deep copy of the original with the overrides deeply copied and merged at the top level; the original config is unchanged, nested overrides replace as a whole, and a non-mapping overrides value raises TypeError.",
+        "reason": "Removed an unstated encoding/error contract so the reference behavior and tests are unambiguous."
+      },
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add with_config(overrides) returning a new DataRoot at the same resolved root and symlink policy whose config is a deep copy of the original with the overrides deeply copied and merged at the top level; the original config is unchanged, nested overrides replace as a whole, and a non-mapping overrides value raises TypeError.",
+        "reason": "Old with_config was a 3-line clone of the constructor; all-pass on every repository. Strict CSV shape checking must reach four existing header-keyed helpers and their lazy/eager and error-precedence contracts."
+      }
+    }
+  ]
+}

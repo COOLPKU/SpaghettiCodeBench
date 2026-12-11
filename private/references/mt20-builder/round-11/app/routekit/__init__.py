@@ -1,0 +1,71 @@
+import inspect
+import importlib
+from dataclasses import dataclass
+from types import SimpleNamespace
+
+def resolve_operation_id(operation):
+    value = getattr(operation, 'operation_id', None)
+    if not isinstance(value, str) or not value:
+        raise ValueError('operation_id must be a nonempty string')
+    return value
+
+def qualify_operation_id(operation):
+    value = resolve_operation_id(operation)
+    controller = getattr(operation, 'router_controller', None)
+    return f'{controller}.{value}' if isinstance(controller, str) and controller and ('.' not in value) else value
+
+def split_operation_id(identifier):
+    if not isinstance(identifier, str) or '.' not in identifier:
+        raise ValueError('operation id must include module and attribute')
+    (module, attribute) = identifier.rsplit('.', 1)
+    if not module or not attribute:
+        raise ValueError('operation id must include module and attribute')
+    return (module, attribute)
+
+def module_from_fixtures(name, modules):
+    try:
+        return modules[name]
+    except KeyError:
+        raise ModuleNotFoundError(name) from None
+
+def attribute_from_module(module, name):
+    try:
+        return getattr(module, name)
+    except AttributeError:
+        raise LookupError(name) from None
+
+def resolve_from_fixtures(operation, modules):
+    (module_name, attribute) = split_operation_id(qualify_operation_id(operation))
+    return attribute_from_module(module_from_fixtures(module_name, modules), attribute)
+
+def resolve_callable(operation, modules):
+    value = resolve_from_fixtures(operation, modules)
+    if not callable(value):
+        raise TypeError(f'{qualify_operation_id(operation)!r} is not callable')
+    return value
+
+def resolve_many(operations, modules):
+    return [resolve_callable(operation, modules) for operation in operations]
+
+def resolve_standard_module(name):
+    if name not in {'math', 'statistics', 'operator'}:
+        raise ModuleNotFoundError(name)
+    return importlib.import_module(name)
+
+def resolve_operation(operation, modules=None):
+    name = qualify_operation_id(operation)
+    (module_name, attribute) = split_operation_id(name)
+    module = module_from_fixtures(module_name, modules) if modules is not None and module_name in modules else resolve_standard_module(module_name)
+    value = attribute_from_module(module, attribute)
+    if not callable(value):
+        raise TypeError(f'{name!r} is not callable')
+    return value
+
+class OperationRegistry:
+
+    def __init__(self):
+        self._operations = {}
+
+    @property
+    def operation_ids(self):
+        return tuple(self._operations)

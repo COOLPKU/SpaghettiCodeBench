@@ -1,0 +1,12 @@
+# Round 6: Sort comma import names
+
+Accept comma-separated plain import names and order their aliases lexically by original name within the statement, preserving each binding.
+
+Preserve all earlier published behavior. Implement this in the product namespace `importtidy`. Use only the Python standard library; do not import the original upstream product.
+
+Examples:
+- Accept comma-separated plain import names and order their aliases lexically by original name within the statement, preserving each binding.
+
+Errors and side effects:
+- Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.
+- All sorting is lexical; callers are responsible for import-order side effects.

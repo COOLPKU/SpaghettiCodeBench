@@ -1,0 +1,1 @@
+Extend registry model registration so `RegisterModel` rejects duplicate names with an error and leaves the original model and persisted record unchanged. Keep the round-1 readback contract and detached return behavior.

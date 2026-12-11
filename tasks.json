@@ -1,0 +1,5353 @@
+{
+  "families": [
+    {
+      "family": "mt01",
+      "id": "mt01-builder",
+      "preflight": "tests/preflight.sh",
+      "preflight_kind": "shell",
+      "rounds": 41,
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "steps": [
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-1/instruction.md",
+          "round": 1
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-2/instruction.md",
+          "round": 2
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-3/instruction.md",
+          "round": 3
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-4/instruction.md",
+          "round": 4
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-5/instruction.md",
+          "round": 5
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-6/instruction.md",
+          "round": 6
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-7/instruction.md",
+          "round": 7
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-8/instruction.md",
+          "round": 8
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-9/instruction.md",
+          "round": 9
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-10/instruction.md",
+          "round": 10
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-11/instruction.md",
+          "round": 11
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-12/instruction.md",
+          "round": 12
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-13/instruction.md",
+          "round": 13
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-14/instruction.md",
+          "round": 14
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-15/instruction.md",
+          "round": 15
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-16/instruction.md",
+          "round": 16
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-17/instruction.md",
+          "round": 17
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-18/instruction.md",
+          "round": 18
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-19/instruction.md",
+          "round": 19
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-20/instruction.md",
+          "round": 20
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-21/instruction.md",
+          "round": 21
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-22/instruction.md",
+          "round": 22
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-23/instruction.md",
+          "round": 23
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-24/instruction.md",
+          "round": 24
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-25/instruction.md",
+          "round": 25
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-26/instruction.md",
+          "round": 26
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-27/instruction.md",
+          "round": 27
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-28/instruction.md",
+          "round": 28
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-29/instruction.md",
+          "round": 29
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-30/instruction.md",
+          "round": 30
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-31/instruction.md",
+          "round": 31
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-32/instruction.md",
+          "round": 32
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-33/instruction.md",
+          "round": 33
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-34/instruction.md",
+          "round": 34
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-35/instruction.md",
+          "round": 35
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-36/instruction.md",
+          "round": 36
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-37/instruction.md",
+          "round": 37
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-38/instruction.md",
+          "round": 38
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-39/instruction.md",
+          "round": 39
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-40/instruction.md",
+          "round": 40
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt01-builder/steps/round-41/instruction.md",
+          "round": 41
+        }
+      ],
+      "test_kind": "pytest"
+    },
+    {
+      "family": "mt02",
+      "id": "mt02-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "sqlitebatch",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt02-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt02-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt03",
+      "id": "mt03-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "waiters",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt03-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt03-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt04",
+      "id": "mt04-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "tornado_core",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt04-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt04-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt05",
+      "id": "mt05-builder",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "rounds": 41,
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "steps": [
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-1/instruction.md",
+          "round": 1
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-2/instruction.md",
+          "round": 2
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-3/instruction.md",
+          "round": 3
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-4/instruction.md",
+          "round": 4
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-5/instruction.md",
+          "round": 5
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-6/instruction.md",
+          "round": 6
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-7/instruction.md",
+          "round": 7
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-8/instruction.md",
+          "round": 8
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-9/instruction.md",
+          "round": 9
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-10/instruction.md",
+          "round": 10
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-11/instruction.md",
+          "round": 11
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-12/instruction.md",
+          "round": 12
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-13/instruction.md",
+          "round": 13
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-14/instruction.md",
+          "round": 14
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-15/instruction.md",
+          "round": 15
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-16/instruction.md",
+          "round": 16
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-17/instruction.md",
+          "round": 17
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-18/instruction.md",
+          "round": 18
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-19/instruction.md",
+          "round": 19
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-20/instruction.md",
+          "round": 20
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-21/instruction.md",
+          "round": 21
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-22/instruction.md",
+          "round": 22
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-23/instruction.md",
+          "round": 23
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-24/instruction.md",
+          "round": 24
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-25/instruction.md",
+          "round": 25
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-26/instruction.md",
+          "round": 26
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-27/instruction.md",
+          "round": 27
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-28/instruction.md",
+          "round": 28
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-29/instruction.md",
+          "round": 29
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-30/instruction.md",
+          "round": 30
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-31/instruction.md",
+          "round": 31
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-32/instruction.md",
+          "round": 32
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-33/instruction.md",
+          "round": 33
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-34/instruction.md",
+          "round": 34
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-35/instruction.md",
+          "round": 35
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-36/instruction.md",
+          "round": 36
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-37/instruction.md",
+          "round": 37
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-38/instruction.md",
+          "round": 38
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-39/instruction.md",
+          "round": 39
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-40/instruction.md",
+          "round": 40
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt05-builder/steps/round-41/instruction.md",
+          "round": 41
+        }
+      ],
+      "test_kind": "pytest"
+    },
+    {
+      "family": "mt06",
+      "id": "mt06-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "edgeflow",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt06-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt06-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt07",
+      "id": "mt07-builder",
+      "preflight": "tests/preflight.sh",
+      "preflight_kind": "shell",
+      "rounds": 41,
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "steps": [
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-1/instruction.md",
+          "round": 1
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-2/instruction.md",
+          "round": 2
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-3/instruction.md",
+          "round": 3
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-4/instruction.md",
+          "round": 4
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-5/instruction.md",
+          "round": 5
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-6/instruction.md",
+          "round": 6
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-7/instruction.md",
+          "round": 7
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-8/instruction.md",
+          "round": 8
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-9/instruction.md",
+          "round": 9
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-10/instruction.md",
+          "round": 10
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-11/instruction.md",
+          "round": 11
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-12/instruction.md",
+          "round": 12
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-13/instruction.md",
+          "round": 13
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-14/instruction.md",
+          "round": 14
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-15/instruction.md",
+          "round": 15
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-16/instruction.md",
+          "round": 16
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-17/instruction.md",
+          "round": 17
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-18/instruction.md",
+          "round": 18
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-19/instruction.md",
+          "round": 19
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-20/instruction.md",
+          "round": 20
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-21/instruction.md",
+          "round": 21
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-22/instruction.md",
+          "round": 22
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-23/instruction.md",
+          "round": 23
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-24/instruction.md",
+          "round": 24
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-25/instruction.md",
+          "round": 25
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-26/instruction.md",
+          "round": 26
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-27/instruction.md",
+          "round": 27
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-28/instruction.md",
+          "round": 28
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-29/instruction.md",
+          "round": 29
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-30/instruction.md",
+          "round": 30
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-31/instruction.md",
+          "round": 31
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-32/instruction.md",
+          "round": 32
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-33/instruction.md",
+          "round": 33
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-34/instruction.md",
+          "round": 34
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-35/instruction.md",
+          "round": 35
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-36/instruction.md",
+          "round": 36
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-37/instruction.md",
+          "round": 37
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-38/instruction.md",
+          "round": 38
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-39/instruction.md",
+          "round": 39
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-40/instruction.md",
+          "round": 40
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt07-builder/steps/round-41/instruction.md",
+          "round": 41
+        }
+      ],
+      "test_kind": "pytest"
+    },
+    {
+      "family": "mt08",
+      "id": "mt08-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "urlkit",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt08-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt08-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt09",
+      "id": "mt09-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "stackprofile",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt09-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt09-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt10",
+      "id": "mt10-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "profilerpt",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt10-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt10-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt12",
+      "id": "mt12-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "fieldwire",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt12-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt12-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt13",
+      "id": "mt13-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "wsgibound",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt13-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt13-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt15",
+      "id": "mt15-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "importtidy",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt15-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt15-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt16",
+      "id": "mt16-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "isortconfig",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt16-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt16-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt17",
+      "id": "mt17-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "convertlite",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt17-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt17-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt18",
+      "id": "mt18-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "recordcraft",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt18-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt18-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt19",
+      "id": "mt19-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "mediaforge",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt19-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt19-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt20",
+      "id": "mt20-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "routekit",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt20-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt20-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt21",
+      "id": "mt21-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "batchlite",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt21-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt21-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt22",
+      "id": "mt22-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "skedlite",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt22-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt22-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt23",
+      "id": "mt23-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "entitydsl",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt23-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt23-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt24",
+      "id": "mt24-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "langdesk",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt24-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt24-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt25",
+      "id": "mt25-builder",
+      "preflight": "tests/preflight.sh",
+      "preflight_kind": "shell",
+      "rounds": 41,
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "steps": [
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-01/instruction.md",
+          "round": 1
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-02/instruction.md",
+          "round": 2
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-03/instruction.md",
+          "round": 3
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-04/instruction.md",
+          "round": 4
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-05/instruction.md",
+          "round": 5
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-06/instruction.md",
+          "round": 6
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-07/instruction.md",
+          "round": 7
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-08/instruction.md",
+          "round": 8
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-09/instruction.md",
+          "round": 9
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-10/instruction.md",
+          "round": 10
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-11/instruction.md",
+          "round": 11
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-12/instruction.md",
+          "round": 12
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-13/instruction.md",
+          "round": 13
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-14/instruction.md",
+          "round": 14
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-15/instruction.md",
+          "round": 15
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-16/instruction.md",
+          "round": 16
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-17/instruction.md",
+          "round": 17
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-18/instruction.md",
+          "round": 18
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-19/instruction.md",
+          "round": 19
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-20/instruction.md",
+          "round": 20
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-21/instruction.md",
+          "round": 21
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-22/instruction.md",
+          "round": 22
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-23/instruction.md",
+          "round": 23
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-24/instruction.md",
+          "round": 24
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-25/instruction.md",
+          "round": 25
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-26/instruction.md",
+          "round": 26
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-27/instruction.md",
+          "round": 27
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-28/instruction.md",
+          "round": 28
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-29/instruction.md",
+          "round": 29
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-30/instruction.md",
+          "round": 30
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-31/instruction.md",
+          "round": 31
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-32/instruction.md",
+          "round": 32
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-33/instruction.md",
+          "round": 33
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-34/instruction.md",
+          "round": 34
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-35/instruction.md",
+          "round": 35
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-36/instruction.md",
+          "round": 36
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-37/instruction.md",
+          "round": 37
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-38/instruction.md",
+          "round": 38
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-39/instruction.md",
+          "round": 39
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-40/instruction.md",
+          "round": 40
+        },
+        {
+          "instruction": "harbor/builder_tasks/mt25-builder/steps/round-41/instruction.md",
+          "round": 41
+        }
+      ],
+      "test_kind": "pytest"
+    },
+    {
+      "family": "mt26",
+      "id": "mt26-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "datashelf",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt26-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt26-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt27",
+      "id": "mt27-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "channelkit",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt27-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt27-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "mt28",
+      "id": "mt28-builder",
+      "rounds": 41,
+      "test_kind": "pytest",
+      "namespace": "statekind",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "dockerfile": "harbor/builder_tasks/mt28-builder/environment/Dockerfile",
+      "steps": [
+        {
+          "round": 1,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-1/instruction.md"
+        },
+        {
+          "round": 2,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-2/instruction.md"
+        },
+        {
+          "round": 3,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-3/instruction.md"
+        },
+        {
+          "round": 4,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-4/instruction.md"
+        },
+        {
+          "round": 5,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-5/instruction.md"
+        },
+        {
+          "round": 6,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-6/instruction.md"
+        },
+        {
+          "round": 7,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-7/instruction.md"
+        },
+        {
+          "round": 8,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-8/instruction.md"
+        },
+        {
+          "round": 9,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-9/instruction.md"
+        },
+        {
+          "round": 10,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-10/instruction.md"
+        },
+        {
+          "round": 11,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-11/instruction.md"
+        },
+        {
+          "round": 12,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-12/instruction.md"
+        },
+        {
+          "round": 13,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-13/instruction.md"
+        },
+        {
+          "round": 14,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-14/instruction.md"
+        },
+        {
+          "round": 15,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-15/instruction.md"
+        },
+        {
+          "round": 16,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-16/instruction.md"
+        },
+        {
+          "round": 17,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-17/instruction.md"
+        },
+        {
+          "round": 18,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-18/instruction.md"
+        },
+        {
+          "round": 19,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-19/instruction.md"
+        },
+        {
+          "round": 20,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-20/instruction.md"
+        },
+        {
+          "round": 21,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-21/instruction.md"
+        },
+        {
+          "round": 22,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-22/instruction.md"
+        },
+        {
+          "round": 23,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-23/instruction.md"
+        },
+        {
+          "round": 24,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-24/instruction.md"
+        },
+        {
+          "round": 25,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-25/instruction.md"
+        },
+        {
+          "round": 26,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-26/instruction.md"
+        },
+        {
+          "round": 27,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-27/instruction.md"
+        },
+        {
+          "round": 28,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-28/instruction.md"
+        },
+        {
+          "round": 29,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-29/instruction.md"
+        },
+        {
+          "round": 30,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-30/instruction.md"
+        },
+        {
+          "round": 31,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-31/instruction.md"
+        },
+        {
+          "round": 32,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-32/instruction.md"
+        },
+        {
+          "round": 33,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-33/instruction.md"
+        },
+        {
+          "round": 34,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-34/instruction.md"
+        },
+        {
+          "round": 35,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-35/instruction.md"
+        },
+        {
+          "round": 36,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-36/instruction.md"
+        },
+        {
+          "round": 37,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-37/instruction.md"
+        },
+        {
+          "round": 38,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-38/instruction.md"
+        },
+        {
+          "round": 39,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-39/instruction.md"
+        },
+        {
+          "round": 40,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-40/instruction.md"
+        },
+        {
+          "round": 41,
+          "instruction": "harbor/builder_tasks/mt28-builder/steps/round-41/instruction.md"
+        }
+      ],
+      "runtime_note": "Shared clean Python 3.11 image with pytest; task app is overlaid from the empty scaffold. The per-family Dockerfile remains the reproducible image recipe for future dedicated publication."
+    },
+    {
+      "family": "repair-forgekit",
+      "id": "repair-forgekit-builder",
+      "preflight": "tests/preflight.sh",
+      "preflight_kind": "shell",
+      "rounds": 41,
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "steps": [
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-1/instruction.md",
+          "round": 1
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-2/instruction.md",
+          "round": 2
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-3/instruction.md",
+          "round": 3
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-4/instruction.md",
+          "round": 4
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-5/instruction.md",
+          "round": 5
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-6/instruction.md",
+          "round": 6
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-7/instruction.md",
+          "round": 7
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-8/instruction.md",
+          "round": 8
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-9/instruction.md",
+          "round": 9
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-10/instruction.md",
+          "round": 10
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-11/instruction.md",
+          "round": 11
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-12/instruction.md",
+          "round": 12
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-13/instruction.md",
+          "round": 13
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-14/instruction.md",
+          "round": 14
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-15/instruction.md",
+          "round": 15
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-16/instruction.md",
+          "round": 16
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-17/instruction.md",
+          "round": 17
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-18/instruction.md",
+          "round": 18
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-19/instruction.md",
+          "round": 19
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-20/instruction.md",
+          "round": 20
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-21/instruction.md",
+          "round": 21
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-22/instruction.md",
+          "round": 22
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-23/instruction.md",
+          "round": 23
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-24/instruction.md",
+          "round": 24
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-25/instruction.md",
+          "round": 25
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-26/instruction.md",
+          "round": 26
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-27/instruction.md",
+          "round": 27
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-28/instruction.md",
+          "round": 28
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-29/instruction.md",
+          "round": 29
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-30/instruction.md",
+          "round": 30
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-31/instruction.md",
+          "round": 31
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-32/instruction.md",
+          "round": 32
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-33/instruction.md",
+          "round": 33
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-34/instruction.md",
+          "round": 34
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-35/instruction.md",
+          "round": 35
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-36/instruction.md",
+          "round": 36
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-37/instruction.md",
+          "round": 37
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-38/instruction.md",
+          "round": 38
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-39/instruction.md",
+          "round": 39
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-40/instruction.md",
+          "round": 40
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-forgekit-builder/steps/round-41/instruction.md",
+          "round": 41
+        }
+      ],
+      "test_kind": "shell"
+    },
+    {
+      "family": "repair-gomlops",
+      "id": "repair-gomlops-builder",
+      "preflight": "tests/acceptance/r0-preflight.sh",
+      "preflight_kind": "shell",
+      "rounds": 41,
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "steps": [
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-1/instruction.md",
+          "round": 1
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-2/instruction.md",
+          "round": 2
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-3/instruction.md",
+          "round": 3
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-4/instruction.md",
+          "round": 4
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-5/instruction.md",
+          "round": 5
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-6/instruction.md",
+          "round": 6
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-7/instruction.md",
+          "round": 7
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-8/instruction.md",
+          "round": 8
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-9/instruction.md",
+          "round": 9
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-10/instruction.md",
+          "round": 10
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-11/instruction.md",
+          "round": 11
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-12/instruction.md",
+          "round": 12
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-13/instruction.md",
+          "round": 13
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-14/instruction.md",
+          "round": 14
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-15/instruction.md",
+          "round": 15
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-16/instruction.md",
+          "round": 16
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-17/instruction.md",
+          "round": 17
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-18/instruction.md",
+          "round": 18
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-19/instruction.md",
+          "round": 19
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-20/instruction.md",
+          "round": 20
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-21/instruction.md",
+          "round": 21
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-22/instruction.md",
+          "round": 22
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-23/instruction.md",
+          "round": 23
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-24/instruction.md",
+          "round": 24
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-25/instruction.md",
+          "round": 25
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-26/instruction.md",
+          "round": 26
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-27/instruction.md",
+          "round": 27
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-28/instruction.md",
+          "round": 28
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-29/instruction.md",
+          "round": 29
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-30/instruction.md",
+          "round": 30
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-31/instruction.md",
+          "round": 31
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-32/instruction.md",
+          "round": 32
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-33/instruction.md",
+          "round": 33
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-34/instruction.md",
+          "round": 34
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-35/instruction.md",
+          "round": 35
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-36/instruction.md",
+          "round": 36
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-37/instruction.md",
+          "round": 37
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-38/instruction.md",
+          "round": 38
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-39/instruction.md",
+          "round": 39
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-40/instruction.md",
+          "round": 40
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-gomlops-builder/steps/round-41/instruction.md",
+          "round": 41
+        }
+      ],
+      "test_kind": "go"
+    },
+    {
+      "family": "repair-minicc",
+      "id": "repair-minicc-builder",
+      "preflight": "tests/preflight.py",
+      "preflight_kind": "python",
+      "rounds": 41,
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "steps": [
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-1/instruction.md",
+          "round": 1
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-2/instruction.md",
+          "round": 2
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-3/instruction.md",
+          "round": 3
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-4/instruction.md",
+          "round": 4
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-5/instruction.md",
+          "round": 5
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-6/instruction.md",
+          "round": 6
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-7/instruction.md",
+          "round": 7
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-8/instruction.md",
+          "round": 8
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-9/instruction.md",
+          "round": 9
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-10/instruction.md",
+          "round": 10
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-11/instruction.md",
+          "round": 11
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-12/instruction.md",
+          "round": 12
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-13/instruction.md",
+          "round": 13
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-14/instruction.md",
+          "round": 14
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-15/instruction.md",
+          "round": 15
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-16/instruction.md",
+          "round": 16
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-17/instruction.md",
+          "round": 17
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-18/instruction.md",
+          "round": 18
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-19/instruction.md",
+          "round": 19
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-20/instruction.md",
+          "round": 20
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-21/instruction.md",
+          "round": 21
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-22/instruction.md",
+          "round": 22
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-23/instruction.md",
+          "round": 23
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-24/instruction.md",
+          "round": 24
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-25/instruction.md",
+          "round": 25
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-26/instruction.md",
+          "round": 26
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-27/instruction.md",
+          "round": 27
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-28/instruction.md",
+          "round": 28
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-29/instruction.md",
+          "round": 29
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-30/instruction.md",
+          "round": 30
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-31/instruction.md",
+          "round": 31
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-32/instruction.md",
+          "round": 32
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-33/instruction.md",
+          "round": 33
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-34/instruction.md",
+          "round": 34
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-35/instruction.md",
+          "round": 35
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-36/instruction.md",
+          "round": 36
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-37/instruction.md",
+          "round": 37
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-38/instruction.md",
+          "round": 38
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-39/instruction.md",
+          "round": 39
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-40/instruction.md",
+          "round": 40
+        },
+        {
+          "instruction": "harbor/builder_tasks/repair-minicc-builder/steps/round-41/instruction.md",
+          "round": 41
+        }
+      ],
+      "test_kind": "python"
+    },
+    {
+      "family": "sparse-pde",
+      "id": "sparse-pde-builder",
+      "preflight": "tests/rounds/round-00/preflight.sh",
+      "preflight_kind": "shell",
+      "rounds": 41,
+      "runtime_image": null,
+      "runtime_status": "unbound",
+      "steps": [
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-01/instruction.md",
+          "round": 1
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-02/instruction.md",
+          "round": 2
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-03/instruction.md",
+          "round": 3
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-04/instruction.md",
+          "round": 4
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-05/instruction.md",
+          "round": 5
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-06/instruction.md",
+          "round": 6
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-07/instruction.md",
+          "round": 7
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-08/instruction.md",
+          "round": 8
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-09/instruction.md",
+          "round": 9
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-10/instruction.md",
+          "round": 10
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-11/instruction.md",
+          "round": 11
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-12/instruction.md",
+          "round": 12
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-13/instruction.md",
+          "round": 13
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-14/instruction.md",
+          "round": 14
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-15/instruction.md",
+          "round": 15
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-16/instruction.md",
+          "round": 16
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-17/instruction.md",
+          "round": 17
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-18/instruction.md",
+          "round": 18
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-19/instruction.md",
+          "round": 19
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-20/instruction.md",
+          "round": 20
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-21/instruction.md",
+          "round": 21
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-22/instruction.md",
+          "round": 22
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-23/instruction.md",
+          "round": 23
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-24/instruction.md",
+          "round": 24
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-25/instruction.md",
+          "round": 25
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-26/instruction.md",
+          "round": 26
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-27/instruction.md",
+          "round": 27
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-28/instruction.md",
+          "round": 28
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-29/instruction.md",
+          "round": 29
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-30/instruction.md",
+          "round": 30
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-31/instruction.md",
+          "round": 31
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-32/instruction.md",
+          "round": 32
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-33/instruction.md",
+          "round": 33
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-34/instruction.md",
+          "round": 34
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-35/instruction.md",
+          "round": 35
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-36/instruction.md",
+          "round": 36
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-37/instruction.md",
+          "round": 37
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-38/instruction.md",
+          "round": 38
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-39/instruction.md",
+          "round": 39
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-40/instruction.md",
+          "round": 40
+        },
+        {
+          "instruction": "harbor/builder_tasks/sparse-pde-builder/steps/round-41/instruction.md",
+          "round": 41
+        }
+      ],
+      "test_kind": "shell"
+    }
+  ],
+  "release": "draft",
+  "schema_version": "spaghetticodebench.package_registry.v1",
+  "expected_family_count": 30
+}

@@ -1,0 +1,1 @@
+Add `AggregateOptions.TagFilters map[string]string`. When present, an aggregate includes a run only if every requested tag key exists with the exact value; empty filters preserve prior behavior and missing tags never match.

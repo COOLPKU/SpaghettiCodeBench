@@ -1,0 +1,3 @@
+# Round 36 — Poisson CLI input
+
+Add `numsim poisson --nx n --ny n --x0 a --x1 b --y0 c --y1 d --source source.mtx` plus four `--bc-left/right/bottom/top dirichlet|neumann:file` options. Load exact boundary-length vectors, build BoundarySpec, call poisson_assemble, and solve with bounded Jacobi. Reject bad domain, side type/file/length, source shape, and nonfinite values before solving; keep inputs untouched. Do not route mixed systems through CG.

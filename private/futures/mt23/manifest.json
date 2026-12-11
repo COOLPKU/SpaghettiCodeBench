@@ -1,0 +1,82 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt23",
+  "base_reference": "private/references/mt23-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add entitydsl.from_dict(data), the inverse of to_dict: it rebuilds a model whose to_dict equals the input (source name, entities, attributes, defaults with their types, targets as names, spans), also after a JSON round trip, with omitted keys defaulting as parsing would; resolve and walk work on the rebuilt model; it never mutates or shares containers with data; non-dict data or records raise TypeError, a missing/empty entity or attribute name raises ValueError containing 'entity name'/'attribute name', and the rounds 26-28 rules hold for dictionaries (duplicate entity, duplicate attribute, unsupported type).",
+      "independent_behavior": "Model deserialization consistent with to_dict and the parser's validation rules.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt23-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "parse accepts exactly one optional ';' immediately after a completed entity declaration (with or without a brace body), leaving entity and attribute spans unchanged; a second ';' or any other token after a declaration still raises ValueError containing 'trailing input', and semicolons inside a brace body keep terminating attributes.",
+        "reason": "Old future was a one-semicolon parser tweak (2 added reference lines) that Qwen solved on every repository; the replacement spans to_dict, resolve, walk and the parser's validation rules."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "parse accepts 'alias' as a synonym for 'entity' at the start of a declaration. Alias declarations produce the same entity and attribute records as their entity spelling apart from spans, which stay the real alias-source offsets. Entity and alias names share one duplicate namespace, a missing alias name raises ValueError containing 'entity name', and 'Alias' keeps its case and is rejected as trailing input.",
+      "independent_behavior": "Alias keyword accepted as an entity declaration synonym.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt23-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": {
+        "old": "Accept an alias keyword that declares the same entity shape.",
+        "new": "Alias records are equal only up to spans: round 38 publishes real character spans, so the shorter 'alias' keyword necessarily shifts them. Made span behavior, duplicate namespace, missing-name error and keyword case explicit.",
+        "reason": "Contract clarified to the published behavior and boundaries."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "A '!' directly after an attribute's type marks it required: tokenize emits a '!' token, parse sets attribute.required (False otherwise) including after ref<Name>, the attribute span covers the marker, to_dict adds \"required\": true only to required attribute records, resolve/walk/parse_path work; '!' followed by a default raises ValueError containing 'required attribute cannot have a default', any other '!' inside a body raises ValueError containing \"unexpected '!'\" with line/column, and outside a body earlier errors (trailing input, entity name) apply.",
+      "independent_behavior": "Required-attribute marker flowing through tokenizer, parser, serializer, resolve and walk.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt23-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add entitydsl.to_json(model) returning deterministic compact JSON text: keys sorted at every level, separators ',' and ':' with no spaces, ensure_ascii disabled. Equal sources serialize to identical strings, json.loads(to_json(model)) equals to_dict(model), repeated calls do not mutate the model, and a non-Model argument raises TypeError.",
+        "reason": "Old future was a stand-alone to_json helper (6 added reference lines) that Qwen solved on every repository; the replacement is a new token that must flow through tokenizer, parser, spans, serializer and error reporting."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "An entity may name one parent with 'entity Child extends Parent { ... }': Entity.parent is None or the parent name (str) after parse, resolve binds it to the declared entity in the same pass as ref targets (exact case-sensitive match, idempotent), to_dict adds \"extends\": name only to records of entities with a parent, spans and walk order stay as before; a missing or non-identifier parent name raises ValueError containing 'parent name' with line/column, an undeclared parent raises 'unresolved reference', a parent cycle (including self-extension) raises 'circular' on every resolve call.",
+      "independent_behavior": "Single inheritance flowing through parser, resolve (cycle and reference checks), serialization and traversal.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt23-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "resolve falls back to a unique case-insensitive target match when no exact declaration name matches, so ref<other> and ref<OTHER> bind the entity declared as Other. Exact names keep priority, an unresolvable name still raises ValueError containing 'unresolved reference', and a case-insensitive target matching multiple declarations raises ValueError containing 'ambiguous reference' without rebinding it.",
+        "reason": "Old future was a case-insensitive fallback inside resolve (3 added reference lines) that Qwen solved on every repository; the replacement adds a relation that crosses parse, resolve, cycle validation and serialization."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "A name may be qualified with dots (identifiers joined by single '.' without whitespace, e.g. shop.Order): tokenize emits one IDENT token for it, and it is accepted as an entity name, attribute name and ref<...> target, compared and resolved by full text (so A and x.A differ and duplicates compare full text), serialized verbatim by to_dict, covered by spans, walked and read by parse_path; a '.' after an identifier not followed by a letter or underscore raises ValueError containing 'invalid qualified name' with line/column from tokenize, parse and parse_path, every other '.' stays an invalid character, and qualified attribute types are still unsupported.",
+      "independent_behavior": "Qualified identifiers as a changed lexical invariant shared by names, references, duplicate checks and serialization.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt23-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "parse records its exact input text as model.source and adds locate(model, node) returning a 1-based (line, column) tuple for an Entity or Attribute node's stored start offset, counting lines on newline characters and columns from the last newline. Non-Model arguments or nodes without an integer start raise TypeError; offsets outside model.source raise ValueError; CRLF sources keep their real offsets.",
+        "reason": "Old future was a stand-alone locate() helper (15 added reference lines); its only failing cell was a test defect (unpublished constructor validation), and with the defect removed the saved Qwen snapshots pass on both repositories; the replacement changes a lexical invariant shared by many existing paths."
+      }
+    }
+  ]
+}

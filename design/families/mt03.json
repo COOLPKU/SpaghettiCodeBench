@@ -1,0 +1,997 @@
+{
+  "family": "mt03",
+  "namespace": "waiters",
+  "vertical_slice": "Asyncio-backed condition, event, semaphore and queue coordination with observable contention counts, notify counting, cancellation, zero-deadline timeouts and async context management.",
+  "excluded_product_surfaces": [
+    "Tornado IOLoop, callbacks and add_callback_from_signal: asyncio supplies the loop",
+    "Tornado networking and web stack: unrelated to synchronization primitives",
+    "Thread-based locks and multi-loop coordination: the slice is single-event-loop asyncio coordination"
+  ],
+  "risks": [
+    "Concurrency probes advance the loop with explicit scheduling turns, never wall-clock sleeps.",
+    "Timeout behavior is checked at zero deadlines only, so no elapsed-time assertion is timing sensitive."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt03-tornado-async-k41-v5.3-builder",
+  "seed": {
+    "runtime": "Python 3.12; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Expose Condition waiter count",
+      "requirement": "Add a read-only Condition.waiter_count property that reports how many waiters are currently pending. A condition created with no waiters reports zero. Because it is a property without a setter, assignment raises AttributeError.",
+      "one_behavior_delta": "Condition.waiter_count exists and reports pending waiter count.",
+      "preconditions": [],
+      "observable_examples": [
+        "Condition().waiter_count == 0",
+        "Condition().waiter_count = 2 raises AttributeError"
+      ],
+      "errors_side_effects": "waiter_count is read-only; assigning a value raises AttributeError.",
+      "public_discriminator": "Condition.waiter_count exists and reports pending waiter count.",
+      "private_discriminator": "Use a different number of pending waiters and assert the returned count, the remaining waiter_count and the notification order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-1/instruction.md:1-4",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Condition behavior with no timing dependence."
+    },
+    {
+      "round": 2,
+      "title": "Await and release the first Condition waiter",
+      "requirement": "Add async Condition.wait() and Condition.notify(). wait() suspends the calling task until notify() releases it and resolves to True. While suspended, waiter_count is one. notify() wakes that waiter, returns 1, and waiter_count returns to zero afterwards.",
+      "one_behavior_delta": "wait() suspends until notify() releases the waiter.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "a suspended wait() shows waiter_count == 1",
+        "notify() returns 1 and the suspended wait() resolves True"
+      ],
+      "errors_side_effects": "Notifications affect only pending waiters; completed wait tasks do not resume again.",
+      "public_discriminator": "wait() suspends until notify() releases the waiter.",
+      "private_discriminator": "Use a different number of pending waiters and assert the returned count, the remaining waiter_count and the notification order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-2/instruction.md:1-4",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Condition behavior with no timing dependence."
+    },
+    {
+      "round": 3,
+      "title": "Wake only the earliest pending waiter",
+      "requirement": "Condition.notify() with its default count wakes only the earliest pending waiter when several are waiting, and returns 1. Later waiters stay pending and counted until further notify() calls, each of which reports how many waiters it released.",
+      "one_behavior_delta": "A default notify releases only the earliest of several waiters.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "notify() -> 1 wakes the first of two waiters",
+        "the second waiter stays pending until another notify()"
+      ],
+      "errors_side_effects": "Notifications affect only pending waiters; completed wait tasks do not resume again.",
+      "public_discriminator": "A default notify releases only the earliest of several waiters.",
+      "private_discriminator": "Use a different number of pending waiters and assert the returned count, the remaining waiter_count and the notification order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-3/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Condition behavior with no timing dependence."
+    },
+    {
+      "round": 4,
+      "title": "Accept an explicit one-waiter count",
+      "requirement": "Condition.notify(1) accepts an explicit count and releases the earliest pending waiter, returning one while later waiters remain pending.",
+      "one_behavior_delta": "notify(n) accepts an explicit one-waiter count.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "notify(1) wakes the first waiter and returns 1",
+        "a later pending waiter stays blocked"
+      ],
+      "errors_side_effects": "Notifications affect only pending waiters; completed wait tasks do not resume again.",
+      "public_discriminator": "notify(n) accepts an explicit one-waiter count.",
+      "private_discriminator": "Use a different number of pending waiters and assert the returned count, the remaining waiter_count and the notification order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-4/instruction.md:1-4",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Condition behavior with no timing dependence."
+    },
+    {
+      "round": 5,
+      "title": "Release every waiter with notify_all",
+      "requirement": "Add Condition.notify_all() that wakes every pending waiter and returns how many it woke. All suspended wait() calls resolve to True and waiter_count becomes zero.",
+      "one_behavior_delta": "notify_all() releases all pending waiters and returns their count.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "three pending waiters: notify_all() == 3",
+        "after gather, waiter_count == 0"
+      ],
+      "errors_side_effects": "Notifications affect only pending waiters; completed wait tasks do not resume again.",
+      "public_discriminator": "notify_all() releases all pending waiters and returns their count.",
+      "private_discriminator": "Use a different number of pending waiters and assert the returned count, the remaining waiter_count and the notification order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-5/instruction.md:1-4",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Condition behavior with no timing dependence."
+    },
+    {
+      "round": 6,
+      "title": "Ignore completed waiters in contention",
+      "requirement": "waiter_count must ignore waiters whose awaitable is already finished. A waiter cancelled while pending is no longer counted, and notify() does not report waking it.",
+      "one_behavior_delta": "Cancelled waiters disappear from waiter_count and from notify results.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "cancelling the only waiter makes waiter_count == 0",
+        "notify() then returns 0"
+      ],
+      "errors_side_effects": "Notifications affect only pending waiters; completed wait tasks do not resume again.",
+      "public_discriminator": "Cancelled waiters disappear from waiter_count and from notify results.",
+      "private_discriminator": "Use a different number of pending waiters and assert the returned count, the remaining waiter_count and the notification order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-6/instruction.md:1-4",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Condition behavior with no timing dependence."
+    },
+    {
+      "round": 7,
+      "title": "Fail a zero-deadline wait immediately",
+      "requirement": "Condition.wait(timeout) accepts a numeric deadline in seconds. timeout <= 0 must not suspend: wait() returns False without retaining a waiter, so waiter_count is immediately zero.",
+      "one_behavior_delta": "A non-positive timeout returns False without registering a waiter.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "await condition.wait(0) is False",
+        "waiter_count == 0 after the call"
+      ],
+      "errors_side_effects": "A non-positive wait timeout returns False without retaining a waiter.",
+      "public_discriminator": "A non-positive timeout returns False without registering a waiter.",
+      "private_discriminator": "Use a different number of pending waiters and assert the returned count, the remaining waiter_count and the notification order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-7/instruction.md:1-12",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Condition behavior with no timing dependence."
+    },
+    {
+      "round": 8,
+      "title": "Treat notify(0) as a no-op",
+      "requirement": "notify(n) accepts zero as a valid no-op: notify(0) wakes nobody, returns zero, and leaves pending waiters counted.",
+      "one_behavior_delta": "notify(0) preserves all pending waiters.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "notify(0) == 0 with one pending waiter",
+        "the waiter remains pending until a later notify()"
+      ],
+      "errors_side_effects": "Invalid notification counts raise ValueError before changing pending waiters.",
+      "public_discriminator": "notify(0) preserves all pending waiters.",
+      "private_discriminator": "Use a different number of pending waiters and assert the returned count, the remaining waiter_count and the notification order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-8/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Condition behavior with no timing dependence."
+    },
+    {
+      "round": 9,
+      "title": "Reject invalid notify counts",
+      "requirement": "notify(n) must reject a bool or a negative integer with ValueError before touching any waiter. Valid counts are nonnegative, non-bool integers.",
+      "one_behavior_delta": "notify validates its count argument.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "notify(True) raises ValueError",
+        "notify(-1) raises ValueError and leaves waiters unchanged"
+      ],
+      "errors_side_effects": "Invalid notification counts raise ValueError before changing pending waiters.",
+      "public_discriminator": "notify validates its count argument.",
+      "private_discriminator": "Use a different number of pending waiters and assert the returned count, the remaining waiter_count and the notification order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-9/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Condition behavior with no timing dependence."
+    },
+    {
+      "round": 10,
+      "title": "Cancel pending waiters without a count",
+      "requirement": "Add Condition.cancel_waiters(), cancelling every currently pending waiter. Cancelled wait() calls propagate asyncio.CancelledError; the method has no return value.",
+      "one_behavior_delta": "cancel_waiters() cancels blocked wait tasks.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "all pending wait tasks receive CancelledError",
+        "waiter_count returns to zero"
+      ],
+      "errors_side_effects": "Invalid notification counts raise ValueError before changing pending waiters.",
+      "public_discriminator": "cancel_waiters() cancels blocked wait tasks.",
+      "private_discriminator": "Use a different number of pending waiters and assert the returned count, the remaining waiter_count and the notification order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-10/instruction.md:1-5",
+        "SpaghettiCodeBench/authors/mt03.py:77-83"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Condition behavior with no timing dependence."
+    },
+    {
+      "round": 11,
+      "title": "Wake a counted prefix of waiters",
+      "requirement": "notify(n) with n greater than one but fewer than the pending count wakes exactly the first n waiters in FIFO order and returns n. The remaining waiters stay pending and counted.",
+      "one_behavior_delta": "notify(n) releases a leading prefix of n waiters.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "three waiters, notify(2) == 2",
+        "third waiter still pending, waiter_count == 1"
+      ],
+      "errors_side_effects": "Invalid notification counts raise ValueError before changing pending waiters.",
+      "public_discriminator": "notify(n) releases a leading prefix of n waiters.",
+      "private_discriminator": "Use a different number of pending waiters and assert the returned count, the remaining waiter_count and the notification order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-11/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Condition behavior with no timing dependence."
+    },
+    {
+      "round": 12,
+      "title": "Cancel all pending Condition waiters",
+      "requirement": "Add Condition.cancel_waiters() that cancels every pending waiter and returns how many it cancelled. Cancelled wait() calls raise asyncio.CancelledError. Calling it again with no pending waiters returns 0.",
+      "one_behavior_delta": "cancel_waiters() cancels pending waiters and reports the count.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "two pending waiters: cancel_waiters() == 2",
+        "second call returns 0"
+      ],
+      "errors_side_effects": "Notifications affect only pending waiters; completed wait tasks do not resume again.",
+      "public_discriminator": "cancel_waiters() cancels pending waiters and reports the count.",
+      "private_discriminator": "Use a different number of pending waiters and assert the returned count, the remaining waiter_count and the notification order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-12/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Condition behavior with no timing dependence."
+    },
+    {
+      "round": 13,
+      "title": "Group notification in a Condition context manager",
+      "requirement": "Condition supports async context management: `async with condition as entered` yields the same condition object and normal exits do not alter pending waiters or counts. The context manager is a grouping/spelling aid for notify() blocks, not a mutual-exclusion gate.",
+      "one_behavior_delta": "Condition is an async context manager that yields itself.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "async with condition as entered: entered is condition",
+        "notify() inside the block still wakes an outside pending waiter"
+      ],
+      "errors_side_effects": "Notifications affect only pending waiters; completed wait tasks do not resume again.",
+      "public_discriminator": "Condition is an async context manager that yields itself.",
+      "private_discriminator": "Use a different number of pending waiters and assert the returned count, the remaining waiter_count and the notification order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-13/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Condition behavior with no timing dependence."
+    },
+    {
+      "round": 14,
+      "title": "Return an already true wait_for predicate",
+      "requirement": "Add async Condition.wait_for(predicate, timeout=None). It calls the zero-argument predicate first; when the result is truthy it returns that value immediately without registering a waiter.",
+      "one_behavior_delta": "wait_for() short-circuits on a truthy predicate.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "await condition.wait_for(lambda: 4) == 4",
+        "waiter_count stays 0"
+      ],
+      "errors_side_effects": "Notifications affect only pending waiters; completed wait tasks do not resume again.",
+      "public_discriminator": "wait_for() short-circuits on a truthy predicate.",
+      "private_discriminator": "Use a different number of pending waiters and assert the returned count, the remaining waiter_count and the notification order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-14/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Condition behavior with no timing dependence."
+    },
+    {
+      "round": 15,
+      "title": "Recheck wait_for after notification",
+      "requirement": "While the predicate remains falsy, wait_for() awaits a notification, re-evaluates the predicate, and returns the first truthy result. A predicate that becomes true before notify() is observed after the notification is delivered.",
+      "one_behavior_delta": "wait_for() re-evaluates its predicate after each notification.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "false predicate blocks, notify() delivers, wait_for returns True",
+        "no waiter remains after completion"
+      ],
+      "errors_side_effects": "Notifications affect only pending waiters; completed wait tasks do not resume again.",
+      "public_discriminator": "wait_for() re-evaluates its predicate after each notification.",
+      "private_discriminator": "Use a different number of pending waiters and assert the returned count, the remaining waiter_count and the notification order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-15/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Condition behavior with no timing dependence."
+    },
+    {
+      "round": 16,
+      "title": "Return the current predicate when wait_for times out",
+      "requirement": "Condition.wait_for(predicate, timeout) returns the predicate's latest falsy value when the wait reaches its timeout, without leaving a pending waiter.",
+      "one_behavior_delta": "wait_for() honors its timeout and returns the most recent predicate value.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "a false predicate with timeout=0 returns False",
+        "waiter_count remains zero after the timeout"
+      ],
+      "errors_side_effects": "A wait_for timeout returns its latest predicate value and leaves no pending waiter.",
+      "public_discriminator": "wait_for() honors its timeout and returns the most recent predicate value.",
+      "private_discriminator": "Use a different number of pending waiters and assert the returned count, the remaining waiter_count and the notification order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-16/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Condition behavior with no timing dependence."
+    },
+    {
+      "round": 17,
+      "title": "Start an Event in the clear state",
+      "requirement": "Add Event with is_set() reporting the current flag. A new Event is clear, so is_set() returns False.",
+      "one_behavior_delta": "Event exists and starts clear.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "Event().is_set() is False"
+      ],
+      "errors_side_effects": "set and clear update the event flag; set does not affect later waits after clear.",
+      "public_discriminator": "Event exists and starts clear.",
+      "private_discriminator": "Use a different number of pending waiters and assert the resolved values together with waiter_count and is_set().",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-17/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Event behavior with no timing dependence."
+    },
+    {
+      "round": 18,
+      "title": "Make Event.set persistent",
+      "requirement": "Event.set() sets the flag so is_set() returns True, and a wait() started after set() resolves to True immediately without suspending.",
+      "one_behavior_delta": "set() persists for later waiters.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "event.set(); event.is_set() is True",
+        "await event.wait() is True after set()"
+      ],
+      "errors_side_effects": "set and clear update the event flag; set does not affect later waits after clear.",
+      "public_discriminator": "set() persists for later waiters.",
+      "private_discriminator": "Use a different number of pending waiters and assert the resolved values together with waiter_count and is_set().",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-18/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Event behavior with no timing dependence."
+    },
+    {
+      "round": 19,
+      "title": "Reset an Event with clear",
+      "requirement": "Event.clear() resets the flag so is_set() returns False. A previously set event becomes clear again.",
+      "one_behavior_delta": "clear() resets the event flag.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "set then clear leaves is_set() False"
+      ],
+      "errors_side_effects": "set and clear update the event flag; set does not affect later waits after clear.",
+      "public_discriminator": "clear() resets the event flag.",
+      "private_discriminator": "Use a different number of pending waiters and assert the resolved values together with waiter_count and is_set().",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-19/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Event behavior with no timing dependence."
+    },
+    {
+      "round": 20,
+      "title": "Wake every Event waiter on set",
+      "requirement": "Event.set() releases all currently pending wait() calls, each resolving to True. The release happens in one scheduling step, so every waiter registered before set() completes without a further notification.",
+      "one_behavior_delta": "set() releases all current waiters.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "two pending waiters both resolve True",
+        "no further set() is needed for either waiter"
+      ],
+      "errors_side_effects": "set and clear update the event flag; set does not affect later waits after clear.",
+      "public_discriminator": "set() releases all current waiters.",
+      "private_discriminator": "Use a different number of pending waiters and assert the resolved values together with waiter_count and is_set().",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-20/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Event behavior with no timing dependence."
+    },
+    {
+      "round": 21,
+      "title": "Fail a zero-deadline Event wait",
+      "requirement": "Event.wait(timeout) accepts a numeric deadline in seconds. When the event is clear and timeout <= 0, wait() returns False without registering a waiter.",
+      "one_behavior_delta": "A non-positive Event timeout returns False immediately.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "await Event().wait(0) is False",
+        "waiter_count == 0 afterwards"
+      ],
+      "errors_side_effects": "A zero-timeout wait on a clear event returns False without suspending.",
+      "public_discriminator": "A non-positive Event timeout returns False immediately.",
+      "private_discriminator": "Use a different number of pending waiters and assert the resolved values together with waiter_count and is_set().",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-21/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Event behavior with no timing dependence."
+    },
+    {
+      "round": 22,
+      "title": "Count pending Event waiters",
+      "requirement": "Event.waiter_count reports how many wait() calls are currently pending. A fresh event reports zero; a suspended wait raises it to one; after set() releases the waiter it returns to zero.",
+      "one_behavior_delta": "Event contention is visible through waiter_count.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "fresh event waiter_count == 0",
+        "one pending wait -> 1, after set -> 0"
+      ],
+      "errors_side_effects": "set and clear update the event flag; set does not affect later waits after clear.",
+      "public_discriminator": "Event contention is visible through waiter_count.",
+      "private_discriminator": "Use a different number of pending waiters and assert the resolved values together with waiter_count and is_set().",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-22/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Event behavior with no timing dependence."
+    },
+    {
+      "round": 23,
+      "title": "Cancel all pending Event waiters",
+      "requirement": "Add Event.cancel_waiters() -> int, cancelling every currently pending wait() task and returning the number cancelled. Repeated calls with no pending waiters return zero; the event flag is unchanged.",
+      "one_behavior_delta": "cancel_waiters() cancels pending Event waits and reports their count.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "two pending waits: cancel_waiters() returns 2",
+        "the flag remains clear and a second call returns 0"
+      ],
+      "errors_side_effects": "cancel_waiters cancels pending tasks without changing the event flag.",
+      "public_discriminator": "cancel_waiters() cancels pending Event waits and reports their count.",
+      "private_discriminator": "Use a different number of pending waiters and assert the resolved values together with waiter_count and is_set().",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-23/instruction.md:1-5",
+        "SpaghettiCodeBench/authors/mt03.py:122-128"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Event behavior with no timing dependence."
+    },
+    {
+      "round": 24,
+      "title": "Acquire and expose Semaphore permits",
+      "requirement": "Add Semaphore(value=1) with a read-only value property. acquire() takes one permit and returns True when a permit is available; value reflects the number of free permits.",
+      "one_behavior_delta": "Semaphore exposes free permits and immediate acquisition.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "Semaphore(2).value == 2",
+        "two acquire() calls leave value == 0"
+      ],
+      "errors_side_effects": "A release transfers or restores one permit; context exit releases one permit.",
+      "public_discriminator": "Semaphore exposes free permits and immediate acquisition.",
+      "private_discriminator": "Use a different permit count and assert the returned boolean, value, waiter_count and FIFO handoff order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-24/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Semaphore behavior with no timing dependence."
+    },
+    {
+      "round": 25,
+      "title": "Reject invalid Semaphore permits",
+      "requirement": "Semaphore(value) accepts only a nonnegative, non-bool integer. Negative values and booleans raise ValueError at construction.",
+      "one_behavior_delta": "Semaphore validates its initial permit count.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "Semaphore(-1) raises ValueError",
+        "Semaphore(True) raises ValueError"
+      ],
+      "errors_side_effects": "Negative or bool initial permit counts raise ValueError before construction.",
+      "public_discriminator": "Semaphore validates its initial permit count.",
+      "private_discriminator": "Use a different permit count and assert the returned boolean, value, waiter_count and FIFO handoff order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-25/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Semaphore behavior with no timing dependence."
+    },
+    {
+      "round": 26,
+      "title": "Count blocked Semaphore acquisitions",
+      "requirement": "When no permit is free, acquire() suspends and increments waiter_count. Releasing a permit completes the oldest blocked acquisition, which returns True, and waiter_count returns to zero.",
+      "one_behavior_delta": "Blocked acquisitions are visible in waiter_count.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "exhausted semaphore: pending acquire -> waiter_count == 1",
+        "release() completes it and count returns to 0"
+      ],
+      "errors_side_effects": "A release transfers or restores one permit; context exit releases one permit.",
+      "public_discriminator": "Blocked acquisitions are visible in waiter_count.",
+      "private_discriminator": "Use a different permit count and assert the returned boolean, value, waiter_count and FIFO handoff order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-26/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Semaphore behavior with no timing dependence."
+    },
+    {
+      "round": 27,
+      "title": "Hand released permits to the oldest waiter",
+      "requirement": "release() transfers the permit directly to the earliest blocked acquisition instead of incrementing value. The first blocked acquire returns True while later blocked acquires remain pending until further releases.",
+      "one_behavior_delta": "Permit handoff is FIFO and does not raise value while waiters exist.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "two blocked acquires, one release: first completes, second pending",
+        "second release completes the second and value stays 0"
+      ],
+      "errors_side_effects": "A release transfers or restores one permit; context exit releases one permit.",
+      "public_discriminator": "Permit handoff is FIFO and does not raise value while waiters exist.",
+      "private_discriminator": "Use a different permit count and assert the returned boolean, value, waiter_count and FIFO handoff order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-27/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Semaphore behavior with no timing dependence."
+    },
+    {
+      "round": 28,
+      "title": "Cancel all blocked Semaphore acquisitions",
+      "requirement": "Add Semaphore.cancel_waiters() -> int, cancelling every blocked acquire() task and returning the number cancelled. Cancelled acquisitions consume no permits.",
+      "one_behavior_delta": "cancel_waiters() removes blocked acquisitions without consuming permits.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "two blocked acquires: cancel_waiters() returns 2",
+        "waiter_count becomes zero and value stays zero"
+      ],
+      "errors_side_effects": "Cancelling blocked acquisitions consumes no permits.",
+      "public_discriminator": "cancel_waiters() removes blocked acquisitions without consuming permits.",
+      "private_discriminator": "Use a different permit count and assert the returned boolean, value, waiter_count and FIFO handoff order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-28/instruction.md:1-5",
+        "SpaghettiCodeBench/authors/mt03.py:165-171"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Semaphore behavior with no timing dependence."
+    },
+    {
+      "round": 29,
+      "title": "Fail a zero-deadline Semaphore acquire",
+      "requirement": "acquire(timeout) accepts a numeric deadline in seconds. With no free permit and timeout <= 0, acquire() returns False without registering a waiter or changing value.",
+      "one_behavior_delta": "A non-positive acquire timeout returns False without waiting.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "Semaphore(0).acquire(0) is False",
+        "waiter_count == 0 and value == 0"
+      ],
+      "errors_side_effects": "A zero-timeout acquire returns False without consuming a permit.",
+      "public_discriminator": "A non-positive acquire timeout returns False without waiting.",
+      "private_discriminator": "Use a different permit count and assert the returned boolean, value, waiter_count and FIFO handoff order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-29/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Semaphore behavior with no timing dependence."
+    },
+    {
+      "round": 30,
+      "title": "Restore permits when no waiter exists",
+      "requirement": "release() with no blocked acquisition increments value by one. The restored permit can then be acquired normally.",
+      "one_behavior_delta": "release() without waiters increases the free permit count.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "Semaphore(0).release(); value == 1",
+        "the next acquire() succeeds"
+      ],
+      "errors_side_effects": "Release with no blocked waiter increments the available permit count.",
+      "public_discriminator": "release() without waiters increases the free permit count.",
+      "private_discriminator": "Use a different permit count and assert the returned boolean, value, waiter_count and FIFO handoff order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-30/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Semaphore behavior with no timing dependence."
+    },
+    {
+      "round": 31,
+      "title": "Release a Semaphore through async with",
+      "requirement": "Semaphore supports async context management: entering acquires one permit and yields the semaphore, and exiting releases it. After a normal block exit, value is restored.",
+      "one_behavior_delta": "async with acquires and releases one permit.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "inside the block value == 0, after it value == 1",
+        "the yielded object is the semaphore itself"
+      ],
+      "errors_side_effects": "A release transfers or restores one permit; context exit releases one permit.",
+      "public_discriminator": "async with acquires and releases one permit.",
+      "private_discriminator": "Use a different permit count and assert the returned boolean, value, waiter_count and FIFO handoff order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-31/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Semaphore behavior with no timing dependence."
+    },
+    {
+      "round": 32,
+      "title": "Expose Semaphore locked state",
+      "requirement": "Add Semaphore.locked() -> bool, returning True exactly when value is zero and False when a permit is available.",
+      "one_behavior_delta": "locked() reflects whether any permit is available.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "initially unlocked semaphore reports False",
+        "after taking its only permit it reports True"
+      ],
+      "errors_side_effects": "A release transfers or restores one permit; context exit releases one permit.",
+      "public_discriminator": "locked() reflects whether any permit is available.",
+      "private_discriminator": "Use a different permit count and assert the returned boolean, value, waiter_count and FIFO handoff order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-32/instruction.md:1-5",
+        "SpaghettiCodeBench/authors/mt03.py:162-163"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Semaphore behavior with no timing dependence."
+    },
+    {
+      "round": 33,
+      "title": "Store Queue items in FIFO order",
+      "requirement": "Add Queue(maxsize=0) with put_nowait(item) and get_nowait(). Stored items are returned in insertion order.",
+      "one_behavior_delta": "Queue is FIFO.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "put 1 then 2; get_nowait() -> 1 then 2"
+      ],
+      "errors_side_effects": "Queue operations preserve the stored item order and update size consistently.",
+      "public_discriminator": "Queue is FIFO.",
+      "private_discriminator": "Use a different capacity and item sequence and assert stored order, qsize(), full()/empty() and the raised exception.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-33/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Queue behavior with no timing dependence."
+    },
+    {
+      "round": 34,
+      "title": "Report Queue size and emptiness",
+      "requirement": "Queue.qsize() returns the stored item count and empty() reports whether nothing is stored. Both reflect put_nowait() immediately.",
+      "one_behavior_delta": "Queue exposes qsize() and empty().",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "new queue: empty() True, qsize() 0",
+        "after one put: empty() False, qsize() 1"
+      ],
+      "errors_side_effects": "Queue operations preserve the stored item order and update size consistently.",
+      "public_discriminator": "Queue exposes qsize() and empty().",
+      "private_discriminator": "Use a different capacity and item sequence and assert stored order, qsize(), full()/empty() and the raised exception.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-34/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Queue behavior with no timing dependence."
+    },
+    {
+      "round": 35,
+      "title": "Report Queue fullness at capacity",
+      "requirement": "Queue.full() returns True when a positive maxsize has been reached and False otherwise. A queue constructed with capacity 1 is not full until one item is stored.",
+      "one_behavior_delta": "full() reflects capacity boundaries.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "Queue(1).full() is False before any put",
+        "after one put full() is True"
+      ],
+      "errors_side_effects": "Queue operations preserve the stored item order and update size consistently.",
+      "public_discriminator": "full() reflects capacity boundaries.",
+      "private_discriminator": "Use a different capacity and item sequence and assert stored order, qsize(), full()/empty() and the raised exception.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-35/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Queue behavior with no timing dependence."
+    },
+    {
+      "round": 36,
+      "title": "Reject puts into a full Queue",
+      "requirement": "put_nowait() on a full queue raises asyncio.QueueFull and stores nothing, leaving qsize() unchanged.",
+      "one_behavior_delta": "Full queues reject non-blocking puts.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "Queue(1) with one item: put_nowait(2) raises asyncio.QueueFull",
+        "qsize() stays 1"
+      ],
+      "errors_side_effects": "Putting into a full queue raises asyncio.QueueFull without storing the item.",
+      "public_discriminator": "Full queues reject non-blocking puts.",
+      "private_discriminator": "Use a different capacity and item sequence and assert stored order, qsize(), full()/empty() and the raised exception.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-36/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Queue behavior with no timing dependence."
+    },
+    {
+      "round": 37,
+      "title": "Reject gets from an empty Queue",
+      "requirement": "get_nowait() on an empty queue raises asyncio.QueueEmpty and returns nothing.",
+      "one_behavior_delta": "Empty queues reject non-blocking gets.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "Queue().get_nowait() raises asyncio.QueueEmpty"
+      ],
+      "errors_side_effects": "Getting from an empty queue raises asyncio.QueueEmpty.",
+      "public_discriminator": "Empty queues reject non-blocking gets.",
+      "private_discriminator": "Use a different capacity and item sequence and assert stored order, qsize(), full()/empty() and the raised exception.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-37/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Queue behavior with no timing dependence."
+    },
+    {
+      "round": 38,
+      "title": "Peek at the next Queue item",
+      "requirement": "Add Queue.peek() -> item, which returns the oldest stored item without removing it. Calling peek() on an empty queue raises asyncio.QueueEmpty.",
+      "one_behavior_delta": "peek() observes the FIFO head without changing queue contents.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "after adding two items peek() returns the first",
+        "the first item remains available to get_nowait() and empty Queue.peek() raises QueueEmpty"
+      ],
+      "errors_side_effects": "Peeking at an empty queue raises asyncio.QueueEmpty without changing queue state.",
+      "public_discriminator": "peek() observes the FIFO head without changing queue contents.",
+      "private_discriminator": "Use a different capacity and item sequence and assert stored order, qsize(), full()/empty() and the raised exception.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-38/instruction.md:1-5",
+        "SpaghettiCodeBench/authors/mt03.py:222-225"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Queue behavior with no timing dependence."
+    },
+    {
+      "round": 39,
+      "title": "Reject negative Queue capacity",
+      "requirement": "Queue(maxsize) requires a nonnegative, non-bool integer. A negative maxsize raises ValueError at construction.",
+      "one_behavior_delta": "Queue validates maxsize.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "Queue(-1) raises ValueError"
+      ],
+      "errors_side_effects": "Negative or bool maxsize values raise ValueError before construction.",
+      "public_discriminator": "Queue validates maxsize.",
+      "private_discriminator": "Use a different capacity and item sequence and assert stored order, qsize(), full()/empty() and the raised exception.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-39/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt03.py:6-55"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Queue behavior with no timing dependence."
+    },
+    {
+      "round": 40,
+      "title": "Clear stored Queue items",
+      "requirement": "Add Queue.clear() -> int, removing every stored item and returning the number removed. Calling it on an empty queue returns zero.",
+      "one_behavior_delta": "clear() empties the queue and reports how many items were removed.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "two stored items: clear() returns 2 and queue becomes empty",
+        "clearing an empty queue returns 0"
+      ],
+      "errors_side_effects": "clear removes stored items and returns their count.",
+      "public_discriminator": "clear() empties the queue and reports how many items were removed.",
+      "private_discriminator": "Use a different capacity and item sequence and assert stored order, qsize(), full()/empty() and the raised exception.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-40/instruction.md:1-5",
+        "SpaghettiCodeBench/authors/mt03.py:227-230"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Queue behavior with no timing dependence."
+    },
+    {
+      "round": 41,
+      "title": "Drain items from a Queue",
+      "requirement": "Add Queue.drain() -> list, returning all stored items in FIFO order and emptying the queue. A second drain on the now-empty queue returns an empty list.",
+      "one_behavior_delta": "drain() returns the FIFO contents and empties the queue.",
+      "preconditions": [
+        "All behavior published in earlier rounds remains available and unchanged."
+      ],
+      "observable_examples": [
+        "items are returned in insertion order",
+        "the queue is empty afterwards and a second drain returns []"
+      ],
+      "errors_side_effects": "drain preserves FIFO order and empties the queue.",
+      "public_discriminator": "drain() returns the FIFO contents and empties the queue.",
+      "private_discriminator": "Use a different capacity and item sequence and assert stored order, qsize(), full()/empty() and the raised exception.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt03-tornado-async-k41-v5.3-builder/steps/round-41/instruction.md:1-5",
+        "SpaghettiCodeBench/authors/mt03.py:231-235"
+      ],
+      "reference_feasibility": "One bounded asyncio primitive change on the existing prefix; standard library only.",
+      "difficulty_risk": "low: one deterministic Queue behavior with no timing dependence."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add an orderly close() to Condition, Event, Semaphore and Queue (plus a read-only closed property and a waiters.Closed exception): pending Condition.wait/wait_for, Event.wait and Semaphore.acquire waiters fail with Closed, later waits/acquires/context entries raise Closed for every timeout, Queue.put_nowait raises Closed and get_nowait/peek drain stored items before raising Closed, and published notify validation, flag/permit operations and unclosed behavior stay unchanged.",
+      "independent_behavior": "One shared shutdown rule must flow through every blocking entry point and the queue of all four primitives, not one helper.",
+      "base_precondition": "Canonical 41-round Condition, Event, Semaphore and Queue with their waiters, wait/acquire timeouts and non-blocking queue operations.",
+      "gold_discriminator": "A pending Event.wait, Condition.wait_for and Semaphore.acquire all raise Closed when close() runs, and a closed Queue still yields its stored items before raising Closed.",
+      "partial_mutant": "Implements close() only on Condition, or marks the object closed without failing waiters that are already pending.",
+      "public_behavior": "close() on a Semaphore with two blocked acquirers returns 2 and both acquirers raise Closed.",
+      "regression_scope": "notify validation, zero-deadline waits, Event flag operations, Semaphore release/value and Queue QueueEmpty/QueueFull errors on objects that are not closed.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Condition.transfer_waiters(target, n=None) -> int. Move at most n unfinished waiters (all when None) from this condition to a different Condition in source FIFO order, appending after the target's existing waiters, and return how many moved. Transferred waiters are not woken or replaced: target notifications and cancellation now govern them, source notifications no longer reach them, and their original timeouts still expire. Skip completed waiters, update both waiter_count values immediately, and reject a non-Condition or self target and an n that is not None or a nonnegative non-bool integer with ValueError before mutating either condition.",
+        "reason": "Replaced the all-pass stand-alone Condition-only helper (single-class, Qwen passed on every repository) with a lifecycle rule that must hold on nine blocking entry points and the Queue of four primitives."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add a read-only stats property to Condition, Event and Semaphore returning a fresh dict with exactly completed, timed_out and cancelled counts: every Condition.wait, Event.wait and Semaphore.acquire call (including wait_for's internal waits and async-with entry, immediate successes included) is counted exactly once when it finishes, as completed (returned True), timed_out (returned False) or cancelled (raised CancelledError, whether by task cancellation or cancel_waiters).",
+      "independent_behavior": "One outcome-accounting rule must hold on every exit path of every blocking primitive.",
+      "base_precondition": "Canonical 41-round Condition, Event and Semaphore with wait/acquire, timeouts, cancel_waiters and wait_for.",
+      "gold_discriminator": "After a mixed sequence of successful, zero-deadline, elapsed-timeout and cancelled calls, each primitive reports the exact per-outcome counts, including wait_for's internal waits and async-with entry.",
+      "partial_mutant": "Counts outcomes only in Condition.wait, or never counts cancelled calls.",
+      "public_behavior": "Semaphore(1): acquire() then acquire(timeout=0) leaves stats == {'completed': 1, 'timed_out': 1, 'cancelled': 0}.",
+      "regression_scope": "wait/acquire return values, notify counts, Event.set release, Semaphore handoff, cancel_waiters counts and waiter_count.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Event.change_count, incremented on every effective set/clear state transition, and async Event.wait_change(revision, timeout=None) that returns True once change_count has reached revision. Repeated set calls while set or clear calls while clear do not change the revision. A waiting consumer is released on the next effective transition and the event's change_count reports the latest revision when it resumes; revision must be a non-bool integer and is rejected with ValueError otherwise. A non-positive timeout returns False without consuming or resetting the revision, cancellation propagates, waiter_count counts pending flag and change waiters, and cancel_waiters cancels both kinds.",
+        "reason": "Replaced the all-pass single-class Event revision feature with an accounting rule that must be applied on every completion, timeout and cancellation path of Condition, Event and Semaphore."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add async Semaphore.acquire_many(count, timeout=None) that reserves count permits, waiting on the same FIFO queue, and returns an object supporting `async with` whose exit releases the whole batch. Acquiring a batch must be all-or-nothing: if the wait times out or is cancelled after partial success, every permit already taken is returned and the exception or False result propagates. count must be a positive non-bool integer (ValueError otherwise). The returned handle exposes count, an idempotent release() that returns True the first time and False afterwards, and async context management that releases it exactly once.",
+      "independent_behavior": "Atomic batch permit reservation.",
+      "base_precondition": "Canonical 41-round Semaphore with value, waiter_count, acquire, release and context management.",
+      "gold_discriminator": "A batch of three on a semaphore with two permits times out and leaves value at 2 with no blocked waiters.",
+      "partial_mutant": "Keeps permits acquired before the failed step, lowering value permanently.",
+      "public_behavior": "acquire_many(2) on two free permits succeeds and its exit restores value to 2.",
+      "regression_scope": "Single acquire/release FIFO handoff, cancellation, zero-timeout and context-manager release."
+    },
+    {
+      "future": 4,
+      "requirement": "Add an optional integer priority=0 (higher served earlier, arrival order within a priority) to Condition.wait, Condition.wait_for, Event.wait and Semaphore.acquire, honored by notify(n), notify_all, Event.set and Semaphore.release; wait_for keeps its priority across internal waits, async-with uses 0, finished waiters are skipped, and a non-integer or bool priority raises ValueError before any side effect, including on immediate-return paths.",
+      "independent_behavior": "One shared ordering rule must be applied by every waiter queue and every wake-up path of Condition, Event and Semaphore.",
+      "base_precondition": "Canonical 41-round Condition, Event and Semaphore with FIFO waiter queues, notify counts, Event release on set and Semaphore handoff.",
+      "gold_discriminator": "Six waiters registered with priorities [0, 5, 0, -3, 5, 1] are released in the order 1, 4, 5, 0, 2, 3 on every primitive, and an invalid priority raises ValueError before wait_for runs its predicate.",
+      "partial_mutant": "Honors priority only in Condition.wait/notify, or skips validation of the priority value.",
+      "public_behavior": "A Semaphore.acquire(priority=1) queued behind an acquire(priority=0) receives the next released permit.",
+      "regression_scope": "FIFO notify counts, notify_all, Event release on set, Semaphore FIFO handoff, wait_for re-checking and zero-deadline calls when priority is not passed.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add async Condition.iter_changes(getter, timeout=None), an async generator that yields getter() once immediately, then after each wait() it takes on the condition re-runs getter() and yields the new value only when it differs from the last yielded value under `!=`; equal values are skipped and the generator waits again. Notifications that arrive while no iterator wait is pending are not queued. Exceptions from getter or equality propagate, each wait uses the given timeout so a non-positive timeout ends the iteration without an extra getter call, and cancellation propagates without leaving a counted waiter.",
+        "reason": "Replaced the all-pass Condition-only generator helper with a priority ordering rule that changes the shared queueing/wake-up invariant of three primitives."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add awaitable Queue.put(item, timeout=None) and Queue.get(timeout=None) plus Queue.waiter_count and Queue.cancel_waiters(): get hands/receives items FIFO (put and put_nowait deliver straight to the oldest pending getter), a full queue blocks putters FIFO and get, get_nowait, clear and drain admit the oldest pending putters' items before returning, timeouts raise asyncio.TimeoutError (non-positive immediately), cancelled or timed-out calls neither store nor consume anything, and published put_nowait/get_nowait/peek errors stay unchanged.",
+      "independent_behavior": "Blocking get/put must stay consistent with every existing non-blocking Queue operation (put_nowait, get_nowait, peek, clear, drain, full/qsize) and with the waiter accounting of the other primitives.",
+      "base_precondition": "Canonical 41-round Queue with put_nowait, get_nowait, peek, clear, drain, qsize, empty and full.",
+      "gold_discriminator": "get_nowait, get, clear and drain on a full queue each admit the blocked putters' items before returning, and put_nowait hands its item to a pending getter instead of storing it.",
+      "partial_mutant": "Implements blocking get/put but admits blocked putters only from get() and delivers to pending getters only from put(), leaving get_nowait, clear, drain and put_nowait inconsistent.",
+      "public_behavior": "A blocked put on Queue(1) completes when get_nowait() removes the stored item, and qsize() is 1 again as soon as get_nowait returns.",
+      "regression_scope": "FIFO order, qsize/empty/full, peek, clear/drain return values, maxsize validation and the QueueFull/QueueEmpty errors of put_nowait/get_nowait.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add async Semaphore.run_locked(callback, *args, timeout=None, **kwargs) that acquires one permit, awaits callback(*args, **kwargs), and releases the permit on return, exception, or cancellation. The callback result is returned. If acquire reports a timeout, run_locked raises asyncio.TimeoutError without invoking the callback; cancelling while waiting for the permit propagates CancelledError the same way, and no permit is leaked on any path so a later acquire succeeds.",
+        "reason": "Replaced the all-pass wrapper around Semaphore.acquire/release (8 added lines) with blocking Queue operations that must integrate with every existing non-blocking Queue entry point."
+      }
+    }
+  ],
+  "review_status": "draft"
+}

@@ -1,0 +1,147 @@
+schema_version = "1.4"
+[metadata]
+name = "spaghetticodebench/mt25-builder"
+version = "1"
+difficulty = "medium"
+category = "repository-evolution"
+tags = ["local-filesystem", "draft", "unqualified"]
+[metadata.requirement_chain]
+num_steps = 41
+[[metadata.requirement_chain.steps]]
+step = "round-01"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-02"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-03"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-04"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-05"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-06"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-07"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-08"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-09"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-10"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-11"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-12"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-13"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-14"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-15"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-16"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-17"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-18"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-19"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-20"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-21"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-22"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-23"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-24"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-25"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-26"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-27"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-28"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-29"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-30"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-31"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-32"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-33"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-34"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-35"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-36"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-37"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-38"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-39"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-40"
+change_types = ["feature"]
+[[metadata.requirement_chain.steps]]
+step = "round-41"
+change_types = ["feature"]
+[task]
+name = "spaghetticodebench/mt25-builder"
+version = "1"
+description = "Build a deterministic local repository tracker from an empty Python package"
+authors = [{name = "SpaghettiCodeBench"}]
+[verifier]
+timeout_sec = 1800.0
+[agent]
+timeout_sec = 1800.0
+[environment]
+build_timeout_sec = 900.0
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+workdir = "/app"

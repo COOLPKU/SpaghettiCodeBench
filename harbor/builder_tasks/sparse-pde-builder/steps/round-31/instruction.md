@@ -1,0 +1,3 @@
+# Round 31 — preconditioned CG initialization
+
+Define `CgState` and add `int cg_init(const Csr *A,const double *b,const SolveOptions *options,int preconditioner,CgState *state)`. Require square symmetric positive-definite-compatible input, finite matching b/options, and preconditioner NONE or JACOBI. Initialize owned zero x, r=b, z=M^-1r, p=z, rho=dot(r,z), iteration zero, and iteration-zero residual. Reject nonsymmetric/invalid input without mutating A or b; expose cleanup for state-owned vectors.

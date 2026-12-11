@@ -1,0 +1,1 @@
+Add `Tracker.DeleteRun(experimentName, runID string) error`, removing exactly the selected run and persisting its experiment. Unknown targets error; remaining insertion order and the global ID counter are unchanged.

@@ -1,0 +1,1072 @@
+{
+  "family": "mt15",
+  "namespace": "importtidy",
+  "vertical_slice": "Organize bounded Python import blocks using AST/token coordinates, preserving unsupported constructs and comments, then expose inspection/check/diff/stream/file APIs.",
+  "excluded_product_surfaces": [
+    "Full isort grammar, configuration files, profiles and CLI",
+    "Import relocation across executable statements or nested suites",
+    "Arbitrary formatting and full-project discovery",
+    "Semantic equivalence for order-sensitive import side effects; caller opts into lexical reordering"
+  ],
+  "risks": [
+    "Import ordering can affect import-time side effects; only lexical source organization is promised.",
+    "Unsupported syntax is preserved, never approximately parsed."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt15-isort-api-k41-v5.3-builder",
+  "seed": {
+    "runtime": "Python 3.12; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Sort plain module imports",
+      "requirement": "Create organize(source: str) -> str. For a newline-terminated module consisting only of standalone, one-name, non-aliased import statements, sort import lines lexically by module. Preserve duplicates. This is a lexical organizer, not a guarantee that arbitrary import-time side effects commute. Return compilable source; do not execute imports. Reject unsupported input shapes with ValueError until later rounds extend the domain.",
+      "one_behavior_delta": "Sort plain module imports",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Create organize(source: str) -> str. For a newline-terminated module consisting only of standalone, one-name, non-aliased import statements, sort import lines lexically by module. Preserve duplicates. This is a lexical organizer, not a guarantee that arbitrary import-time side effects commute. Return compilable source; do not execute imports. Reject unsupported input shapes with ValueError until later rounds extend the domain."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 1 exercises sort plain module imports on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 1 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 2,
+      "title": "Accept source without imports",
+      "requirement": "Extend organize to return source without module-level imports unchanged, including an empty string and simple assignments. No source execution.",
+      "one_behavior_delta": "Accept source without imports",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Extend organize to return source without module-level imports unchanged, including an empty string and simple assignments. No source execution."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 2 exercises accept source without imports on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 2 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 3,
+      "title": "Keep module docstrings",
+      "requirement": "Accept an initial string docstring and keep it before the sorted module import block. Its original quote spelling and contents remain unchanged.",
+      "one_behavior_delta": "Keep module docstrings",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Accept an initial string docstring and keep it before the sorted module import block. Its original quote spelling and contents remain unchanged."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 3 exercises keep module docstrings on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 3 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 4,
+      "title": "Keep future imports first",
+      "requirement": "Accept from __future__ imports as a special fixed leading section before ordinary imports. Keep their original text unchanged and before runtime imports.",
+      "one_behavior_delta": "Keep future imports first",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Accept from __future__ imports as a special fixed leading section before ordinary imports. Keep their original text unchanged and before runtime imports."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 4 exercises keep future imports first on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 4 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 5,
+      "title": "Preserve plain import aliases",
+      "requirement": "Accept one-name import aliases. Sort by original module name, not bound alias; retain as binding exactly.",
+      "one_behavior_delta": "Preserve plain import aliases",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Accept one-name import aliases. Sort by original module name, not bound alias; retain as binding exactly."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 5 exercises preserve plain import aliases on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 5 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 6,
+      "title": "Sort comma import names",
+      "requirement": "Accept comma-separated plain import names and order their aliases lexically by original name within the statement, preserving each binding.",
+      "one_behavior_delta": "Sort comma import names",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Accept comma-separated plain import names and order their aliases lexically by original name within the statement, preserving each binding."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 6 exercises sort comma import names on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 6 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 7,
+      "title": "Support simple from imports",
+      "requirement": "Accept absolute single-line from-import statements without aliases. Place plain imports before from-imports; sort from-imports by module. Retain original from-name order until round 17.",
+      "one_behavior_delta": "Support simple from imports",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Accept absolute single-line from-import statements without aliases. Place plain imports before from-imports; sort from-imports by module. Retain original from-name order until round 17."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 7 exercises support simple from imports on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 7 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 8,
+      "title": "Preserve from-import aliases",
+      "requirement": "Accept as aliases in from-import statements, preserving each imported name and its bound alias.",
+      "one_behavior_delta": "Preserve from-import aliases",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Accept as aliases in from-import statements, preserving each imported name and its bound alias."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 8 exercises preserve from-import aliases on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 8 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 9,
+      "title": "Support relative from imports",
+      "requirement": "Accept relative from-import levels and preserve every leading dot, including from . import name. Lexical ordering remains unchanged.",
+      "one_behavior_delta": "Support relative from imports",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Accept relative from-import levels and preserve every leading dot, including from . import name. Lexical ordering remains unchanged."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 9 exercises support relative from imports on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 9 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 10,
+      "title": "Keep trailing comments attached",
+      "requirement": "Accept single-line trailing comments on imports. When an import moves, move its comment with it; normalize spacing before the comment to two spaces but preserve comment text.",
+      "one_behavior_delta": "Keep trailing comments attached",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Accept single-line trailing comments on imports. When an import moves, move its comment with it; normalize spacing before the comment to two spaces but preserve comment text."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 10 exercises keep trailing comments attached on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 10 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 11,
+      "title": "Keep header comments",
+      "requirement": "Accept arbitrary leading comment lines, including shebang and encoding cookies. Preserve them byte-for-byte above sorted imports. No file encoding conversion is performed by the string API.",
+      "one_behavior_delta": "Keep header comments",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Accept arbitrary leading comment lines, including shebang and encoding cookies. Preserve them byte-for-byte above sorted imports. No file encoding conversion is performed by the string API."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 11 exercises keep header comments on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 11 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 12,
+      "title": "Separate import blocks at blank lines",
+      "requirement": "Accept blank/comment gaps between imports. Sort independently within each contiguous physical import block, preserving every gap verbatim. Never move an import across a blank line or standalone comment.",
+      "one_behavior_delta": "Separate import blocks at blank lines",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Accept blank/comment gaps between imports. Sort independently within each contiguous physical import block, preserving every gap verbatim. Never move an import across a blank line or standalone comment."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 12 exercises separate import blocks at blank lines on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 12 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 13,
+      "title": "Preserve nested suites",
+      "requirement": "Accept functions, classes and conditional suites; leave nested imports and suite text untouched. Only contiguous top-level import blocks are organized.",
+      "one_behavior_delta": "Preserve nested suites",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Accept functions, classes and conditional suites; leave nested imports and suite text untouched. Only contiguous top-level import blocks are organized."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 13 exercises preserve nested suites on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 13 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 14,
+      "title": "Preserve executable boundaries",
+      "requirement": "Accept executable module statements interleaved with imports. Keep each statement unchanged; organize blocks on each side independently without relocating imports across code.",
+      "one_behavior_delta": "Preserve executable boundaries",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Accept executable module statements interleaved with imports. Keep each statement unchanged; organize blocks on each side independently without relocating imports across code."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 14 exercises preserve executable boundaries on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 14 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 15,
+      "title": "Retain absent final newline",
+      "requirement": "Accept source without a final newline. Preserve whether the complete source ends with a newline after sorting; imports before trailing code still need a separating newline.",
+      "one_behavior_delta": "Retain absent final newline",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Accept source without a final newline. Preserve whether the complete source ends with a newline after sorting; imports before trailing code still need a separating newline."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 15 exercises retain absent final newline on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 15 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 16,
+      "title": "Preserve CRLF source",
+      "requirement": "Accept uniform CRLF source. Use CRLF for rendered imports while preserving other source lines. Mixed newline conventions remain outside the supported input domain.",
+      "one_behavior_delta": "Preserve CRLF source",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Accept uniform CRLF source. Use CRLF for rendered imports while preserving other source lines. Mixed newline conventions remain outside the supported input domain."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 16 exercises preserve crlf source on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 16 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 17,
+      "title": "Sort names inside from imports",
+      "requirement": "Sort from-import names lexically by original name, then alias, retaining alias bindings. This deliberately extends the earlier from-name order contract.",
+      "one_behavior_delta": "Sort names inside from imports",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Sort from-import names lexically by original name, then alias, retaining alias bindings. This deliberately extends the earlier from-name order contract."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 17 exercises sort names inside from imports on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 17 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 18,
+      "title": "Normalize parenthesized from imports",
+      "requirement": "Accept comment-free parenthesized multiline from-imports and render their sorted names as one canonical single line. Backslash continuations follow the same AST-based path. Preserve surrounding source.",
+      "one_behavior_delta": "Normalize parenthesized from imports",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Accept comment-free parenthesized multiline from-imports and render their sorted names as one canonical single line. Backslash continuations follow the same AST-based path. Preserve surrounding source."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 18 exercises normalize parenthesized from imports on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 18 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 19,
+      "title": "Preserve commented multiline imports",
+      "requirement": "Accept multiline imports containing comments but explicitly do not reformat them. Preserve that entire statement byte-for-byte as a block boundary; organize neighboring plain import blocks independently.",
+      "one_behavior_delta": "Preserve commented multiline imports",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Accept multiline imports containing comments but explicitly do not reformat them. Preserve that entire statement byte-for-byte as a block boundary; organize neighboring plain import blocks independently."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 19 exercises preserve commented multiline imports on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 19 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 20,
+      "title": "Preserve compound import lines",
+      "requirement": "Accept semicolon-separated import statements as explicitly unsupported formatting boundaries. Preserve the entire physical line exactly and do not duplicate it. Sort surrounding blocks independently.",
+      "one_behavior_delta": "Preserve compound import lines",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Accept semicolon-separated import statements as explicitly unsupported formatting boundaries. Preserve the entire physical line exactly and do not duplicate it. Sort surrounding blocks independently."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 20 exercises preserve compound import lines on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 20 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 21,
+      "title": "Preserve star import boundaries",
+      "requirement": "Accept from-module star imports but preserve their text and use them as barriers. Do not sort imports across a star import or attempt to expand it.",
+      "one_behavior_delta": "Preserve star import boundaries",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Accept from-module star imports but preserve their text and use them as barriers. Do not sort imports across a star import or attempt to expand it."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 21 exercises preserve star import boundaries on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 21 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 22,
+      "title": "Optionally remove identical duplicates",
+      "requirement": "Add organize(..., unique=False). Default retains duplicate statements. With unique=True remove identical rendered import statements only within one contiguous supported block; never deduplicate across barriers or code.",
+      "one_behavior_delta": "Optionally remove identical duplicates",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Add organize(..., unique=False). Default retains duplicate statements. With unique=True remove identical rendered import statements only within one contiguous supported block; never deduplicate across barriers or code."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 22 exercises optionally remove identical duplicates on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 22 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 23,
+      "title": "Classify known first-party imports",
+      "requirement": "Add first_party=() keyword. When nonempty, sort known first-party root names and relative imports after other imports. Preserve lexical order inside sections. No blank separator is added until group=True is used.",
+      "one_behavior_delta": "Classify known first-party imports",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Add first_party=() keyword. When nonempty, sort known first-party root names and relative imports after other imports. Preserve lexical order inside sections. No blank separator is added until group=True is used."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 23 exercises classify known first-party imports on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 23 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 24,
+      "title": "Group standard and project imports",
+      "requirement": "Add group=False keyword. With group=True separate stdlib, third-party, first-party sections by one blank line. Bounded stdlib roots are os, sys, ast, io, json, math, pathlib, re, typing, tokenize. Other names are third-party unless first_party marks them. Default output remains unchanged.",
+      "one_behavior_delta": "Group standard and project imports",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Add group=False keyword. With group=True separate stdlib, third-party, first-party sections by one blank line. Bounded stdlib roots are os, sys, ast, io, json, math, pathlib, re, typing, tokenize. Other names are third-party unless first_party marks them. Default output remains unchanged."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 24 exercises group standard and project imports on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 24 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 25,
+      "title": "Wrap long from imports",
+      "requirement": "Add line_length=None keyword. An integer >=20 wraps a longer comment-free from-import using parentheses, one alias per line indented four spaces, and trailing commas. Default None remains one line. Invalid limits raise ValueError.",
+      "one_behavior_delta": "Wrap long from imports",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Add line_length=None keyword. An integer >=20 wraps a longer comment-free from-import using parentheses, one alias per line indented four spaces, and trailing commas. Default None remains one line. Invalid limits raise ValueError."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 25 exercises wrap long from imports on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 25 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 26,
+      "title": "Configure wrapped alias indentation",
+      "requirement": "Add indent=4 positive integer keyword controlling spaces before wrapped aliases. This affects only line_length-triggered wrapping; no general formatter is introduced.",
+      "one_behavior_delta": "Configure wrapped alias indentation",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Add indent=4 positive integer keyword controlling spaces before wrapped aliases. This affects only line_length-triggered wrapping; no general formatter is introduced."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 26 exercises configure wrapped alias indentation on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 26 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 27,
+      "title": "Check source without rewriting it",
+      "requirement": "Expose needs_organizing(source, **options) -> bool by comparing organized text. Return False when output already matches and forward all supported organization options.",
+      "one_behavior_delta": "Check source without rewriting it",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Expose needs_organizing(source, **options) -> bool by comparing organized text. Return False when output already matches and forward all supported organization options."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 27 exercises check source without rewriting it on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 27 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 28,
+      "title": "Preview unified diff",
+      "requirement": "Expose diff(source, **options) -> str. Return stdlib unified diff with before.py/after.py headers, or empty string for unchanged source. Do not write to stdout or files.",
+      "one_behavior_delta": "Preview unified diff",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Expose diff(source, **options) -> str. Return stdlib unified diff with before.py/after.py headers, or empty string for unchanged source. Do not write to stdout or files."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 28 exercises preview unified diff on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 28 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 29,
+      "title": "Read source from text stream",
+      "requirement": "Expose organize_stream(stream, **options) -> str. Read remaining text from the current cursor; consume but never close or write the caller stream. Forward organization options.",
+      "one_behavior_delta": "Read source from text stream",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Expose organize_stream(stream, **options) -> str. Read remaining text from the current cursor; consume but never close or write the caller stream. Forward organization options."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 29 exercises read source from text stream on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 29 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 30,
+      "title": "Write organized text to stream",
+      "requirement": "Expose write_organized(source, stream, **options) -> bool changed. Write organized text once at current stream cursor. Leave the stream open. Return whether output differs from input.",
+      "one_behavior_delta": "Write organized text to stream",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Expose write_organized(source, stream, **options) -> bool changed. Write organized text once at current stream cursor. Leave the stream open. Return whether output differs from input."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 30 exercises write organized text to stream on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 30 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 31,
+      "title": "Read local UTF-8 source",
+      "requirement": "Expose read_organized(path, **options) -> str for str or Path paths. Decode UTF-8 preserving newline bytes; return organized text without modifying the file. Propagate I/O and decode errors.",
+      "one_behavior_delta": "Read local UTF-8 source",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Expose read_organized(path, **options) -> str for str or Path paths. Decode UTF-8 preserving newline bytes; return organized text without modifying the file. Propagate I/O and decode errors."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 31 exercises read local utf-8 source on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 31 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 32,
+      "title": "Write local UTF-8 source",
+      "requirement": "Expose organize_file(path, **options) -> bool changed. Read and parse completely before writing; write only if changed. This bounded API writes one local regular file and is not an atomic multi-file transaction.",
+      "one_behavior_delta": "Write local UTF-8 source",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Expose organize_file(path, **options) -> bool changed. Read and parse completely before writing; write only if changed. This bounded API writes one local regular file and is not an atomic multi-file transaction."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 32 exercises write local utf-8 source on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 32 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 33,
+      "title": "Return immutable result records",
+      "requirement": "Expose frozen dataclass Result(source: str, changed: bool) and organize_result(source, **options). The source field is organized output; changed compares it to input.",
+      "one_behavior_delta": "Return immutable result records",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Expose frozen dataclass Result(source: str, changed: bool) and organize_result(source, **options). The source field is organized output; changed compares it to input."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 33 exercises return immutable result records on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 33 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 34,
+      "title": "Report unsupported import spans",
+      "requirement": "Expose unsupported_spans(source) -> tuple[(start_line, end_line), ...], 1-based inclusive, for top-level star imports, semicolon compounds and commented multiline imports. Deduplicate same physical spans and preserve source order.",
+      "one_behavior_delta": "Report unsupported import spans",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Expose unsupported_spans(source) -> tuple[(start_line, end_line), ...], 1-based inclusive, for top-level star imports, semicolon compounds and commented multiline imports. Deduplicate same physical spans and preserve source order."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 34 exercises report unsupported import spans on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 34 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 35,
+      "title": "Inspect top-level imported modules",
+      "requirement": "Expose find_imports(source) -> list[dict]. Emit one record {module: str} per plain-import alias and one per from-import statement; preserve physical input order, include future/star/unsupported statements, exclude nested imports.",
+      "one_behavior_delta": "Inspect top-level imported modules",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Expose find_imports(source) -> list[dict]. Emit one record {module: str} per plain-import alias and one per from-import statement; preserve physical input order, include future/star/unsupported statements, exclude nested imports."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 35 exercises inspect top-level imported modules on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 35 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 36,
+      "title": "Filter inspected module prefixes",
+      "requirement": "Add module_prefix=None keyword to find_imports. Match an exact module or dotted descendant, not mere string prefix (pkg matches pkg.sub, not pkgextra). Preserve result order.",
+      "one_behavior_delta": "Filter inspected module prefixes",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Add module_prefix=None keyword to find_imports. Match an exact module or dotted descendant, not mere string prefix (pkg matches pkg.sub, not pkgextra). Preserve result order."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 36 exercises filter inspected module prefixes on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 36 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 37,
+      "title": "Inspect imported names and aliases",
+      "requirement": "Add include_names=False to find_imports. When true each record also has names: tuple[(original_name, alias_or_None), ...]. Preserve AST alias order rather than sorting inspected source.",
+      "one_behavior_delta": "Inspect imported names and aliases",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Add include_names=False to find_imports. When true each record also has names: tuple[(original_name, alias_or_None), ...]. Preserve AST alias order rather than sorting inspected source."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 37 exercises inspect imported names and aliases on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 37 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 38,
+      "title": "Inspect physical line intervals",
+      "requirement": "Add include_lines=False to find_imports. Each record receives lines=(start,end), 1-based inclusive physical statement coordinates. A multiline from-import spans all its physical lines; repeated plain aliases share their statement span.",
+      "one_behavior_delta": "Inspect physical line intervals",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Add include_lines=False to find_imports. Each record receives lines=(start,end), 1-based inclusive physical statement coordinates. A multiline from-import spans all its physical lines; repeated plain aliases share their statement span."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 38 exercises inspect physical line intervals on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 38 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 39,
+      "title": "Optionally restore stream cursor",
+      "requirement": "Add restore_position=False to organize_stream. When true, save tell() and restore seek() in finally including parse failure; require a seekable stream and propagate seek/tell errors. Never close it. Default consuming behavior remains.",
+      "one_behavior_delta": "Optionally restore stream cursor",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Add restore_position=False to organize_stream. When true, save tell() and restore seek() in finally including parse failure; require a seekable stream and propagate seek/tell errors. Never close it. Default consuming behavior remains."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 39 exercises optionally restore stream cursor on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 39 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 40,
+      "title": "Expose a stable parse-error type",
+      "requirement": "Expose SourceError(SyntaxError). organize and wrappers using it now raise SourceError for syntax errors, chaining the original SyntaxError. Valid behavior and direct inspection API exceptions are unchanged.",
+      "one_behavior_delta": "Expose a stable parse-error type",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Expose SourceError(SyntaxError). organize and wrappers using it now raise SourceError for syntax errors, chaining the original SyntaxError. Valid behavior and direct inspection API exceptions are unchanged."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 40 exercises expose a stable parse-error type on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 40 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    },
+    {
+      "round": 41,
+      "title": "Read explicitly encoded source files",
+      "requirement": "Add encoding=\"utf-8\" keyword to read_organized. Decode with exactly the requested Python codec before organizing; preserve newline bytes and leave the original file untouched. Do not infer codecs from cookies or silently fall back.",
+      "one_behavior_delta": "Read explicitly encoded source files",
+      "preconditions": [
+        "All earlier APIs remain available. Input is syntactically valid Python unless this round specifies a parse error."
+      ],
+      "observable_examples": [
+        "Add encoding=\"utf-8\" keyword to read_organized. Decode with exactly the requested Python codec before organizing; preserve newline bytes and leave the original file untouched. Do not infer codecs from cookies or silently fall back."
+      ],
+      "errors_side_effects": [
+        "Unsupported input shapes in the current bounded domain raise ValueError before modification. Explicit unsupported-preservation rounds return those constructs byte-for-byte. Source text is never executed.",
+        "All sorting is lexical; callers are responsible for import-order side effects."
+      ],
+      "public_discriminator": "Round 41 exercises read explicitly encoded source files on concrete Python source and observes output or API result.",
+      "private_discriminator": "The preceding prefix rejects this newly supported input or lacks its API/option; round 41 produces the specified output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt15-isort-api-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt15.py:6-17"
+      ],
+      "reference_feasibility": "Small standard-library AST/token-coordinate organizer extension or direct wrapper on the established source transformation.",
+      "difficulty_risk": "low: one bounded input shape, transformation option or wrapper per round."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add organize(..., strict=False) and UnsupportedImportError(ValueError, .spans): strict=True raises when unsupported_spans(source) is non-empty (spans equal to it), forwarded by needs_organizing, diff, organize_result, organize_stream, write_organized, read_organized and organize_file with no write/modification on failure; SourceError keeps precedence; strict must be a bool.",
+      "independent_behavior": "A strict policy must pass through organize and every wrapper, agree with unsupported_spans, and keep stream/file side-effect rules on failure.",
+      "base_precondition": "Canonical41 importtidy with all 41 APIs and options.",
+      "gold_discriminator": "Strict mode reuses the barrier detection in every wrapper and leaves files and streams untouched on rejection.",
+      "partial_mutant": "Treat only star imports as unsupported, or enforce strict in organize but not in the wrappers/side-effect paths.",
+      "public_behavior": "A strict policy must pass through organize and every wrapper, agree with unsupported_spans, and keep stream/file side-effect rules on failure.",
+      "regression_scope": "Existing organizer source, file, stream and inspection behavior.",
+      "api": "Add organize(..., strict=False) and UnsupportedImportError(ValueError, .spans): strict=True raises when unsupported_spans(source) is non-empty (spans equal to it), forwarded by needs_organizing, diff, organize_result, organize_stream, write_organized, read_organized and organize_file with no write/modification on failure; SourceError keeps precedence; strict must be a bool."
+    },
+    {
+      "future": 2,
+      "requirement": "Add find_imports(..., include_sections=False, first_party=()): rows gain section in {'future','stdlib','third_party','first_party'} using the round-24 classification (future, then stdlib roots, then relative or first_party root, else third party), composing with module_prefix/include_names/include_lines and agreeing with organize(group=True, first_party=...).",
+      "independent_behavior": "Inspection reports the same section classification that organize uses for grouping, for every statement kind.",
+      "base_precondition": "Canonical41 importtidy with all 41 APIs and options.",
+      "gold_discriminator": "Inspection and organizer grouping must share one section classification and the inspection pipeline must carry it through all row options.",
+      "partial_mutant": "Classify only plain imports, or ignore relative/future/star rows and the existing row options.",
+      "public_behavior": "Inspection reports the same section classification that organize uses for grouping, for every statement kind.",
+      "regression_scope": "Existing organizer source, file, stream and inspection behavior.",
+      "api": "Add find_imports(..., include_sections=False, first_party=()): rows gain section in {'future','stdlib','third_party','first_party'} using the round-24 classification (future, then stdlib roots, then relative or first_party root, else third party), composing with module_prefix/include_names/include_lines and agreeing with organize(group=True, first_party=...)."
+    },
+    {
+      "future": 3,
+      "requirement": "Add organize_files(paths, *, encoding='utf-8', dry_run=False, **options) -> list[bool]: read and organize every file first, write changed files (explicit codec, newline bytes preserved) only if all succeeded; dry_run writes nothing; the first failing path's error propagates and nothing is written; unchanged files are never rewritten.",
+      "independent_behavior": "A batch rewrite validates every file before writing, honors the codec, dry-run and options, and never partially applies.",
+      "base_precondition": "Canonical41 importtidy with all 41 APIs and options.",
+      "gold_discriminator": "Batch organizing reuses the read/organize/write pipeline with codec, dry-run and options without partial writes.",
+      "partial_mutant": "Write each file as soon as it is organized, or ignore dry_run/encoding/options.",
+      "public_behavior": "A batch rewrite validates every file before writing, honors the codec, dry-run and options, and never partially applies.",
+      "regression_scope": "Existing organizer source, file, stream and inspection behavior.",
+      "api": "Add organize_files(paths, *, encoding='utf-8', dry_run=False, **options) -> list[bool]: read and organize every file first, write changed files (explicit codec, newline bytes preserved) only if all succeeded; dry_run writes nothing; the first failing path's error propagates and nothing is written; unchanged files are never rewritten."
+    },
+    {
+      "future": 4,
+      "requirement": "Add organize(..., merge_from=False): with True, from-import statements of the same exact module text inside one contiguous supported block (no trailing comment, not __future__) merge into one statement with the union of (name, alias) pairs sorted per round 17, rendered/wrapped/sectioned like any other from-import; boundaries are never crossed; forwarded by every wrapper; merge_from must be a bool.",
+      "independent_behavior": "A merge policy changes how repeated from-imports render, wrap, group and deduplicate, and must flow through every wrapper.",
+      "base_precondition": "Canonical41 importtidy with all 41 APIs and options.",
+      "gold_discriminator": "Merging must go through block detection, rendering, wrapping, sectioning and every wrapper without crossing boundaries.",
+      "partial_mutant": "Merge only simple one-line statements of one block, or merge across boundaries/commented statements.",
+      "public_behavior": "A merge policy changes how repeated from-imports render, wrap, group and deduplicate, and must flow through every wrapper.",
+      "regression_scope": "Existing organizer source, file, stream and inspection behavior.",
+      "api": "Add organize(..., merge_from=False): with True, from-import statements of the same exact module text inside one contiguous supported block (no trailing comment, not __future__) merge into one statement with the union of (name, alias) pairs sorted per round 17, rendered/wrapped/sectioned like any other from-import; boundaries are never crossed; forwarded by every wrapper; merge_from must be a bool."
+    },
+    {
+      "future": 5,
+      "requirement": "Add organize(..., ignore_case=False): with True, plain modules, comma aliases, from-import modules and from-import names order by (casefold, original) instead of original text; sections/first_party/stdlib matching stay exact and case-sensitive; forwarded by every wrapper; ignore_case must be a bool.",
+      "independent_behavior": "An ordering policy must apply at every sorting site of organize and through every wrapper while classification stays exact.",
+      "base_precondition": "Canonical41 importtidy with all 41 APIs and options.",
+      "gold_discriminator": "Case-insensitive ordering must reach every sort site and wrapper while section classification remains case-sensitive.",
+      "partial_mutant": "Fold only plain-import module order, leaving alias, from-module and from-name ordering case-sensitive.",
+      "public_behavior": "An ordering policy must apply at every sorting site of organize and through every wrapper while classification stays exact.",
+      "regression_scope": "Existing organizer source, file, stream and inspection behavior.",
+      "api": "Add organize(..., ignore_case=False): with True, plain modules, comma aliases, from-import modules and from-import names order by (casefold, original) instead of original text; sections/first_party/stdlib matching stay exact and case-sensitive; forwarded by every wrapper; ignore_case must be a bool."
+    }
+  ],
+  "review_status": "qualified"
+}

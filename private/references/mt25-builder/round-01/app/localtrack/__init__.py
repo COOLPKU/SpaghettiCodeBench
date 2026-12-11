@@ -1,0 +1,72 @@
+"""Root-confined local file tracking, using SHA-256 and ordinary JSON metadata."""
+from pathlib import Path
+import hashlib
+import json
+import shutil
+
+def _json_bytes(value):
+    return (json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8')
+
+def _hash(path):
+    digest = hashlib.sha256()
+    with path.open('rb') as source:
+        while True:
+            chunk = source.read(1024 * 1024)
+            if not chunk:
+                break
+            digest.update(chunk)
+    return digest.hexdigest()
+
+def _write(path, payload):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if isinstance(payload, Path):
+        with payload.open('rb') as source, path.open('wb') as output:
+            shutil.copyfileobj(source, output, 1024 * 1024)
+    else:
+        path.write_bytes(payload)
+
+class Tracker:
+
+    def __init__(self, root):
+        self.root = Path(root).resolve()
+        if not self.root.is_dir():
+            raise ValueError('root must be an existing directory')
+
+    def _resolve(self, value, internal=False):
+        path = Path(value)
+        resolved = (self.root / path).resolve()
+        return resolved
+
+    def _name(self, path):
+        return path.relative_to(self.root).as_posix()
+
+    def _state(self, kind, name):
+        return self._resolve('.track/' + kind + '/' + name + '.json', internal=True)
+
+    def add(self, targets):
+        candidates = list(targets)
+        selected = []
+        for target in candidates:
+            path = self._resolve(target)
+            selected.append(path)
+        names = [self._name(path) for path in selected]
+        outputs = {}
+        records = self._stage(selected, names, outputs)
+        result = records
+        for (destination, payload) in outputs.items():
+            _write(destination, payload)
+        return result
+
+    def _stage(self, selected, names, outputs):
+        records = []
+        for (path, name) in zip(selected, names):
+            if not path.is_file():
+                raise ValueError('target is not a regular file: ' + name)
+            digest = _hash(path)
+            cache = self._resolve('.track/cache/' + digest, internal=True)
+            stage = self._state('stages', name)
+            record = {'path': name, 'digest': digest}
+            outputs[cache] = path
+            outputs[stage] = _json_bytes(record)
+            records.append(record)
+        return records

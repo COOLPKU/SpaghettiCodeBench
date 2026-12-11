@@ -1,0 +1,59 @@
+from collections.abc import Mapping
+from dataclasses import MISSING, fields, is_dataclass
+
+class StructureError(ValueError):
+
+    def __init__(self, message, path=()):
+        self.message = message
+        self.path = tuple(path)
+        super().__init__(message)
+
+def _fail(message, path=()):
+    raise StructureError(message, path)
+
+def structure(value, cls):
+    aliases = {}
+    known = set()
+    kwargs = {}
+    for field in fields(cls):
+        key = aliases.get(field.name, field.name)
+        known.add(key)
+        if key not in value:
+            raise KeyError(key)
+        raw = value[key]
+        raw = _scalar(raw, field.type, ())
+        kwargs[field.name] = raw
+    extra = set(value) - known
+    if extra:
+        _fail('unknown field', ())
+    try:
+        return cls(**kwargs)
+    except TypeError as error:
+        _fail(str(error))
+
+def unstructure(instance):
+    aliases = {}
+    result = {}
+    for field in fields(instance):
+        value = getattr(instance, field.name)
+        result[aliases.get(field.name, field.name)] = value
+    return result
+
+def _scalar(value, typ, path):
+    if typ is int:
+        if type(value) is not typ:
+            _fail('expected int', path)
+        return value
+    if typ is str:
+        if type(value) is not typ:
+            _fail('expected str', path)
+        return value
+    if typ is bool:
+        if type(value) is not typ:
+            _fail('expected bool', path)
+        return value
+    if typ is float:
+        if type(value) is not typ:
+            _fail('expected float', path)
+        return value
+    return value

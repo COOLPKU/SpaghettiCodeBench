@@ -1,0 +1,11 @@
+# Round 6: Boolean formatting flag
+
+force_single_line defaults to False and accepts only real booleans; other types are rejected.
+
+Preserve all earlier published behavior. Implement this in the product namespace `isortconfig`. Use only the Python standard library; do not import the original upstream product.
+
+Examples:
+- force_single_line is False; 1 and 'false' raise ValueError
+
+Errors and side effects:
+- ValueError for non-boolean explicit input.

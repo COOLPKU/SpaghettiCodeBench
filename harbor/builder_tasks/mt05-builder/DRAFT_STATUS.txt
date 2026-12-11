@@ -1,0 +1,1 @@
+Draft / unqualified. No model runs or build/test qualification have been performed. Evaluator-only tests and ASGI adapter are not builder-visible product code.

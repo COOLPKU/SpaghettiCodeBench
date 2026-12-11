@@ -1,0 +1,273 @@
+package registry
+
+import (
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+)
+
+// Stage identifies a version's lifecycle position.
+type Stage string
+
+const (
+	StageDevelopment Stage = "development"
+)
+
+// Model is a registered model and its ordered version history.
+type Model struct {
+	Name        string    `json:"name"`
+	Framework   string    `json:"framework"`
+	Description string    `json:"description"`
+	Tags        []string  `json:"tags"`
+	Versions    []Version `json:"versions"`
+}
+
+// Version is one immutable-numbered model snapshot.
+type Version struct {
+	Number int `json:"number"`
+	Stage Stage `json:"stage"`
+	Metrics     map[string]float64 `json:"metrics"`
+	Tags        []string           `json:"tags"`
+	ModelConfig map[string]any     `json:"model_config"`
+}
+
+
+
+// Registry owns model records persisted below one data directory.
+type Registry struct {
+	dir    string
+	models map[string]Model
+}
+
+func copyStringSlice(in []string) []string {
+	out := make([]string, len(in))
+	copy(out, in)
+	return out
+}
+
+func copyFloatMap(in map[string]float64) map[string]float64 {
+	out := make(map[string]float64, len(in))
+	for key, value := range in {
+		out[key] = value
+	}
+	return out
+}
+
+func copyAny(value any) any {
+	switch typed := value.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(typed))
+		for key, item := range typed {
+			out[key] = copyAny(item)
+		}
+		return out
+	case map[string]string:
+		out := make(map[string]string, len(typed))
+		for key, item := range typed {
+			out[key] = item
+		}
+		return out
+	case map[string]float64:
+		return copyFloatMap(typed)
+	case []any:
+		out := make([]any, len(typed))
+		for index, item := range typed {
+			out[index] = copyAny(item)
+		}
+		return out
+	case []string:
+		return copyStringSlice(typed)
+	case []float64:
+		out := make([]float64, len(typed))
+		copy(out, typed)
+		return out
+	default:
+		return value
+	}
+}
+
+func copyConfig(in map[string]any) map[string]any {
+	out := make(map[string]any, len(in))
+	for key, value := range in {
+		out[key] = copyAny(value)
+	}
+	return out
+}
+
+func copyVersion(version Version) Version {
+	return Version{
+		Number: version.Number,
+		Stage: version.Stage,
+		Metrics:     copyFloatMap(version.Metrics),
+		Tags:        copyStringSlice(version.Tags),
+		ModelConfig: copyConfig(version.ModelConfig),
+	}
+}
+
+func copyModel(model Model) Model {
+	versions := make([]Version, 0, len(model.Versions))
+	for _, version := range model.Versions {
+		versions = append(versions, copyVersion(version))
+	}
+	return Model{
+		Name:        model.Name,
+		Framework:   model.Framework,
+		Description: model.Description,
+		Tags:        copyStringSlice(model.Tags),
+		Versions:    versions,
+	}
+}
+
+func canonicalTags(tags []string) []string {
+	seen := make(map[string]struct{}, len(tags))
+	out := make([]string, 0, len(tags))
+	for _, tag := range tags {
+		if _, exists := seen[tag]; exists {
+			continue
+		}
+		seen[tag] = struct{}{}
+		out = append(out, tag)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func modelPath(dir, name string) string {
+	return filepath.Join(dir, hex.EncodeToString([]byte(name))+".json")
+}
+
+func (r *Registry) saveModel(model Model) error {
+	data, err := json.Marshal(model)
+	if err != nil {
+		return fmt.Errorf("registry: encode model %q: %w", model.Name, err)
+	}
+	temp, err := os.CreateTemp(r.dir, ".model-*.tmp")
+	if err != nil {
+		return fmt.Errorf("registry: create temporary model record: %w", err)
+	}
+	tempPath := temp.Name()
+	if _, err := temp.Write(data); err != nil {
+		temp.Close()
+		os.Remove(tempPath)
+		return fmt.Errorf("registry: write model %q: %w", model.Name, err)
+	}
+	if err := temp.Close(); err != nil {
+		os.Remove(tempPath)
+		return fmt.Errorf("registry: close model %q: %w", model.Name, err)
+	}
+	if err := os.Rename(tempPath, modelPath(r.dir, model.Name)); err != nil {
+		os.Remove(tempPath)
+		return fmt.Errorf("registry: persist model %q: %w", model.Name, err)
+	}
+	return nil
+}
+
+func (r *Registry) load() error {
+	entries, err := os.ReadDir(r.dir)
+	if err != nil {
+		return fmt.Errorf("registry: read data directory: %w", err)
+	}
+	for _, entry := range entries {
+		if entry.IsDir() || filepath.Ext(entry.Name()) != ".json" {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(r.dir, entry.Name()))
+		if err != nil {
+			continue
+		}
+		var model Model
+		if err := json.Unmarshal(data, &model); err != nil {
+			continue
+		}
+		r.models[model.Name] = model
+	}
+	return nil
+}
+
+// NewRegistry opens a registry rooted at dataDir.
+func NewRegistry(dataDir string) (*Registry, error) {
+	if dataDir == "" {
+		return nil, fmt.Errorf("registry: data directory is required")
+	}
+	if err := os.MkdirAll(dataDir, 0o755); err != nil {
+		return nil, fmt.Errorf("registry: create data directory: %w", err)
+	}
+	registry := &Registry{dir: dataDir, models: make(map[string]Model)}
+	if err := registry.load(); err != nil {
+		return nil, err
+	}
+	return registry, nil
+}
+
+// RegisterModel persists one new model record.
+func (r *Registry) RegisterModel(name, framework, description string, tags []string) error {
+	if _, exists := r.models[name]; exists {
+		return fmt.Errorf("registry: model %q already exists", name)
+	}
+	model := Model{
+		Name:        name,
+		Framework:   framework,
+		Description: description,
+		Tags:        copyStringSlice(tags),
+		Versions:    []Version{},
+	}
+	if err := r.saveModel(model); err != nil {
+		return err
+	}
+	r.models[name] = model
+	return nil
+}
+
+// GetModel returns a detached model snapshot.
+func (r *Registry) GetModel(name string) (Model, error) {
+	model, exists := r.models[name]
+	if !exists {
+		return Model{}, fmt.Errorf("registry: model %q not found", name)
+	}
+	out := copyModel(model)
+	sort.Slice(out.Versions, func(left, right int) bool {
+		return out.Versions[left].Number > out.Versions[right].Number
+	})
+	return out, nil
+}
+
+// CreateVersion appends the next numbered version to an existing model.
+func (r *Registry) CreateVersion(modelName string, metrics map[string]float64, tags []string, modelConfig map[string]any) (Version, error) {
+	model, exists := r.models[modelName]
+	if !exists {
+		return Version{}, fmt.Errorf("registry: model %q not found", modelName)
+	}
+	number := 1
+	for _, version := range model.Versions {
+		if version.Number >= number {
+			number = version.Number + 1
+		}
+	}
+	version := Version{
+		Number: number,
+		Stage:  StageDevelopment,
+		Tags: canonicalTags(tags),
+		Metrics:     copyFloatMap(metrics),
+		ModelConfig: copyConfig(modelConfig),
+	}
+	next := copyModel(model)
+	next.Versions = append(next.Versions, version)
+	if err := r.saveModel(next); err != nil {
+		return Version{}, err
+	}
+	r.models[modelName] = next
+	return copyVersion(version), nil
+}
+
+
+
+
+
+
+
+
+
+

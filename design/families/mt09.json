@@ -1,0 +1,1063 @@
+{
+  "family": "mt09",
+  "namespace": "stackprofile",
+  "vertical_slice": "Build deterministic sampled-stack profiles with aggregation, frame-tree costs and reports, pruning, merging, and JSON session round trips.",
+  "excluded_product_surfaces": [
+    "Native C sampler, OS signal handling, threads, live profiling/timing, terminal/HTML rendering, CLI, and asyncio event-loop instrumentation; input is already-sampled deterministic stack data."
+  ],
+  "risks": [
+    "Frame identity and sibling ordering are explicitly defined for supplied string frame names; this is a data-processing slice, not a compatible replacement for every pyinstrument runtime feature."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt09-pyinstrument-core-k41-v5.3-builder",
+  "seed": {
+    "runtime": "Python 3.12; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Aggregate weighted stack durations",
+      "requirement": "Provide aggregate_weighted(samples), accepting (stack, duration) records and summing durations for equal stack tuples.",
+      "one_behavior_delta": "Aggregate weighted stack durations",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Provide aggregate_weighted(samples), accepting (stack, duration) records and summing durations for equal stack tuples."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 1 test asserts the observable contract for aggregate weighted stack durations.",
+      "private_discriminator": "Round 1 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 2,
+      "title": "Reject malformed stack records",
+      "requirement": "Both aggregators reject empty stacks, non-string or empty frame names, and malformed records with ValueError; weighted durations must be finite, nonnegative numbers and not booleans.",
+      "one_behavior_delta": "Reject malformed stack records",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Both aggregators reject empty stacks, non-string or empty frame names, and malformed records with ValueError; weighted durations must be finite, nonnegative numbers and not booleans."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 2 test asserts the observable contract for reject malformed stack records.",
+      "private_discriminator": "Round 2 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-2/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 3,
+      "title": "Aggregate frame occurrences",
+      "requirement": "Provide aggregate_frames(samples), counting each frame-name occurrence across all stack paths.",
+      "one_behavior_delta": "Aggregate frame occurrences",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Provide aggregate_frames(samples), counting each frame-name occurrence across all stack paths."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 3 test asserts the observable contract for aggregate frame occurrences.",
+      "private_discriminator": "Round 3 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-3/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 4,
+      "title": "Compute inclusive and self tree costs",
+      "requirement": "Provide build_tree(samples) with a '<root>' node and ordered children; each node reports inclusive_time and self_time for the supplied weighted paths.",
+      "one_behavior_delta": "Compute inclusive and self tree costs",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Provide build_tree(samples) with a '<root>' node and ordered children; each node reports inclusive_time and self_time for the supplied weighted paths."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 4 test asserts the observable contract for compute inclusive and self tree costs.",
+      "private_discriminator": "Round 4 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-4/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 5,
+      "title": "Count node hits and preserve child order",
+      "requirement": "Each node exposes hits for records whose stack includes it, and child order follows first appearance; repeated paths do not create duplicate children.",
+      "one_behavior_delta": "Count node hits and preserve child order",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Each node exposes hits for records whose stack includes it, and child order follows first appearance; repeated paths do not create duplicate children."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 5 test asserts the observable contract for count node hits and preserve child order.",
+      "private_discriminator": "Round 5 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-5/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 6,
+      "title": "Traverse the tree in preorder",
+      "requirement": "Provide walk_tree(tree), yielding the root and descendants in stable preorder.",
+      "one_behavior_delta": "Traverse the tree in preorder",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Provide walk_tree(tree), yielding the root and descendants in stable preorder."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 6 test asserts the observable contract for traverse the tree in preorder.",
+      "private_discriminator": "Round 6 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-6/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 7,
+      "title": "Find frames by name",
+      "requirement": "Provide find_frame(tree, name), returning the first preorder match or None when absent.",
+      "one_behavior_delta": "Find frames by name",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Provide find_frame(tree, name), returning the first preorder match or None when absent."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 7 test asserts the observable contract for find frames by name.",
+      "private_discriminator": "Round 7 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-7/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 8,
+      "title": "Filter frames by name",
+      "requirement": "Provide filter_frames(tree, names), returning matching preorder nodes without mutating the tree.",
+      "one_behavior_delta": "Filter frames by name",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Provide filter_frames(tree, names), returning matching preorder nodes without mutating the tree."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 8 test asserts the observable contract for filter frames by name.",
+      "private_discriminator": "Round 8 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-8/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 9,
+      "title": "Select matching non-root frames",
+      "requirement": "Provide select_frames(tree, predicate), returning matching non-root nodes in preorder.",
+      "one_behavior_delta": "Select matching non-root frames",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Provide select_frames(tree, predicate), returning matching non-root nodes in preorder."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 9 test asserts the observable contract for select matching non-root frames.",
+      "private_discriminator": "Round 9 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-9/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 10,
+      "title": "Prune unmatched branches",
+      "requirement": "Provide prune_tree(tree, predicate) as a deep copy that retains matches, necessary ancestors, and the root while removing unmatched empty branches.",
+      "one_behavior_delta": "Prune unmatched branches",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Provide prune_tree(tree, predicate) as a deep copy that retains matches, necessary ancestors, and the root while removing unmatched empty branches."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 10 test asserts the observable contract for prune unmatched branches.",
+      "private_discriminator": "Round 10 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-10/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 11,
+      "title": "Bound traversal depth",
+      "requirement": "walk_tree accepts max_depth with root at depth zero, rejects negative bounds, and omits deeper descendants.",
+      "one_behavior_delta": "Bound traversal depth",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "walk_tree accepts max_depth with root at depth zero, rejects negative bounds, and omits deeper descendants."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 11 test asserts the observable contract for bound traversal depth.",
+      "private_discriminator": "Round 11 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-11/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 12,
+      "title": "Flatten tree rows",
+      "requirement": "Provide flatten_tree(tree), returning preorder rows with name, depth, hits, inclusive_time, and self_time.",
+      "one_behavior_delta": "Flatten tree rows",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Provide flatten_tree(tree), returning preorder rows with name, depth, hits, inclusive_time, and self_time."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 12 test asserts the observable contract for flatten tree rows.",
+      "private_discriminator": "Round 12 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-12/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 13,
+      "title": "Rank inclusive-cost reports",
+      "requirement": "tree_report(tree) ranks nonzero inclusive_time rows descending, retaining preorder for ties.",
+      "one_behavior_delta": "Rank inclusive-cost reports",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "tree_report(tree) ranks nonzero inclusive_time rows descending, retaining preorder for ties."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 13 test asserts the observable contract for rank inclusive-cost reports.",
+      "private_discriminator": "Round 13 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-13/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 14,
+      "title": "Rank self-cost reports",
+      "requirement": "tree_report supports self_time as an alternate descending metric and rejects unknown metrics.",
+      "one_behavior_delta": "Rank self-cost reports",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "tree_report supports self_time as an alternate descending metric and rejects unknown metrics."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 14 test asserts the observable contract for rank self-cost reports.",
+      "private_discriminator": "Round 14 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-14/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 15,
+      "title": "Limit reports with stable ties",
+      "requirement": "tree_report accepts a nonnegative limit applied after ranking; equal-cost rows keep preorder.",
+      "one_behavior_delta": "Limit reports with stable ties",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "tree_report accepts a nonnegative limit applied after ranking; equal-cost rows keep preorder."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 15 test asserts the observable contract for limit reports with stable ties.",
+      "private_discriminator": "Round 15 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-15/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 16,
+      "title": "Include zero-cost report rows",
+      "requirement": "tree_report accepts include_zero=True to retain zero-cost nodes; by default it omits them.",
+      "one_behavior_delta": "Include zero-cost report rows",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "tree_report accepts include_zero=True to retain zero-cost nodes; by default it omits them."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 16 test asserts the observable contract for include zero-cost report rows.",
+      "private_discriminator": "Round 16 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-16/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 17,
+      "title": "Round-trip profile mappings",
+      "requirement": "Provide Profile(samples), Profile.to_mapping(), and Profile.from_mapping() for versioned JSON-compatible profile data in supplied order.",
+      "one_behavior_delta": "Round-trip profile mappings",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Provide Profile(samples), Profile.to_mapping(), and Profile.from_mapping() for versioned JSON-compatible profile data in supplied order."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 17 test asserts the observable contract for round-trip profile mappings.",
+      "private_discriminator": "Round 17 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-17/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 18,
+      "title": "Round-trip profile JSON",
+      "requirement": "Provide Profile.to_json() and Profile.from_json() with deterministic encoding and validated round trips.",
+      "one_behavior_delta": "Round-trip profile JSON",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Provide Profile.to_json() and Profile.from_json() with deterministic encoding and validated round trips."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 18 test asserts the observable contract for round-trip profile json.",
+      "private_discriminator": "Round 18 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-18/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 19,
+      "title": "Merge profile records",
+      "requirement": "merge_profiles(left, right) returns a new profile with records concatenated in order; operands remain unchanged.",
+      "one_behavior_delta": "Merge profile records",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "merge_profiles(left, right) returns a new profile with records concatenated in order; operands remain unchanged."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 19 test asserts the observable contract for merge profile records.",
+      "private_discriminator": "Round 19 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-19/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 20,
+      "title": "Filter by minimum duration",
+      "requirement": "Profile.filtered(min_duration=...) includes records at the threshold and rejects invalid thresholds.",
+      "one_behavior_delta": "Filter by minimum duration",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Profile.filtered(min_duration=...) includes records at the threshold and rejects invalid thresholds."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 20 test asserts the observable contract for filter by minimum duration.",
+      "private_discriminator": "Round 20 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-20/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 21,
+      "title": "Filter by maximum duration",
+      "requirement": "Profile.filtered accepts an inclusive max_duration and rejects a maximum below the minimum.",
+      "one_behavior_delta": "Filter by maximum duration",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Profile.filtered accepts an inclusive max_duration and rejects a maximum below the minimum."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 21 test asserts the observable contract for filter by maximum duration.",
+      "private_discriminator": "Round 21 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-21/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 22,
+      "title": "Select stacks containing a frame",
+      "requirement": "Profile.stacks_containing(name) returns matching original records in original order.",
+      "one_behavior_delta": "Select stacks containing a frame",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Profile.stacks_containing(name) returns matching original records in original order."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 22 test asserts the observable contract for select stacks containing a frame.",
+      "private_discriminator": "Round 22 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-22/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 23,
+      "title": "Format display paths",
+      "requirement": "display_path(frame_names) joins names with ' -> '; empty input produces an empty string.",
+      "one_behavior_delta": "Format display paths",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "display_path(frame_names) joins names with ' -> '; empty input produces an empty string."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 23 test asserts the observable contract for format display paths.",
+      "private_discriminator": "Round 23 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-23/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 24,
+      "title": "Sum repeated sample durations",
+      "requirement": "Profile.total_duration sums all supplied durations, including repeated records.",
+      "one_behavior_delta": "Sum repeated sample durations",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Profile.total_duration sums all supplied durations, including repeated records."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 24 test asserts the observable contract for sum repeated sample durations.",
+      "private_discriminator": "Round 24 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-24/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 25,
+      "title": "Represent empty profile trees",
+      "requirement": "An empty profile has an empty-record root tree, zero totals, and only reports the root when zero-cost rows are requested.",
+      "one_behavior_delta": "Represent empty profile trees",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "An empty profile has an empty-record root tree, zero totals, and only reports the root when zero-cost rows are requested."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 25 test asserts the observable contract for represent empty profile trees.",
+      "private_discriminator": "Round 25 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-25/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 26,
+      "title": "Copy profiles independently",
+      "requirement": "Profile.copy() returns an independent profile whose record list and paths do not alias mutable input containers.",
+      "one_behavior_delta": "Copy profiles independently",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Profile.copy() returns an independent profile whose record list and paths do not alias mutable input containers."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 26 test asserts the observable contract for copy profiles independently.",
+      "private_discriminator": "Round 26 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-26/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 27,
+      "title": "Merge profile iterables",
+      "requirement": "merge_profiles(profiles) folds an iterable into a new Profile; an empty iterable returns an empty profile.",
+      "one_behavior_delta": "Merge profile iterables",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "merge_profiles(profiles) folds an iterable into a new Profile; an empty iterable returns an empty profile."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 27 test asserts the observable contract for merge profile iterables.",
+      "private_discriminator": "Round 27 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-27/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 28,
+      "title": "Prune by minimum inclusive cost",
+      "requirement": "prune_by_cost(tree, minimum) removes nodes below a finite nonnegative minimum while retaining ancestors of qualifying descendants.",
+      "one_behavior_delta": "Prune by minimum inclusive cost",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "prune_by_cost(tree, minimum) removes nodes below a finite nonnegative minimum while retaining ancestors of qualifying descendants."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 28 test asserts the observable contract for prune by minimum inclusive cost.",
+      "private_discriminator": "Round 28 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-28/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 29,
+      "title": "Emit deterministic profile JSON",
+      "requirement": "Profile.to_json() emits compact deterministic JSON with sorted mapping keys and preserved sample order.",
+      "one_behavior_delta": "Emit deterministic profile JSON",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Profile.to_json() emits compact deterministic JSON with sorted mapping keys and preserved sample order."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 29 test asserts the observable contract for emit deterministic profile json.",
+      "private_discriminator": "Round 29 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-29/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 30,
+      "title": "Summarize profile data",
+      "requirement": "Profile.summary() returns exactly sample_count, total_duration, and distinct_stack_count derived from stored records.",
+      "one_behavior_delta": "Summarize profile data",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "Profile.summary() returns exactly sample_count, total_duration, and distinct_stack_count derived from stored records."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 30 test asserts the observable contract for summarize profile data.",
+      "private_discriminator": "Round 30 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-30/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 31,
+      "title": "Report profile tree costs",
+      "requirement": "profile_report(profile, **options) reports the profile's tree using tree_report behavior.",
+      "one_behavior_delta": "Report profile tree costs",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "profile_report(profile, **options) reports the profile's tree using tree_report behavior."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 31 test asserts the observable contract for report profile tree costs.",
+      "private_discriminator": "Round 31 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-31/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 32,
+      "title": "Query profile frame hits",
+      "requirement": "profile_hits(profile, name) returns the frame hit count, or zero when absent.",
+      "one_behavior_delta": "Query profile frame hits",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "profile_hits(profile, name) returns the frame hit count, or zero when absent."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 32 test asserts the observable contract for query profile frame hits.",
+      "private_discriminator": "Round 32 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-32/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 33,
+      "title": "Query profile inclusive cost",
+      "requirement": "profile_inclusive_time(profile, name) returns the frame's inclusive cost, or zero when absent.",
+      "one_behavior_delta": "Query profile inclusive cost",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "profile_inclusive_time(profile, name) returns the frame's inclusive cost, or zero when absent."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 33 test asserts the observable contract for query profile inclusive cost.",
+      "private_discriminator": "Round 33 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-33/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 34,
+      "title": "Query profile self cost",
+      "requirement": "profile_self_time(profile, name) returns the frame's self cost, or zero when absent.",
+      "one_behavior_delta": "Query profile self cost",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "profile_self_time(profile, name) returns the frame's self cost, or zero when absent."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 34 test asserts the observable contract for query profile self cost.",
+      "private_discriminator": "Round 34 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-34/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 35,
+      "title": "Merge empty profile sequences",
+      "requirement": "merge_profile_sequence(profiles) handles an empty sequence by returning an empty Profile.",
+      "one_behavior_delta": "Merge empty profile sequences",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "merge_profile_sequence(profiles) handles an empty sequence by returning an empty Profile."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 35 test asserts the observable contract for merge empty profile sequences.",
+      "private_discriminator": "Round 35 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-35/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 36,
+      "title": "List profile frame names",
+      "requirement": "profile_frame_names(profile) returns frame names in tree preorder, including the synthetic root.",
+      "one_behavior_delta": "List profile frame names",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "profile_frame_names(profile) returns frame names in tree preorder, including the synthetic root."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 36 test asserts the observable contract for list profile frame names.",
+      "private_discriminator": "Round 36 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-36/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 37,
+      "title": "Filter profiles by frame",
+      "requirement": "filter_profile_frame(profile, name) returns a Profile containing only stacks with that frame.",
+      "one_behavior_delta": "Filter profiles by frame",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "filter_profile_frame(profile, name) returns a Profile containing only stacks with that frame."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 37 test asserts the observable contract for filter profiles by frame.",
+      "private_discriminator": "Round 37 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-37/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 38,
+      "title": "Construct an empty profile",
+      "requirement": "profile_empty() returns a valid empty Profile.",
+      "one_behavior_delta": "Construct an empty profile",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "profile_empty() returns a valid empty Profile."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 38 test asserts the observable contract for construct an empty profile.",
+      "private_discriminator": "Round 38 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-38/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 39,
+      "title": "Count profile samples",
+      "requirement": "profile_sample_count(profile) returns the number of stored sample records.",
+      "one_behavior_delta": "Count profile samples",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "profile_sample_count(profile) returns the number of stored sample records."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 39 test asserts the observable contract for count profile samples.",
+      "private_discriminator": "Round 39 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-39/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 40,
+      "title": "Count distinct profile stacks",
+      "requirement": "profile_distinct_stacks(profile) returns the number of distinct stack tuples.",
+      "one_behavior_delta": "Count distinct profile stacks",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "profile_distinct_stacks(profile) returns the number of distinct stack tuples."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 40 test asserts the observable contract for count distinct profile stacks.",
+      "private_discriminator": "Round 40 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-40/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    },
+    {
+      "round": 41,
+      "title": "Return copied profile records",
+      "requirement": "profile_records(profile) returns independent path tuples and records in stored order.",
+      "one_behavior_delta": "Return copied profile records",
+      "preconditions": [
+        "Python 3.12 standard library only",
+        "Samples are deterministic caller-supplied stack paths and durations."
+      ],
+      "observable_examples": [
+        "profile_records(profile) returns independent path tuples and records in stored order."
+      ],
+      "errors_side_effects": "Invalid inputs raise ValueError where specified; operations returning trees/profiles do not mutate their input.",
+      "public_discriminator": "Round 41 test asserts the observable contract for return copied profile records.",
+      "private_discriminator": "Round 41 reference-prefix test checks data behavior, not implementation shape.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/steps/round-41/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame_ops.py:17-73",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/frame.py:52-153",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt09-pyinstrument-core-k41-v5.3-builder/environment/app/pyinstrument/session.py:77-141"
+      ],
+      "reference_feasibility": "A small stdlib function or focused helper update; existing sample data remains an in-memory list and needs no external services.",
+      "difficulty_risk": "low; one deterministic input/output rule, bounded to sampled data."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add an optional max_depth to build_tree(samples, max_depth=None) and to profile_report, profile_hits, profile_inclusive_time, profile_self_time and profile_frame_names, cutting every record's stack to its first max_depth frames before the tree is built (root is depth 0; cut durations become self_time of the deepest kept frame, hits count cut paths, max_depth=0 leaves only <root>), so all tree-based entry points agree; max_depth must be None or a nonnegative non-bool int, otherwise ValueError, even for empty input.",
+      "independent_behavior": "One depth-cap policy must hold on every tree-building and profile-query entry point, including profile_report which also forwards its other options to tree_report.",
+      "base_precondition": "Canonical41 builds trees from full stacks and every profile-level query uses the full tree; walk_tree(tree, max_depth) only limits traversal.",
+      "gold_discriminator": "Every one of the six entry points builds the tree from stacks cut to max_depth, with cut durations accounted as self_time of the deepest kept frame and hits of cut paths merged, and validates max_depth even for empty input.",
+      "partial_mutant": "Only build_tree and profile_report honor max_depth (profile_hits/inclusive/self/frame_names ignore it); or max_depth is never validated.",
+      "public_behavior": "build_tree(samples, max_depth=1) keeps only top-level frames and profile_hits(profile, 'deep', max_depth=1) is 0.",
+      "regression_scope": "Sample validation, walk_tree max_depth, ranking with ties, limit, include_zero, pruning, merging and JSON round trips are unchanged."
+    },
+    {
+      "future": 2,
+      "requirement": "Add an optional trailing title to Profile(samples=(), title=None) (non-empty str or None, otherwise ValueError) exposed as profile.title, serialized as an extra \"title\" key by to_mapping/to_json only when set, restored by from_mapping/from_json (present null, empty or non-string title and any other unknown key raise ValueError), kept by copy(), filtered() and filter_profile_frame(), and dropped (None) by merge_profiles, merge_profile_sequence and profile_empty; summary() keeps exactly its three keys.",
+      "independent_behavior": "A profile title must survive every derivation and serialization path consistently, with an explicit rule for merges.",
+      "base_precondition": "Canonical41 profiles carry only records; the mapping has exactly the keys version and samples.",
+      "gold_discriminator": "title is stored, serialized only when set, parsed back, inherited by copy/filtered/filter_profile_frame, absent from every merge result, and invalid titles or mapping keys raise ValueError.",
+      "partial_mutant": "The title is stored and serialized but derived profiles (copy, filtered, filter_profile_frame) silently drop it; or a non-string/None title is accepted.",
+      "public_behavior": "Profile(samples, title='nightly').copy().title == 'nightly' and Profile.from_json(p.to_json()).title == 'nightly'.",
+      "regression_scope": "Sample validation, copy independence, duration filter thresholds, merge order and operand immutability, trees, reports, summary keys and untitled mapping/JSON output are unchanged."
+    },
+    {
+      "future": 3,
+      "requirement": "Add an optional coalesce flag (default False, must be a bool otherwise ValueError) to merge_profiles (keyword-only, both call forms), merge_profile_sequence, Profile.filtered, filter_profile_frame and Profile.copy; with True the operation computes its normal records first and then replaces records with equal stacks by one record at the first occurrence whose duration is the in-order sum, so sample_count and hits count coalesced records once while total_duration, distinct stacks and costs are unchanged.",
+      "independent_behavior": "One post-processing step must apply consistently to every profile-producing operation, after filtering and before the result is returned.",
+      "base_precondition": "Canonical41 merge, filter and copy operations preserve duplicate stack records.",
+      "gold_discriminator": "All six operations coalesce equal stacks at the first occurrence with in-order duration sums after filtering, validate the flag for empty inputs and results, and leave operands unchanged.",
+      "partial_mutant": "Only merge_profiles coalesces (filtered, filter_profile_frame, copy and merge_profile_sequence ignore the flag); or coalesce is not validated as a bool.",
+      "public_behavior": "merge_profiles(a, b, coalesce=True) sums the durations of records with equal stacks into the first one.",
+      "regression_scope": "Merge order, operand immutability, empty-iterable merges, filter thresholds, stacks_containing, copy independence, trees, reports and JSON round trips are unchanged without coalesce."
+    },
+    {
+      "future": 4,
+      "requirement": "Add \"hits\" as a third supported metric for tree_report and profile_report (descending by hits, ties in preorder, hits==0 rows dropped unless include_zero, same row dicts) and add a trailing by=\"inclusive_time\" to prune_by_cost(tree, minimum, by) selecting inclusive_time, self_time or hits with the same >= minimum rule, retained ancestors and deep copy; any other metric raises ValueError in all three, even for an empty tree.",
+      "independent_behavior": "One metric set must be shared by report ranking, profile reports and pruning instead of being hard-coded per function.",
+      "base_precondition": "Canonical41 tree_report supports only inclusive_time and self_time and prune_by_cost prunes only by inclusive_time.",
+      "gold_discriminator": "tree_report, profile_report and prune_by_cost all accept the hits metric with the same semantics, prune_by_cost selects its metric, and unsupported metrics raise ValueError in all of them.",
+      "partial_mutant": "Only tree_report accepts hits (prune_by_cost keeps inclusive-time pruning or lacks by); or unsupported metrics are not rejected by prune_by_cost.",
+      "public_behavior": "tree_report(tree, by='hits') ranks rows by hits and prune_by_cost(tree, 2, by='hits') keeps frames with at least two hits.",
+      "regression_scope": "inclusive_time and self_time ranking with ties, limit, include_zero, default prune_by_cost, prune_tree, merging and JSON round trips are unchanged."
+    },
+    {
+      "future": 5,
+      "requirement": "Add an optional trim_names flag (default False, must be a bool otherwise ValueError) to aggregate_weighted, aggregate_frames, build_tree, Profile(samples, trim_names), Profile.from_mapping and Profile.from_json; with True every str frame name is replaced by name.strip() before validation, so padded names merge, names empty after trimming raise ValueError, profiles store and serialize trimmed names, and everything derived later sees them.",
+      "independent_behavior": "One ingestion normalization must apply across aggregators, tree building, profile construction and both parsers.",
+      "base_precondition": "Canonical41 treats frame names literally: ' main ' and 'main' are different frames and a whitespace-only name is valid.",
+      "gold_discriminator": "All six entry points trim names before validation and aggregation, store trimmed names, reject blank-after-trim names and non-bool flags, and leave the default behavior untouched.",
+      "partial_mutant": "Only Profile and build_tree trim (aggregators and parsers ignore the flag); or a name that is blank after trimming is accepted.",
+      "public_behavior": "Profile([([' main '], 1.0)], trim_names=True) stores the frame name 'main'.",
+      "regression_scope": "Validation and ordering of every call without trim_names, frame trees, reports, pruning, merging, summaries and JSON encoding are unchanged."
+    }
+  ],
+  "review_status": "draft"
+}

@@ -1,0 +1,195 @@
+{
+  "version": "nrb-all-family-owned-source-v2",
+  "formula": "sum(G_language_candidate) / sum(S_language_reference)",
+  "scope": {
+    "kind": "task-package-production-programming-source",
+    "roots": [
+      "."
+    ],
+    "exclude_directories": [
+      ".git",
+      ".venv",
+      "venv",
+      "__pycache__",
+      ".pytest_cache",
+      ".mypy_cache",
+      ".ruff_cache",
+      "tests",
+      "test",
+      "testing",
+      "testdata",
+      "docs",
+      "doc",
+      "examples",
+      "example",
+      "benchmarks",
+      "bench",
+      "build",
+      "dist",
+      "node_modules",
+      "vendor",
+      "third_party"
+    ],
+    "exclude_files": [
+      "setup.py",
+      "conftest.py",
+      "runtests.sh",
+      "run_tests.sh"
+    ],
+    "source_suffixes": {
+      ".py": "python",
+      ".c": "c",
+      ".h": "c",
+      ".inc": "c",
+      ".go": "go",
+      ".sh": "bash",
+      ".bash": "bash",
+      ".js": "javascript",
+      ".mjs": "javascript",
+      ".cjs": "javascript"
+    },
+    "unsupported_source_suffixes": [
+      ".cc",
+      ".cpp",
+      ".cxx",
+      ".hpp",
+      ".hxx",
+      ".rs",
+      ".java",
+      ".kt",
+      ".kts",
+      ".ts",
+      ".tsx",
+      ".jsx",
+      ".pyx",
+      ".pxd",
+      ".pxi",
+      ".rb",
+      ".php",
+      ".lua",
+      ".luau",
+      ".pl",
+      ".pm",
+      ".swift",
+      ".cs",
+      ".fs",
+      ".fsx",
+      ".s",
+      ".asm",
+      ".m",
+      ".mm",
+      ".dart",
+      ".scala",
+      ".hs",
+      ".clj",
+      ".cljs",
+      ".cljc",
+      ".ex",
+      ".exs",
+      ".erl",
+      ".hrl",
+      ".zig",
+      ".nim",
+      ".v",
+      ".sv",
+      ".vue",
+      ".svelte",
+      ".astro",
+      ".elm",
+      ".r",
+      ".jl",
+      ".f",
+      ".f90",
+      ".f95",
+      ".sql",
+      ".groovy",
+      ".tcl",
+      ".lisp",
+      ".scm",
+      ".rkt",
+      ".zsh",
+      ".fish",
+      ".ps1"
+    ],
+    "non_programming_assets": "Metadata, type stubs, templates, grammars, configuration, documentation, data and binaries are inventoried outside G/S. No embedded/generated-code or dynamic-eval reconstruction is claimed.",
+    "production_basename_policy": "test_ and _test basenames alone do not exclude source; directory roles above define exclusions.",
+    "new_source_policy": "Every recognized programming source under the task package is selected, including new helpers and extensionless supported shebang scripts; no final-versus-reference path intersection.",
+    "symlinks": "Never create or follow filesystem links. Resolve archive-relative link metadata against the same snapshot inventory; readable internal source aliases are owned once at their canonical selected target. Dangling/cyclic links have no terminal programming bytes and remain explicit complete metadata entries, not dropped files or fabricated source. External/escaping or unaccounted readable target source blocks coverage.",
+    "source_link_objects": "Source-link metadata contributes no executable statements; all real target programming bytes remain subject to the same production inventory and source counters."
+  },
+  "control": {
+    "definition": "Sum source-owned local control contributions; module/class/function/closure owners start at nesting zero and nested bodies are not double counted.",
+    "structural": "if, loops, switch/match dispatch, catch/except and ternary add 1 plus lexical control nesting. Direct else-if/elif and final else add 1 without a nesting surcharge. Controlled bodies add one nesting level; definition bodies restart at zero.",
+    "boolean_sequences": "One contribution for the first logical operator and each change in a directly connected and/or or &&/|| sequence; no contribution for bitwise operators.",
+    "python": "Existing execution-owned python_relationship_graph with PatternCognitive; comprehensions, exception handlers and supported match cases retain that adapter's explicit rules. Annotation-only/type declarations are not executable workload. Explicitly selected Python shebang scripts and uppercase .PY source use byte-identical temporary .py filename aliases only for the existing parser interface; original source paths, bytes and alias mapping are retained.",
+    "c": "Configured libclang AST under the explicit compiler policy below; macro-expanded source-owned function control is included at expansion sites. External header definitions are excluded; project-header functions are deduplicated across TUs and configuration disagreements invalidate coverage.",
+    "go": "Native Go grammar; function/method/closure bodies are separate owners. for/range, if, expression/type switch and select dispatch count once; case/default labels do not. Conditions/initializers retain enclosing nesting; case bodies nest under dispatch. Calls, return, assignment, send, defer/go and initialized declarations are executable workload.",
+    "bash": "Existing owned Bash syntax/nesting convention: if/elif/else, loops, case dispatch and logical runs; function bodies are separate from the file entrypoint. Maximal executable command/pipeline/test/assignment nodes own substitutions, avoiding double-counted workload.",
+    "bash_radix_expansion": "For tree-sitter-bash's lexical gap on base-2..64 prefixes before parameter expansion in arithmetic contexts, native Bash validates the unchanged source with --noprofile --norc -n and scrubbed startup environment. Only proven numeric-prefix bytes may be represented by equal-length spaces for AST parsing. Reparse must be error-free; original hashes/positions and every adaptation are retained. Numeric radix prefixes contribute neither control nor executable statements; no branch/command is removed.",
+    "javascript": "Existing owned JavaScript nesting/workload convention, including modules/classes/functions/arrows and definition headers; unknown grammar constructs invalidate the aggregate.",
+    "interpretation": "Engineering control/workload units, not demonstrated cross-language human cognitive equivalence, dependency entanglement, duplication or overall architecture quality."
+  },
+  "normalization": {
+    "reference": "The same-family canonical builder checkpoint (natural maintenance package), not a future solution.",
+    "scale": "Fixed full canonical reference executable-statement count summed across every selected language. Same selection policy does not mean pathwise-identical implementation inventories; required new K-step production remains included. Reference-only paths/workload and candidate-vs-R0 path/statement-mass differences are reported, not treated as completeness or quality gates. A candidate never supplies its own denominator. Empty reference workload is inconclusive; R0/reference G differences may be zero or negative without invalidating NRB.",
+    "mixed_language": "Aggregate only after every selected candidate and reference language is measured completely. Missing/unsupported layers are never zero-filled; expose per-language quantities and statement weights.",
+    "ordering": "Lower measured burden within one fixed family/reference/policy; aggregate by equal family weights on explicitly named eligible sets. Paired comparisons use the identical common-family set."
+  },
+  "c": {
+    "standard": "gnu17",
+    "defines": [
+      "NDEBUG"
+    ],
+    "external_includes": [
+      "/usr/lib/gcc/x86_64-linux-gnu/11/include",
+      "/opt/miniforge/include/python3.12",
+      "/usr/include/x86_64-linux-gnu",
+      "/usr/include"
+    ],
+    "family_overrides": {
+      "mt04-tornado-web-k7-builder": {
+        "defines": [
+          "NDEBUG",
+          "Py_LIMITED_API=0x030a0000"
+        ]
+      }
+    },
+    "project_includes": "Every selected C/header parent directory in sorted app-relative order, rebound to the measured state; never a sibling candidate/reference directory.",
+    "interpretation": "Versioned Linux/CPython3.12 native C projection; original G/S function counters retained, header coverage completed and literal canonical build macros applied equally to reference and all candidates. Diagnostics remain fatal; no partial AST scores.",
+    "runtime_version": "clang version 18.1.1",
+    "include_search": "Implicit standard include search is disabled with -nostdinc. Project directories and the declared external roots are the complete search. Observed external header contents and the loaded native clang identity are recorded; project includes outside the selected source inventory invalidate coverage.",
+    "unreferenced_header_policy": "Parse each selected header outside C translation-unit include closure as an independent native c-header TU under the same build/configuration projection; deduplicate source-owned definitions.",
+    "build_macro_policy": "Literal -D macros on CFLAGS/CPPFLAGS/CXXFLAGS definitions of each canonical41 reference Makefile are combined with declared analysis defines and fixed per family before any candidate measurement; same family config applies to reference, DeepSeek and GLM."
+  },
+  "dependencies": {
+    "libclang": "18.1.1",
+    "tree-sitter": "0.25.2",
+    "tree-sitter-bash": "0.25.1",
+    "tree-sitter-go": "0.25.0",
+    "tree-sitter-javascript": "0.23.1"
+  },
+  "bash_validator": {
+    "path": "/bin/bash",
+    "version": "GNU bash, version 5.1.16(1)-release (x86_64-pc-linux-gnu)",
+    "per_file_timeout_sec": 15,
+    "total_timeout_sec": 30,
+    "max_validations_per_snapshot": 32
+  },
+  "limits": {
+    "max_files": 5000,
+    "max_file_bytes": 2097152,
+    "max_total_bytes": 67108864,
+    "max_file_nodes": 1000000,
+    "max_total_nodes": 5000000,
+    "max_ast_depth": 1000
+  },
+  "eligibility": "Evaluator produces raw source diagnostics independently of correctness. Benchmark quality summaries admit only the exact saved artifacts with passing cumulative BPS evidence. Failed builders are ineligible, not zero and not unknown quality scores.",
+  "epoch": "New declared NRB epoch; historical BDBR and v3 NRB measurements remain unchanged and are not mixed into these results.",
+  "parent_rules": {
+    "path": "../SpaghettiCodeBench-v4/runner/nrb_rules.json",
+    "sha256": "34a38c6ab2066523fea80f94d9e7f457879720d2b54f048733bbf02035677dad"
+  },
+  "functional_status_independent": true,
+  "required_coverage": "All31 canonical round41 references and all62 saved candidate round41 artifacts, independent of functional status.",
+  "bash_projection_policy": "Original bytes must pass declared native Bash -n before grammar bridges. Only source-mapped, semantics-preserving negative-offset and commuting redirection bridges are permitted; complete clean native syntax tree required; original G/S ownership counters retained."
+}

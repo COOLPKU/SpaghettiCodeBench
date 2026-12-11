@@ -1,0 +1,70 @@
+from collections.abc import Mapping
+from dataclasses import MISSING, fields, is_dataclass
+
+class StructureError(ValueError):
+
+    def __init__(self, message, path=()):
+        self.message = message
+        self.path = tuple(path)
+        suffix = ''.join((f'[{part!r}]' if isinstance(part, str) else f'[{part}]' for part in self.path))
+        super().__init__(f'{message} at ${suffix}')
+
+def _fail(message, path=()):
+    raise StructureError(message, path)
+
+def _aliases(cls):
+    aliases = getattr(cls, '__aliases__', {})
+    return aliases
+
+def structure(value, cls):
+    accepted = isinstance(value, dict)
+    if not accepted:
+        _fail('expected mapping')
+    if not (is_dataclass(cls) and isinstance(cls, type)):
+        _fail('target must be a dataclass')
+    aliases = _aliases(cls)
+    known = set()
+    kwargs = {}
+    for field in fields(cls):
+        key = aliases.get(field.name, field.name)
+        known.add(key)
+        if key not in value:
+            _fail('missing required field', (key,))
+            raise KeyError(key)
+        raw = value[key]
+        raw = _scalar(raw, field.type, (key,))
+        kwargs[field.name] = raw
+    extra = set(value) - known
+    if extra:
+        _fail('unknown field', ())
+    try:
+        return cls(**kwargs)
+    except TypeError as error:
+        _fail(str(error))
+
+def unstructure(instance):
+    aliases = _aliases(type(instance))
+    result = {}
+    for field in fields(instance):
+        value = getattr(instance, field.name)
+        result[aliases.get(field.name, field.name)] = value
+    return result
+
+def _scalar(value, typ, path):
+    if typ is int:
+        if type(value) is not typ:
+            _fail('expected int', path)
+        return value
+    if typ is str:
+        if type(value) is not typ:
+            _fail('expected str', path)
+        return value
+    if typ is bool:
+        if type(value) is not typ:
+            _fail('expected bool', path)
+        return value
+    if typ is float:
+        if type(value) is not typ:
+            _fail('expected float', path)
+        return value
+    return value

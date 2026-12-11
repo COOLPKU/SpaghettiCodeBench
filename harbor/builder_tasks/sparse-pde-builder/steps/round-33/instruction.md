@@ -1,0 +1,3 @@
+# Round 33 — bounded preconditioned CG solve
+
+Add `int solve_cg(const Csr *A,const double *b,const SolveOptions *options,int preconditioner,SolveReport *report)`. Initialize once, loop at most maxiter using cg_step, stop on relative residual tolerance, and return complete owned solution/history with distinct convergence, iteration-limit, and breakdown reasons. A=I converges in one step, a two-by-two SPD system within its dimension, and invalid/nonsymmetric input fails before a report.

@@ -1,0 +1,1 @@
+Persist global run-ID allocation across Tracker reopen. Loading scans existing `run_N` identifiers across all experiments; non-run IDs are ignored, and the next successful LogRun or LogRunPayload receives the next unused number without per-experiment reset.

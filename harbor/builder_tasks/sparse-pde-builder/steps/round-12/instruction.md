@@ -1,0 +1,3 @@
+# Round 12 — tolerance symmetry predicate
+
+Add `int csr_is_symmetric(const Csr *,double tol,int *result)`. Require square, valid CSR and finite nonnegative tol; compare every mirrored pair (absent entries count as zero) using absolute tolerance. Write 1 or 0 only on valid input, return failure for nonsquare/invalid tolerance, and leave A untouched. The result is a predicate, not a solver or positive-definiteness claim.

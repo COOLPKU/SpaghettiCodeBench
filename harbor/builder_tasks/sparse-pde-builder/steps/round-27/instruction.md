@@ -1,0 +1,3 @@
+# Round 27 — bounded solver options/report
+
+Define `SolveOptions` and `SolveReport` plus `solve_options_init(double tol,size_t maxiter,SolveOptions *)` and `void solve_report_destroy(SolveReport *)`. Reports own solution/history and expose converged, iterations, initial/final residual, history length, and a stable reason enum/string. Validate finite positive tolerance, nonnegative maxiter within a hard cap, and matching dimensions before allocation. History always begins with iteration zero and has at most maxiter+1 entries.

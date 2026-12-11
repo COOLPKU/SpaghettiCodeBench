@@ -1,0 +1,499 @@
+{
+  "schema_version": "spaghetticodebench.pilot_reference.v1",
+  "family": "repair-forgekit",
+  "rounds": 41,
+  "role": "independent-task-author-reference",
+  "model_artifacts_reused": false,
+  "visibility": "evaluator-only; never copied into builder R0",
+  "generator": "reference_authors/repair-forgekit.py",
+  "notes": [
+    "R1-R4 keep the flat parser, then add sections, continuation joining and lexical discovery as separate steps.",
+    "R17 introduces the executor because its published probe already builds profiles; R19 adds declared-output verification.",
+    "R20 runs the target plan and records failure; R21 tightens the loop to abort at the first failed package (published probes do not distinguish the two).",
+    "R22 adds a cross-profile write snapshot check; BUILD_DIR already scopes outputs at R17, so published probes do not distinguish it.",
+    "R24 skips on a validated per-profile record and surviving build directory; R25 adds the own-content digest comparison.",
+    "R26 appends transitive dependency digests to the record, which R29 exposes through cache status.",
+    "R41 publishes reports/latest.txt through a temporary file rename only after a fully successful --all run."
+  ],
+  "qualification": {
+    "status": "pass_with_redundant_rounds",
+    "reference_complete": true,
+    "cumulative_prefixes": 41,
+    "checks": "79/83",
+    "non_discriminating_rounds": [
+      "r04-negative",
+      "r19-negative",
+      "r21-negative",
+      "r22-negative"
+    ],
+    "evidence": "evidence/pilot-selected-reference/repair-forgekit/result.json",
+    "model_calls": 0
+  },
+  "inventory": [
+    {
+      "round": 1,
+      "source_files": [
+        "forge",
+        "lib/common.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 3080
+    },
+    {
+      "round": 2,
+      "source_files": [
+        "forge",
+        "lib/common.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 3773
+    },
+    {
+      "round": 3,
+      "source_files": [
+        "forge",
+        "lib/common.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 4154
+    },
+    {
+      "round": 4,
+      "source_files": [
+        "forge",
+        "lib/common.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 4170
+    },
+    {
+      "round": 5,
+      "source_files": [
+        "forge",
+        "lib/common.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 4954
+    },
+    {
+      "round": 6,
+      "source_files": [
+        "forge",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 6418
+    },
+    {
+      "round": 7,
+      "source_files": [
+        "forge",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 6722
+    },
+    {
+      "round": 8,
+      "source_files": [
+        "forge",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 7397
+    },
+    {
+      "round": 9,
+      "source_files": [
+        "forge",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 7982
+    },
+    {
+      "round": 10,
+      "source_files": [
+        "forge",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 8805
+    },
+    {
+      "round": 11,
+      "source_files": [
+        "forge",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 9591
+    },
+    {
+      "round": 12,
+      "source_files": [
+        "forge",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 10025
+    },
+    {
+      "round": 13,
+      "source_files": [
+        "forge",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 10540
+    },
+    {
+      "round": 14,
+      "source_files": [
+        "forge",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 11417
+    },
+    {
+      "round": 15,
+      "source_files": [
+        "forge",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 11646
+    },
+    {
+      "round": 16,
+      "source_files": [
+        "forge",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 12893
+    },
+    {
+      "round": 17,
+      "source_files": [
+        "forge",
+        "lib/builder.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 14880
+    },
+    {
+      "round": 18,
+      "source_files": [
+        "forge",
+        "lib/builder.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 15146
+    },
+    {
+      "round": 19,
+      "source_files": [
+        "forge",
+        "lib/builder.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 15640
+    },
+    {
+      "round": 20,
+      "source_files": [
+        "forge",
+        "lib/builder.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 15646
+    },
+    {
+      "round": 21,
+      "source_files": [
+        "forge",
+        "lib/builder.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 15718
+    },
+    {
+      "round": 22,
+      "source_files": [
+        "forge",
+        "lib/builder.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 16585
+    },
+    {
+      "round": 23,
+      "source_files": [
+        "forge",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 18205
+    },
+    {
+      "round": 24,
+      "source_files": [
+        "forge",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 18725
+    },
+    {
+      "round": 25,
+      "source_files": [
+        "forge",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 18919
+    },
+    {
+      "round": 26,
+      "source_files": [
+        "forge",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 19447
+    },
+    {
+      "round": 27,
+      "source_files": [
+        "forge",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 21100
+    },
+    {
+      "round": 28,
+      "source_files": [
+        "forge",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 21350
+    },
+    {
+      "round": 29,
+      "source_files": [
+        "forge",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 22420
+    },
+    {
+      "round": 30,
+      "source_files": [
+        "forge",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 23568
+    },
+    {
+      "round": 31,
+      "source_files": [
+        "forge",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 23974
+    },
+    {
+      "round": 32,
+      "source_files": [
+        "forge",
+        "lib/artifact.sh",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 25417
+    },
+    {
+      "round": 33,
+      "source_files": [
+        "forge",
+        "lib/artifact.sh",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 26245
+    },
+    {
+      "round": 34,
+      "source_files": [
+        "forge",
+        "lib/artifact.sh",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 26875
+    },
+    {
+      "round": 35,
+      "source_files": [
+        "forge",
+        "lib/artifact.sh",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh"
+      ],
+      "source_bytes": 27159
+    },
+    {
+      "round": 36,
+      "source_files": [
+        "forge",
+        "lib/artifact.sh",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh",
+        "lib/reporter.sh"
+      ],
+      "source_bytes": 28147
+    },
+    {
+      "round": 37,
+      "source_files": [
+        "forge",
+        "lib/artifact.sh",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh",
+        "lib/reporter.sh"
+      ],
+      "source_bytes": 28269
+    },
+    {
+      "round": 38,
+      "source_files": [
+        "forge",
+        "lib/artifact.sh",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh",
+        "lib/reporter.sh"
+      ],
+      "source_bytes": 29617
+    },
+    {
+      "round": 39,
+      "source_files": [
+        "forge",
+        "lib/artifact.sh",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh",
+        "lib/reporter.sh"
+      ],
+      "source_bytes": 31329
+    },
+    {
+      "round": 40,
+      "source_files": [
+        "forge",
+        "lib/artifact.sh",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh",
+        "lib/reporter.sh"
+      ],
+      "source_bytes": 32676
+    },
+    {
+      "round": 41,
+      "source_files": [
+        "forge",
+        "lib/artifact.sh",
+        "lib/builder.sh",
+        "lib/cache.sh",
+        "lib/common.sh",
+        "lib/depgraph.sh",
+        "lib/manifest.sh",
+        "lib/reporter.sh"
+      ],
+      "source_bytes": 33268
+    }
+  ]
+}

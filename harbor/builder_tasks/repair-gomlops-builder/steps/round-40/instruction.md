@@ -1,0 +1,1 @@
+Add `Tracker.ExportRunsCSV(experimentName string, query Query) ([]byte, error)`. Emit LF-terminated CSV with run_id then sorted union columns named param:, metric:, and tag:. Missing cells are empty, values use strconv.FormatFloat(value,'g',-1,64), quoting follows encoding/csv, and an empty selection still emits the header and final newline.

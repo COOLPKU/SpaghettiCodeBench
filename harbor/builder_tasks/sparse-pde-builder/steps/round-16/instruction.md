@@ -1,0 +1,3 @@
+# Round 16 — deterministic Matrix Market writers
+
+Add `int mm_write_csr(const char *path,const Csr *)` and `int mm_write_vector(const char *path,size_t n,const double *values)`. Write stable Matrix Market coordinate-general and array-general forms with 1-based indices, canonical row/column order, omitted zeros, and a fixed finite decimal/scientific policy. Reject invalid objects, nonfinite values, and open/write failures without claiming success; do not mutate inputs. Outputs must round-trip through rounds 13–15 and repeated writes must be byte-identical.

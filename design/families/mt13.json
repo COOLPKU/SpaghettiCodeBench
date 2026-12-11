@@ -1,0 +1,1030 @@
+{
+  "family": "mt13",
+  "namespace": "wsgibound",
+  "vertical_slice": "A small standard-library WSGI request/response toolkit: byte, string and JSON response normalization; case-insensitive headers, cookies, query and form decoding; typed parameter extraction with ordered sources, schemas and atomic bindings; and a bounded router with request-context cleanup.",
+  "excluded_product_surfaces": [
+    "No Flask or Werkzeug compatibility surface: there is no application object, blueprint, session, template, signal, CLI, test client, or global proxy.",
+    "Multipart uploads, streaming bodies, chunked transfer encoding, async handling, and a production HTTP server are excluded; bodies are bounded bytes read once from wsgi.input.",
+    "The router is exact-path and method based only: no converters, variable rules, host matching, middleware stack, or error handler registry."
+  ],
+  "risks": [
+    "The slice is deliberately small and HTTP-only; header values are treated as latin-1 text and request bodies as bounded bytes.",
+    "Parameter extraction is a documented subset of the v5.3 Flask request contracts; sources, schema options, and binding semantics are bounded by the rounds."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt13-flask-request-k41-v5.3-builder",
+  "seed": {
+    "runtime": "Python 3.10+; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Bytes response object",
+      "requirement": "Add Response(body=b\"\", status=200, headers=None, content_type=None) storing a bytes body and an integer status. Response(b\"hello\") exposes body == b\"hello\" and status == 200; a custom status is preserved. No WSGI emission is required yet.",
+      "one_behavior_delta": "Create the first response value object.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "Response(b\"hello\").body == b\"hello\"",
+        "Response(b\"x\", status=201).status == 201"
+      ],
+      "errors_side_effects": "No side effects; the body is stored unchanged and headers are kept as supplied pairs.",
+      "public_discriminator": "Construct bytes responses and read body/status.",
+      "private_discriminator": "Construct a different bytes payload with a non-default status and check both attributes.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-1/tests/test_round1.py:5-13"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one value object with two attributes."
+    },
+    {
+      "round": 2,
+      "title": "WSGI response emission",
+      "requirement": "Add Response.as_wsgi(start_response): build the status string from the response status, pass a header list to start_response, and return a one-item list containing the body. The status line is \"200 OK\" for 200; headers default Content-Type to \"text/plain; charset=utf-8\" and always append Content-Length with the body byte length.",
+      "one_behavior_delta": "Turn the response object into a WSGI callable result.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "Response(b\"hello\").as_wsgi(capture) returns [b\"hello\"]",
+        "capture receives status \"200 OK\" and Content-Length \"5\""
+      ],
+      "errors_side_effects": "start_response is called once; the returned iterable has exactly one bytes chunk.",
+      "public_discriminator": "Capture status and headers from as_wsgi for a bytes body.",
+      "private_discriminator": "Emit an empty body and confirm Content-Length \"0\" and a single empty chunk.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-1/tests/test_round1.py:5-13"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; a single emission path."
+    },
+    {
+      "round": 3,
+      "title": "String body encoding",
+      "requirement": "Normalize str bodies to UTF-8 bytes in the constructor: Response(\"h\\u00e9llo\").body equals b\"h\\xc3\\xa9llo\" and Content-Length counts encoded bytes, not characters.",
+      "one_behavior_delta": "Accept text bodies through UTF-8 normalization.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "Response(\"h\\u00e9llo\").body == b\"h\\xc3\\xa9llo\"",
+        "as_wsgi reports Content-Length \"6\""
+      ],
+      "errors_side_effects": "Encoding is deterministic; no locale dependency.",
+      "public_discriminator": "Check encoded bytes and the Content-Length of a non-ASCII string body.",
+      "private_discriminator": "Use an ASCII string and confirm Content-Length equals the character count.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-1/tests/test_round1.py:5-13"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one encode call."
+    },
+    {
+      "round": 4,
+      "title": "JSON response normalization",
+      "requirement": "Add Response.json(data, status=200, headers=None) encoding compact JSON with separators (\",\", \":\") and ensure_ascii=False, and setting Content-Type to \"application/json\". Dict insertion order determines the body bytes.",
+      "one_behavior_delta": "Add a JSON response constructor with a fixed mimetype.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "Response.json({\"a\": 1}).body == b'{\"a\":1}'",
+        "Content-Type is \"application/json\""
+      ],
+      "errors_side_effects": "No HTML wrapping and no trailing newline; start_response sees the JSON content type.",
+      "public_discriminator": "Capture headers for a JSON response built from a nested dict.",
+      "private_discriminator": "Encode a non-ASCII value with ensure_ascii=False and confirm UTF-8 body bytes.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-6/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-6/tests/test_round6.py:19-26"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one encoder call and one header."
+    },
+    {
+      "round": 5,
+      "title": "Case-insensitive response headers",
+      "requirement": "Add Response.headers returning a case-insensitive Headers view and Response.set_header(name, value) replacing every existing occurrence regardless of case. headers[name] raises KeyError when absent; get(name, default) returns the default.",
+      "one_behavior_delta": "Introduce case-insensitive response header access.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "Response(b\"\", headers=[(\"X-Test\", \"one\")]).headers[\"x-test\"] == \"one\"",
+        "set_header replaces rather than duplicates"
+      ],
+      "errors_side_effects": "Items preserve the supplied name spelling; only lookup normalizes case.",
+      "public_discriminator": "Read and replace a header through different spellings.",
+      "private_discriminator": "Look up a missing header and confirm KeyError plus the get default.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-7/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-1/tests/test_round1.py:5-13"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; a lookup view and one replacement method."
+    },
+    {
+      "round": 6,
+      "title": "Repeated response headers",
+      "requirement": "Add Response.add_header(name, value) appending duplicate fields. Headers.getlist keeps declaration order including duplicates and WSGI emission preserves all occurrences, for example two Set-Cookie fields.",
+      "one_behavior_delta": "Support repeated response header fields.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "Two add_header calls yield getlist == [\"a=1\", \"b=2\"]",
+        "as_wsgi headers contain both Set-Cookie values in order"
+      ],
+      "errors_side_effects": "No merging or deduplication occurs.",
+      "public_discriminator": "Emit two cookies and inspect the captured header list.",
+      "private_discriminator": "Add three values for one name and confirm all three survive emission.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-7/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-1/tests/test_round1.py:5-13"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; append-only list handling."
+    },
+    {
+      "round": 7,
+      "title": "Status text for known and unknown codes",
+      "requirement": "Add status_text(status) used by as_wsgi: codes 200, 201, 204, 301, 302, 304, 400, 404, 405, 413 and 500 map to reason phrases; any other code uses \"Unknown\" so 599 renders \"599 Unknown\".",
+      "one_behavior_delta": "Map response codes to reason phrases.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "status 201 renders \"201 Created\"",
+        "status 599 renders \"599 Unknown\""
+      ],
+      "errors_side_effects": "The numeric status is always preserved before the phrase.",
+      "public_discriminator": "Capture status lines for a known and an unknown code.",
+      "private_discriminator": "Check 404 and 301 phrases through as_wsgi.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-7/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-1/tests/test_round1.py:5-13"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; a lookup table."
+    },
+    {
+      "round": 8,
+      "title": "Redirect helper",
+      "requirement": "Add Response.redirect(location, status=302) producing an empty body, the Location header and Content-Length \"0\". Status 302 renders \"302 Found\" and a custom status keeps the Location header.",
+      "one_behavior_delta": "Add a redirect response constructor.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "Response.redirect(\"/login\") has status 302 and an empty body",
+        "as_wsgi reports \"302 Found\" and Content-Length \"0\""
+      ],
+      "errors_side_effects": "The default content type stays text/plain; no automatic HTML body is generated.",
+      "public_discriminator": "Inspect a default redirect response and its emitted headers.",
+      "private_discriminator": "Build a 301 redirect to another location and verify both status and Location.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-7/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-1/tests/test_round1.py:5-13"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one constructor wrapping existing normalization."
+    },
+    {
+      "round": 9,
+      "title": "Reject unsupported body types",
+      "requirement": "Treat None as an empty body and reject other non-bytes, non-str bodies: int, list, dict and similar objects raise TypeError whose message names the type. bytes and str keep working.",
+      "one_behavior_delta": "Close the response body type boundary.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "Response(None).body == b\"\"",
+        "Response(42) raises TypeError mentioning int"
+      ],
+      "errors_side_effects": "No coercion of arbitrary objects through str(); the error is immediate at construction.",
+      "public_discriminator": "Probe several unsupported body types and inspect the error message.",
+      "private_discriminator": "Confirm bytearray and a str still construct normally while a set raises TypeError.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-1/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-1/tests/test_round1.py:5-13"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one guarded branch."
+    },
+    {
+      "round": 10,
+      "title": "Request method and path",
+      "requirement": "Add Request(environ, max_body=1048576) reading REQUEST_METHOD (default GET, uppercased) and PATH_INFO (missing or empty becomes \"/\"). It stores environ but performs no parsing yet.",
+      "one_behavior_delta": "Create the first request value object.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "Request({}) has method \"GET\" and path \"/\"",
+        "REQUEST_METHOD \"post\" becomes \"POST\""
+      ],
+      "errors_side_effects": "environ is stored, not mutated; no body or query access yet.",
+      "public_discriminator": "Construct requests from empty and populated environments.",
+      "private_discriminator": "Use a lowercase method with an empty PATH_INFO and confirm normalization.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-8/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:1-4"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; two environ lookups."
+    },
+    {
+      "round": 11,
+      "title": "Query string multi-values",
+      "requirement": "Add MultiValues and Request.query: split QUERY_STRING on \"&\", split each part on the first \"=\", skip empty segments, and preserve encounter order and repeats. MultiValues.get returns the first value or default, getlist returns all values, an empty string stays distinct from absence, and items lists pairs in order.",
+      "one_behavior_delta": "Parse the query string into an ordered multi-value mapping.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "\"a=1&a=2&b=\" gives getlist(\"a\") == [\"1\", \"2\"]",
+        "get(\"b\") == \"\" while get(\"c\", \"d\") == \"d\""
+      ],
+      "errors_side_effects": "Parsing is read-only and does not decode percent escapes yet.",
+      "public_discriminator": "Inspect ordering, repeats, and absence through the query mapping.",
+      "private_discriminator": "Parse a query with a valueless key and confirm an empty value and preserved order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-8/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:1-4"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one split loop."
+    },
+    {
+      "round": 12,
+      "title": "Query percent and plus decoding",
+      "requirement": "Decode query keys and values: \"+\" becomes a space, %XX sequences decode as UTF-8, invalid escapes such as %ZZ stay literal, and a decoded \"=\" inside a value is preserved because splitting happens first.",
+      "one_behavior_delta": "Add URL decoding to query parsing.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "\"q=%C3%A9+ok\" yields \"\\u00e9 ok\"",
+        "\"bad=%ZZ\" stays \"%ZZ\""
+      ],
+      "errors_side_effects": "Decoding uses replacement for undecodable bytes and never raises for malformed escapes.",
+      "public_discriminator": "Decode percent escapes, plus signs, and an encoded equals sign.",
+      "private_discriminator": "Decode an encoded key and confirm lookups use the decoded name.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-13/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:1-4"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one stdlib decode call."
+    },
+    {
+      "round": 13,
+      "title": "Request header access",
+      "requirement": "Add Request.headers collecting HTTP_* plus CONTENT_TYPE and CONTENT_LENGTH into a case-insensitive Headers view. get returns the raw field value, getlist splits comma-separated values and strips whitespace, and lookups ignore name case.",
+      "one_behavior_delta": "Expose request headers case-insensitively.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "HTTP_X_TRACE gives headers[\"X-Trace\"] == \"abc\"",
+        "Accept splits into two trimmed values"
+      ],
+      "errors_side_effects": "Only HTTP_*, CONTENT_TYPE and CONTENT_LENGTH become headers; other environ keys are ignored.",
+      "public_discriminator": "Read headers through several name spellings.",
+      "private_discriminator": "Check that get returns the unsplit raw value while getlist splits it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-13/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:1-4"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; an environ projection plus the existing view."
+    },
+    {
+      "round": 14,
+      "title": "Cookie parsing",
+      "requirement": "Add Request.cookies parsed from the Cookie header: split on \";\", trim whitespace, split each pair on the first \"=\", skip entries without \"=\" and empty names, and do not URL-decode values; repeats are preserved by getlist.",
+      "one_behavior_delta": "Parse request cookies into the multi-value mapping.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "\"b=two=parts\" yields \"two=parts\"",
+        "an entry without \"=\" is skipped"
+      ],
+      "errors_side_effects": "Malformed pairs are ignored rather than raising; values keep inner \"=\" characters.",
+      "public_discriminator": "Parse a cookie header containing a malformed pair and an empty name.",
+      "private_discriminator": "Parse spaced keys and confirm trimming, plus a duplicate key via getlist.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-36/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:1-4"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one split loop."
+    },
+    {
+      "round": 15,
+      "title": "URL-encoded form bodies",
+      "requirement": "Add urlencoded form parsing as Request.form and BadRequest (status 400). Only \"application/x-www-form-urlencoded\" (parameters allowed) is parsed with the query decoding rules; other content types yield an empty MultiValues. Read CONTENT_LENGTH bytes; a stream shorter than the declared length raises BadRequest.",
+      "one_behavior_delta": "Add the first request-body parsing path.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "\"a=1&a=2&b=x+y\" yields getlist(\"a\") == [\"1\", \"2\"]",
+        "a text/plain body yields an empty form"
+      ],
+      "errors_side_effects": "The body is read once through wsgi.input; a short stream raises BadRequest instead of returning partial data.",
+      "public_discriminator": "Parse a form body with repeats and a plus sign.",
+      "private_discriminator": "Check a non-form content type yields an empty mapping and a short body raises BadRequest.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-13/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:1-4"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one body reader plus the pair parser."
+    },
+    {
+      "round": 16,
+      "title": "Body length validation and limits",
+      "requirement": "Validate the declared body length: non-integer or negative CONTENT_LENGTH raises BadRequest with status 400, a declared length above max_body raises BadRequest with status 413 without reading the stream, and a length exactly equal to max_body is accepted.",
+      "one_behavior_delta": "Bound request body size from declared length.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "CONTENT_LENGTH \"abc\" raises BadRequest with status 400",
+        "a declared 99 bytes with max_body=10 raises status 413"
+      ],
+      "errors_side_effects": "An oversized declaration is rejected before any stream read; the exact limit is inclusive.",
+      "public_discriminator": "Trigger both validation errors and inspect their status values.",
+      "private_discriminator": "Accept a body exactly at the limit and confirm it parses normally.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:78-95",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-41/tests/test_public.py:1-26"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; two numeric checks."
+    },
+    {
+      "round": 17,
+      "title": "JSON request bodies",
+      "requirement": "Add Request.json(): parse the cached body as JSON when the media type is \"application/json\" (parameters allowed) and return the decoded value. Wrong content type, an empty body, undecodable UTF-8 and invalid JSON raise BadRequest. Media-type comparison ignores case and parameters.",
+      "one_behavior_delta": "Add JSON body decoding.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "b'{\"a\": 1}' decodes to {\"a\": 1}",
+        "a text/plain body raises BadRequest"
+      ],
+      "errors_side_effects": "The decoded value is cached; failures raise BadRequest rather than leaking json.JSONDecodeError.",
+      "public_discriminator": "Decode an object body and the empty and malformed body errors.",
+      "private_discriminator": "Use a content type with a charset parameter and confirm parsing still succeeds.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-13/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:6-17"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one guarded json.loads call."
+    },
+    {
+      "round": 18,
+      "title": "Cached body bytes",
+      "requirement": "Add Request.body returning the cached raw body bytes. Repeated body reads and later form or JSON parsing reuse one read of wsgi.input; the stream is never consumed twice.",
+      "one_behavior_delta": "Expose the raw body with single-read caching.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "request.body equals the declared bytes twice",
+        "json() after body() performs no second stream read"
+      ],
+      "errors_side_effects": "The stream read count stays at one across all body consumers.",
+      "public_discriminator": "Count stream reads while mixing body and json access.",
+      "private_discriminator": "Mix form parsing and body access on one request and confirm one read.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-13/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:1-4"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one cached attribute."
+    },
+    {
+      "round": 19,
+      "title": "Scalar query parameter with default",
+      "requirement": "Add Request.get_param(name, default=None, *, source=\"query\") returning the first raw value for the name or default when absent. An empty string is present. Unknown source names raise ValueError.",
+      "one_behavior_delta": "Add scalar parameter selection over the query source.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "get_param(\"a\") == \"1\" for a=1&a=2",
+        "get_param(\"c\", \"d\") == \"d\""
+      ],
+      "errors_side_effects": "Selection does not mutate the query mapping; a bad source name raises ValueError.",
+      "public_discriminator": "Select a repeated parameter and a missing one with a default.",
+      "private_discriminator": "Select a present empty value and distinguish it from absence.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-8/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-14/instruction.md:1-3"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one lookup helper."
+    },
+    {
+      "round": 20,
+      "title": "Required parameter errors",
+      "requirement": "Add required=False: a missing required scalar raises BadRequest; a present empty string still counts as present. Optional absence returns default.",
+      "one_behavior_delta": "Add the required-parameter error contract.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "get_param(\"a\", required=True) == \"\" for a=",
+        "get_param(\"missing\", required=True) raises BadRequest"
+      ],
+      "errors_side_effects": "The error is BadRequest, not KeyError; defaults are ignored when required input is absent.",
+      "public_discriminator": "Probe a missing required key and a present empty required key.",
+      "private_discriminator": "Use a required parameter that exists only in a later source sequence.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-11/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:6-17"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one absent-branch change."
+    },
+    {
+      "round": 21,
+      "title": "Ordered source precedence",
+      "requirement": "Allow source to be a str or a nonempty list/tuple of source names tried left to right; the first source containing the key wins even if its value later fails conversion. Validate every source name, rejecting empty sequences and non-string names with ValueError. Supported names here: query and form.",
+      "one_behavior_delta": "Add ordered multi-source parameter selection.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "source=(\"query\", \"form\") prefers the query value",
+        "source=(\"form\", \"query\") prefers the form value"
+      ],
+      "errors_side_effects": "Values from different sources are never merged; invalid source names raise ValueError before lookup.",
+      "public_discriminator": "Select the same key from two sources in both orders.",
+      "private_discriminator": "Supply an unknown source name after a valid one and confirm ValueError.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-14/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-13/instruction.md:1-3"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; a loop over validated sources."
+    },
+    {
+      "round": 22,
+      "title": "Conversion callables",
+      "requirement": "Add type=None, a callable applied once to the selected raw value. ValueError or TypeError from the callable follow the invalid-value policy: optional returns default, required raises BadRequest; other exceptions propagate. Missing values never invoke the callable.",
+      "one_behavior_delta": "Add typed scalar conversion.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "get_param(\"n\", type=int) == 5 for n=5",
+        "an invalid int returns the default"
+      ],
+      "errors_side_effects": "The converter runs once and is not retried on other values.",
+      "public_discriminator": "Convert a valid and an invalid scalar and inspect the optional fallback.",
+      "private_discriminator": "Use a converter raising RuntimeError and confirm it propagates.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-9/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:6-17"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one guarded call."
+    },
+    {
+      "round": 23,
+      "title": "Normalization before conversion",
+      "requirement": "Add normalize=None, a callable applied to the raw value before type conversion. A non-callable normalize raises ValueError before request data is consulted; normalization ValueError or TypeError follow the invalid-value policy; defaults are never normalized.",
+      "one_behavior_delta": "Insert a normalization stage before conversion.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "normalize=str.strip then type=int turns \" 5 \" into 5",
+        "normalize=int on \"x\" returns the optional default"
+      ],
+      "errors_side_effects": "Configuration errors are raised even for an absent parameter.",
+      "public_discriminator": "Normalize a padded numeric value and a failing normalization.",
+      "private_discriminator": "Use a non-callable normalize on an absent parameter and confirm ValueError.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-18/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:6-17"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one extra pipeline stage."
+    },
+    {
+      "round": 24,
+      "title": "List parameter cardinality",
+      "requirement": "Add get_param_list(name, default=None, *, source=\"query\", required=False, min_items=None, max_items=None): return every value in order or default when absent. Cardinality bounds apply to a present list and raise BadRequest when violated; invalid configuration (bool, negative, non-integer, or minimum above maximum) raises ValueError before reading data. Required absence raises BadRequest.",
+      "one_behavior_delta": "Add ordered list extraction with cardinality bounds.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "get_param_list(\"a\") == [\"1\", \"2\"] for a=1&a=2",
+        "min_items=3 on a two-value list raises BadRequest"
+      ],
+      "errors_side_effects": "Bounds are checked after selection; absent optional lists return the default without a cardinality error.",
+      "public_discriminator": "Extract a repeated list and violate both bounds.",
+      "private_discriminator": "Probe invalid bound configuration on an absent parameter and confirm ValueError.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-10/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-22/instruction.md:1-3"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one list pipeline plus bound checks."
+    },
+    {
+      "round": 25,
+      "title": "Converted list parameters",
+      "requirement": "Add type=None to list extraction, converting each item. An item whose conversion raises ValueError or TypeError is skipped for optional access and is a BadRequest for required access; other exceptions propagate.",
+      "one_behavior_delta": "Add per-item conversion for lists.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "type=int on n=1&n=x&n=3 returns [1, 3]",
+        "required=True with an invalid item raises BadRequest"
+      ],
+      "errors_side_effects": "Conversion is attempted for every raw item; filtering does not hide required failures.",
+      "public_discriminator": "Convert a list containing an invalid item with and without required.",
+      "private_discriminator": "Use a converter raising RuntimeError and confirm propagation instead of filtering.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-10/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-11/instruction.md:1-3"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one loop branch."
+    },
+    {
+      "round": 26,
+      "title": "Choices after conversion",
+      "requirement": "Add choices after conversion for both getters: a disallowed scalar returns default unless required, when it raises BadRequest. Optional lists omit disallowed items; a required list rejects any disallowed item. Empty choices reject every supplied value.",
+      "one_behavior_delta": "Add membership filtering after conversion.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "type=int with choices=(2, 3) filters a list to [2, 3]",
+        "a scalar outside choices returns the default"
+      ],
+      "errors_side_effects": "Choices are compared with converted values and never mutated.",
+      "public_discriminator": "Filter a list and reject a required scalar outside choices.",
+      "private_discriminator": "Use empty choices and confirm optional scalar default and empty list result.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-12/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:6-17"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one membership test per item."
+    },
+    {
+      "round": 27,
+      "title": "Alias fallbacks",
+      "requirement": "Add aliases=(), a list or tuple of alternative names. Within each source the primary name is tried first, then aliases; the first present key wins and there is no fallback after a conversion failure. Malformed aliases (non-string or empty) raise ValueError.",
+      "one_behavior_delta": "Add ordered name aliases within a source.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "aliases=(\"alt\",) selects alt when the primary is absent",
+        "an invalid primary value does not fall back to the alias"
+      ],
+      "errors_side_effects": "Alias resolution happens per source before source precedence advances.",
+      "public_discriminator": "Resolve an alias when the primary is absent and when the primary is invalid.",
+      "private_discriminator": "Declare an alias and confirm the primary still wins when both are present.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-17/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:6-17"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one name loop."
+    },
+    {
+      "round": 28,
+      "title": "Case-insensitive parameter names",
+      "requirement": "Add casefold=False to both getters. When true, query and form keys match case-insensitively while ordering and first-match semantics are unchanged. Header names are always case-insensitive.",
+      "one_behavior_delta": "Add optional case-insensitive key matching.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "casefold=True matches Name for name",
+        "casefold=False treats Name as a different key"
+      ],
+      "errors_side_effects": "The original key spelling is never rewritten in the underlying mapping.",
+      "public_discriminator": "Select a mixed-case query key with and without casefold.",
+      "private_discriminator": "Use casefold on a repeated mixed-case key and check first-match order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-36/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:8-17"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one comparison flag."
+    },
+    {
+      "round": 29,
+      "title": "Native JSON parameter source",
+      "requirement": "Add source=\"json\": use the parsed JSON object. Scalar JSON values act as one item, arrays as repeated items, and native JSON types are returned without string coercion. A non-object JSON body raises BadRequest. type, normalize and choices still apply when provided.",
+      "one_behavior_delta": "Add JSON as a native-type parameter source.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "a JSON number is returned as int",
+        "a JSON array feeds get_param_list"
+      ],
+      "errors_side_effects": "The JSON document must be an object; malformed or missing JSON raises BadRequest rather than acting as an empty source.",
+      "public_discriminator": "Extract a numeric scalar and a string array from one JSON object.",
+      "private_discriminator": "Provide a JSON array document and confirm BadRequest for the object requirement.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-13/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:6-17"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one accessor branch with native values."
+    },
+    {
+      "round": 30,
+      "title": "Header parameter source",
+      "requirement": "Add source=\"header\": scalar access returns the first comma-separated field value, list access returns all comma-separated values in order, and names are case-insensitive without casefold.",
+      "one_behavior_delta": "Add headers as a parameter source.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "X-Count header yields \"7\"",
+        "Accept yields two ordered values"
+      ],
+      "errors_side_effects": "Header values are split on commas for list access; absent headers follow the normal default/required policy.",
+      "public_discriminator": "Extract a scalar and a list from headers with different name casing.",
+      "private_discriminator": "Use a single-valued header for list access and confirm a one-item list.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-36/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:6-17"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one adapter over the header view."
+    },
+    {
+      "round": 31,
+      "title": "Cookie parameter source",
+      "requirement": "Add source=\"cookie\": select from parsed cookies, exact by default and case-insensitive with casefold=True; list access preserves cookie order.",
+      "one_behavior_delta": "Add cookies as a parameter source.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "Token selects only the exact key by default",
+        "casefold=True matches token and preserves order"
+      ],
+      "errors_side_effects": "Cookie values are not decoded; the normal default/required policy applies.",
+      "public_discriminator": "Select a mixed-case cookie with and without casefold.",
+      "private_discriminator": "Request repeated cookie names and confirm ordered getlist results.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-36/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:6-17"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one lookup adapter."
+    },
+    {
+      "round": 32,
+      "title": "Schema extraction",
+      "requirement": "Add get_params(schema): schema maps field names to option dicts using default, type, required, choices, source, aliases, casefold, many, min_items and max_items. Return a new dict in schema order with the earlier getter semantics; many=True selects list extraction. Unknown option keys raise ValueError and the schema is not mutated.",
+      "one_behavior_delta": "Add schema-driven extraction over the existing getters.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "a two-field schema returns both converted values",
+        "many=True returns a list for a repeated source"
+      ],
+      "errors_side_effects": "The returned dict is new and ordered; option dicts are only read.",
+      "public_discriminator": "Extract a mixed scalar/list schema and inspect the returned mapping.",
+      "private_discriminator": "Add an undeclared option key and confirm ValueError without extraction.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-15/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:6-17"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; a loop delegating to the getters."
+    },
+    {
+      "round": 33,
+      "title": "Stable list uniqueness",
+      "requirement": "Add unique=False to list extraction and many fields: deduplicate accepted converted values by equality, keeping the first occurrence and supporting unhashable values. Scalar extraction does not accept the option.",
+      "one_behavior_delta": "Add stable list deduplication.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "unique=True turns [1, 1, 2, 3, 2] into [1, 2, 3]",
+        "unique=False keeps every accepted value"
+      ],
+      "errors_side_effects": "Deduplication runs after conversion and choices and before cardinality.",
+      "public_discriminator": "Deduplicate a converted list with repeats.",
+      "private_discriminator": "Deduplicate a list of lists to confirm equality-based handling of unhashable items.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-21/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:6-17"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one ordered membership loop."
+    },
+    {
+      "round": 34,
+      "title": "List separator splitting",
+      "requirement": "Add separator=None to list extraction and many fields: a nonempty string splits each selected string into segments before normalization, conversion, choices, uniqueness and cardinality, preserving empty segments; non-string items stay single items. Empty or non-string separators raise ValueError before reading data.",
+      "one_behavior_delta": "Add delimited string splitting for list sources.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "\"a,b\" with separator=\",\" yields [\"a\", \"b\"]",
+        "\"c,,d\" preserves the empty segment"
+      ],
+      "errors_side_effects": "Splitting precedes every other list stage and only applies to string items.",
+      "public_discriminator": "Split a repeated parameter containing empty segments.",
+      "private_discriminator": "Use a JSON array with a separator and confirm numbers remain single items.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-23/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:6-17"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one split stage."
+    },
+    {
+      "round": 35,
+      "title": "Partial schema extraction",
+      "requirement": "Add partial=False to get_params: with partial=True, absent fields are omitted even when required; present-but-invalid fields still apply the declared policies. Presence uses the field and aliases in the configured sources.",
+      "one_behavior_delta": "Add partial schema results.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "partial=True omits an absent required field",
+        "a present invalid required field still raises BadRequest"
+      ],
+      "errors_side_effects": "Presence is decided before extraction; omission never bypasses validation of present data.",
+      "public_discriminator": "Extract a schema where one required field is absent.",
+      "private_discriminator": "Use a present empty value with partial and confirm it is retained.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-16/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:6-17"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one presence check."
+    },
+    {
+      "round": 36,
+      "title": "Unknown parameter rejection",
+      "requirement": "Extend get_params with unknown=\"ignore\" or \"raise\": raise rejects any key present in a configured query, form, cookie or JSON source that is neither a field nor an alias; invalid policies raise ValueError. Header sources are not scanned.",
+      "one_behavior_delta": "Add undeclared-key rejection for parameter sources.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "get_params({\"known\": {}}, unknown=\"raise\") on ?known=1&extra=2 raises BadRequest",
+        "a declared alias stops the key from being unknown"
+      ],
+      "errors_side_effects": "Nothing is extracted when an unknown key is rejected; ignore remains the default.",
+      "public_discriminator": "Probe an extra query key with raise and with ignore.",
+      "private_discriminator": "Declare an alias for the extra key and confirm acceptance.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-15/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:6-17"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one scan over configured sources."
+    },
+    {
+      "round": 37,
+      "title": "Parameter binding storage",
+      "requirement": "Add bind_params(schema, *, partial=False, unknown=\"ignore\") returning the get_params result and storing it on Request.params, replacing earlier bindings.",
+      "one_behavior_delta": "Persist extracted parameters on the request.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "request.bind_params({\"a\": {}}) == {\"a\": \"1\"}",
+        "a second binding replaces request.params"
+      ],
+      "errors_side_effects": "Request.params always equals the latest bound mapping; extraction errors publish nothing.",
+      "public_discriminator": "Bind twice and inspect the stored mapping.",
+      "private_discriminator": "Bind an invalid schema and confirm params is unchanged after BadRequest.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-15/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:6-17"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one assignment around get_params."
+    },
+    {
+      "round": 38,
+      "title": "Namespaced binding composition",
+      "requirement": "Extend bind_params with namespace=None: None keeps replacement behavior; a nonempty string atomically adds the result under that namespace while preserving other bindings. Empty or non-string namespaces and existing namespace collisions raise ValueError without publishing the new result.",
+      "one_behavior_delta": "Add namespaced atomic parameter bindings.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "request.bind_params({\"a\": {}}, namespace=\"first\") stores {\"a\": \"1\"} at request.params[\"first\"]",
+        "a second namespace preserves the first binding"
+      ],
+      "errors_side_effects": "The new mapping is built in a copy and assigned only on success.",
+      "public_discriminator": "Bind two namespaces and collide with one of them.",
+      "private_discriminator": "Attempt an empty namespace and confirm prior bindings survive.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-40/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/authors/mt13.py:6-17"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one copy-and-assign path."
+    },
+    {
+      "round": 39,
+      "title": "Bounds and validators",
+      "requirement": "Add minimum=None, maximum=None and validate=None to scalar extraction (and validate to list extraction): bounds are inclusive and checked after conversion and choices; validate sees the converted value or list and a falsey result or ValueError or TypeError follows the invalid-value policy. Configuration errors (minimum above maximum, non-callable validate) raise ValueError before reading data.",
+      "one_behavior_delta": "Add post-conversion bounds and validators.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "n=5 with minimum=1 and maximum=10 returns 5",
+        "a falsey validator returns the optional default"
+      ],
+      "errors_side_effects": "Configuration errors are raised even when the parameter is absent; defaults are not validated.",
+      "public_discriminator": "Apply inclusive bounds and a rejecting validator.",
+      "private_discriminator": "Use reversed bounds on an absent key and confirm ValueError.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-19/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-20/instruction.md:1-3"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; two comparison stages and one callback."
+    },
+    {
+      "round": 40,
+      "title": "Bounded WSGI dispatch",
+      "requirement": "Add Router with add(path, endpoint, methods=(\"GET\",)) and dispatch(environ, start_response): match request.path exactly, then a normalized method; invoke endpoint(request), require a Response, and emit it. Unmatched paths return 404 \"Not Found\"; matched paths with no matching method return 405 \"Method Not Allowed\" with an Allow header listing declared methods in order.",
+      "one_behavior_delta": "Add the first bounded routing and dispatch path.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "Router().add(\"/hello\", endpoint) then dispatch({\"PATH_INFO\": \"/hello\"}, start_response) returns the endpoint body",
+        "dispatch({\"PATH_INFO\": \"/missing\"}, start_response) returns [b\"Not Found\"] with status 404"
+      ],
+      "errors_side_effects": "Endpoints must return Response; a wrong return type raises TypeError before start_response is called.",
+      "public_discriminator": "Dispatch a matching route, a missing path, and a wrong method.",
+      "private_discriminator": "Register two methods on one path and inspect the Allow header order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-8/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-7/instruction.md:1-3"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one exact-match loop and two error responses."
+    },
+    {
+      "round": 41,
+      "title": "Request context cleanup",
+      "requirement": "Add request-context tracking: current_request() returns the Request being dispatched inside an endpoint and raises RuntimeError outside dispatch. dispatch restores the previous context after success or endpoint error, so nested dispatch returns to the outer request and failures never leak context.",
+      "one_behavior_delta": "Add scoped request context with guaranteed cleanup.",
+      "preconditions": [
+        "Python 3.12 standard library only; the product namespace is the only import surface.",
+        "Each earlier round's published behavior remains available."
+      ],
+      "observable_examples": [
+        "an endpoint calling current_request() receives its own Request",
+        "current_request() after dispatch() raises RuntimeError"
+      ],
+      "errors_side_effects": "The context stack is restored in a finally block; endpoint exceptions propagate unchanged.",
+      "public_discriminator": "Observe the active request inside an endpoint and after dispatch.",
+      "private_discriminator": "Run a failing endpoint and a nested dispatch, then verify the stack is clean.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-3/instruction.md:1-3",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt13-flask-request-k41-v5.3-builder/steps/round-7/instruction.md:1-3"
+      ],
+      "reference_feasibility": "A small additive edit to the current prefix; deterministic in-process values, no network, no external service.",
+      "difficulty_risk": "low; one stack push/pop."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add Response.set_cookie(name, value, *, path=\"/\", max_age=None) that appends one serialized Set-Cookie field without disturbing existing headers, body or status, and raises ValueError for an empty or unsafe cookie name, an unsafe value, or a max_age that is not convertible to an integer.",
+      "independent_behavior": "Cookie serialization is independent of request parsing and parameter extraction.",
+      "base_precondition": "Canonical41 Response builds headers through constructor, set_header, add_header, redirect and json without validation.",
+      "gold_discriminator": "Gold rejects CR/LF/NUL and colon/empty names uniformly on all six entry points and leaves the response untouched after a rejection.",
+      "partial_mutant": "Mutant validates only set_header, or validates after removing existing fields, or checks only CR/LF.",
+      "public_behavior": "Unsafe header fields raise ValueError on every response header path; safe input behaves as before.",
+      "regression_scope": "Header replacement, repeated fields, default Content-Type, Content-Length, redirect, JSON and dispatch context cleanup keep passing.",
+      "old_requirement": "Add Response.set_cookie(name, value, *, path=\"/\", max_age=None) that appends a serialized Set-Cookie field without disturbing existing headers."
+    },
+    {
+      "future": 2,
+      "requirement": "Add Request.basic_auth() returning (user, password) decoded from a UTF-8 Basic Authorization payload split at the first colon, and None for a missing, non-Basic, empty-token, invalid-base64, colon-less or non-UTF-8 header, without reading the body.",
+      "independent_behavior": "Authorization decoding is independent of parameter sources and schema binding.",
+      "base_precondition": "Canonical41 Router answers HEAD to a GET-only route with 405 and strips no bodies.",
+      "gold_discriminator": "Gold serves HEAD through the GET endpoint with the true Content-Length and body [b\"\"], lets explicit HEAD routes win, strips 404/405/redirect bodies, and keeps Allow unchanged.",
+      "partial_mutant": "Mutant serves HEAD only for matched GET routes, or ignores explicit HEAD routes and 404/405 stripping.",
+      "public_behavior": "HEAD requests receive status and headers with an empty body across every dispatch outcome.",
+      "regression_scope": "Exact matching, Allow ordering, 404/405 bodies, endpoint error propagation and context cleanup stay valid.",
+      "old_requirement": "Add Request.basic_auth() returning (user, password) from a valid Basic Authorization header and None otherwise."
+    },
+    {
+      "future": 3,
+      "requirement": "Add Router.redirect_trailing_slash defaulting to False: when enabled, a request path without a trailing slash that only matches a registered slash route yields a 308 Permanent Redirect to that route, carrying the query string, and only when that alternate route exists.",
+      "independent_behavior": "Slash normalization is independent of method negotiation and request context handling.",
+      "base_precondition": "Canonical41 get_param, get_param_list, get_params and bind_params treat blank strings as present values.",
+      "gold_discriminator": "Gold treats blank values as absent for every source, alias, source fallback, list cardinality, partial presence and binding when blank_as_missing is true.",
+      "partial_mutant": "Mutant implements the option only in the scalar getter, or skips partial presence and bool validation.",
+      "public_behavior": "Blank values behave as absent only when the option is set, consistently across getters, schemas and binding.",
+      "regression_scope": "Defaults, required, conversion order, aliases, sources, partial, unknown handling and bindings stay valid without the option.",
+      "old_requirement": "Add Router.redirect_trailing_slash defaulting to False: when enabled, a path missing its registered trailing slash dispatches to the slash route with a 308 redirect instead of 404."
+    },
+    {
+      "future": 4,
+      "requirement": "Add schema option default_factory(callable) resolving absent fields after every field has been extracted, once per field in schema order, bypassing conversion and validation, rejecting non-callables and combination with default, and leaving partial, required-absent and unknown-rejection paths unchanged.",
+      "independent_behavior": "Factory defaults are independent of conversion, choices, bounds and validators for present values.",
+      "base_precondition": "Canonical41 Router dispatches endpoints, 404 and 405 and tracks the request context only around endpoints.",
+      "gold_discriminator": "Gold runs registered hooks in order over endpoint, 404 and 405 responses inside the request context and restores context on hook failure.",
+      "partial_mutant": "Mutant runs hooks only for matched routes, or leaks the context when a hook raises or for unmatched paths.",
+      "public_behavior": "Hooks observe and may replace every dispatch response in order; failures propagate cleanly.",
+      "regression_scope": "Hook-free routers, 404/405 bodies, Allow ordering, nested dispatch and context cleanup stay valid.",
+      "old_requirement": "Add schema-level default_factory callables used only when a field is absent, evaluated after extraction of all fields."
+    },
+    {
+      "future": 5,
+      "requirement": "Add Response.vary(name) consolidating all Vary fields into one ordered case-insensitively de-duplicated token list, adding the trimmed token only when missing, treating an existing * as covering every name, and raising ValueError for an empty or comma-bearing token.",
+      "independent_behavior": "Vary token management is independent of body normalization and parameter extraction.",
+      "base_precondition": "Canonical41 get_params and bind_params raise the first BadRequest and publish nothing on failure.",
+      "gold_discriminator": "Gold with on_error=collect records every failing field in schema order into one BadRequest.errors, leaving configuration and non-BadRequest errors immediate and publishing nothing.",
+      "partial_mutant": "Mutant implements collect only in get_params (not bind_params), or collects scalar fields only and skips on_error validation.",
+      "public_behavior": "One BadRequest reports every failing field of a schema in order.",
+      "regression_scope": "Default raise mode, partial, unknown, many, namespaces and atomic publication stay valid.",
+      "old_requirement": "Add Response.vary(name) appending a token to the Vary header without duplicating existing tokens."
+    }
+  ],
+  "review_status": "draft"
+}

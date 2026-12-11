@@ -1,0 +1,13 @@
+{
+  "schema_version": "spaghetticodebench.greenfield_authoring.v1",
+  "family": "mt06",
+  "namespace": "edgeflow",
+  "source_epoch": "v5.3",
+  "source_task_id": "mt06-starlette-middleware-k41-v5.3-builder",
+  "owned_production_implementation_at_R0": [],
+  "rounds": 41,
+  "reference_prefixes": 41,
+  "functional_qualification": "inconclusive",
+  "runtime_qualification": "inconclusive",
+  "reference_visibility": "evaluator-only; never present in the builder app/image"
+}

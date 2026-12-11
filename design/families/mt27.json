@@ -1,0 +1,1134 @@
+{
+  "family": "mt27",
+  "namespace": "channelkit",
+  "vertical_slice": "Pure-Python dense small-matrix helpers and elementary finite-dimensional quantum-channel representations built from Kraus and Choi data.",
+  "excluded_product_surfaces": [
+    "NumPy/SciPy arrays",
+    "semidefinite programming and optimization solvers",
+    "eigendecomposition, SVD, and large-scale numerical kernels",
+    "full toqito package or API compatibility",
+    "randomized channel sampling"
+  ],
+  "risks": [
+    "All matrices are finite nonempty rectangular nested sequences with small dimensions; square roots appear only in explicit channel weights.",
+    "The Choi convention is output-index-then-input-index row-major blocks and is stated in the round that introduces it.",
+    "Completeness and unitarity comparisons use a 1e-10 absolute tolerance."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt27-toqito-channel-k41-v5.3-builder",
+  "seed": {
+    "runtime": "Python 3.12; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Positive matrix dimensions",
+      "requirement": "Add `matrix_dimension(value)`. Return `value` unchanged as an `int` when it is a genuine integer of at least one. Booleans, floats, and non-integers are rejected: `matrix_dimension(3) == 3`, while `matrix_dimension(True)` raises `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.matrix_dimension` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`matrix_dimension` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.matrix_dimension` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `matrix_dimension` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:20-39"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 2,
+      "title": "Square identity matrices",
+      "requirement": "Add `identity_matrix(size)`. Return the `size`-by-`size` nested list with ones on the diagonal and zeros elsewhere. `identity_matrix(2) == [[1, 0], [0, 1]]`; size zero raises `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.identity_matrix` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`identity_matrix` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.identity_matrix` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `identity_matrix` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:20-39"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 3,
+      "title": "Diagonal matrix construction",
+      "requirement": "Add `diagonal_matrix(values)`. Build the square matrix whose diagonal equals the given sequence, keeping entry types. `diagonal_matrix([2, 3]) == [[2, 0], [0, 3]]`. An empty sequence raises `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.diagonal_matrix` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`diagonal_matrix` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.diagonal_matrix` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `diagonal_matrix` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:63-83"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 4,
+      "title": "Complex adjoint",
+      "requirement": "Add `adjoint(matrix)`. Return the conjugate transpose of a nonempty rectangular matrix. `adjoint([[1+2j, 3]]) == [[1-2j], [3]]`; a ragged or empty input raises `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.adjoint` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`adjoint` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.adjoint` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `adjoint` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:79-83"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 5,
+      "title": "Kronecker tensor product",
+      "requirement": "Add `tensor_product(left, right)` using left-then-right subsystem ordering. `tensor_product([[1, 2]], [[3], [4]]) == [[3, 6], [4, 8]]`. Empty or ragged operands raise `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.tensor_product` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`tensor_product` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.tensor_product` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `tensor_product` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:157-175"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 6,
+      "title": "Matrix trace",
+      "requirement": "Add `matrix_trace(matrix)` returning the sum of the diagonal of a nonempty square matrix. `matrix_trace([[1, 2], [3, 4]]) == 5`; a rectangular input raises `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.matrix_trace` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`matrix_trace` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.matrix_trace` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `matrix_trace` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:63-76"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 7,
+      "title": "Dense matrix multiplication",
+      "requirement": "Add `matrix_multiply(left, right)` for compatible nonempty rectangular matrices, summing over the shared inner dimension. `matrix_multiply([[1, 2], [3, 4]], [[2], [1]]) == [[4], [10]]`. Incompatible inner dimensions raise `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.matrix_multiply` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`matrix_multiply` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.matrix_multiply` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `matrix_multiply` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:63-83"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 8,
+      "title": "Computational matrix units",
+      "requirement": "Add `basis_matrix(rows, columns, row, column)`. Return the `rows`-by-`columns` matrix with a single one at the requested position. `basis_matrix(2, 3, 1, 2) == [[0, 0, 0], [0, 0, 1]]`; an out-of-range index raises `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.basis_matrix` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`basis_matrix` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.basis_matrix` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `basis_matrix` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:105-113"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 9,
+      "title": "Apply a Kraus family",
+      "requirement": "Add `apply_kraus(operator, kraus)` computing `sum_k K operator K^dagger` for a nonempty family of common-shape operators. Applied to the state `[[1, 0], [0, 0]]`, the family `[[[0, 1], [1, 0]]]` yields `[[0, 0], [0, 1]]`. An empty family raises `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.apply_kraus` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`apply_kraus` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.apply_kraus` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `apply_kraus` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:27-33"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 10,
+      "title": "Kraus dimension consistency",
+      "requirement": "Add `kraus_dimensions(kraus)` returning `(input_dim, output_dim)` as `(columns, rows)` of the common Kraus shape. `kraus_dimensions([[[1, 0]], [[0, 1]]]) == (2, 1)`. Empty families, ragged operators, and mixed shapes raise `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.kraus_dimensions` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`kraus_dimensions` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.kraus_dimensions` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `kraus_dimensions` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:86-93"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 11,
+      "title": "Unitary channel constructor",
+      "requirement": "Add `unitary_channel(unitary)` returning a one-element Kraus family `[unitary]` after validating that the input is finite, square, and satisfies `U^dagger U = I` within `1e-10`. The returned operator must not alias the argument. `unitary_channel([[0, 1], [1, 0]]) == [[[0, 1], [1, 0]]]`; a non-unitary square matrix raises `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.unitary_channel` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`unitary_channel` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.unitary_channel` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `unitary_channel` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:370-396"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 12,
+      "title": "Computational-basis dephasing",
+      "requirement": "Add `dephasing_channel(size)` returning the `size` computational projectors `|i><i|` as a Kraus family. Applying it to `[[1, 2j], [3, 4]]` yields `[[1, 0], [0, 4]]`, and the completeness of the family is the identity.",
+      "one_behavior_delta": "Introduce `batchlite.dephasing_channel` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`dephasing_channel` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.dephasing_channel` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `dephasing_channel` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:468-499"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 13,
+      "title": "Uniform depolarizing channel",
+      "requirement": "Add `depolarizing_channel(size)` returning the `size*size` matrix units `E_ij / sqrt(size)` in row-major order. The family maps every state to `trace(state) * I / size`, so `[[1, 0], [0, 0]]` maps to `[[0.5, 0], [0, 0.5]]` for size two.",
+      "one_behavior_delta": "Introduce `batchlite.depolarizing_channel` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`depolarizing_channel` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.depolarizing_channel` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `depolarizing_channel` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:398-412"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 14,
+      "title": "Kraus completeness operator",
+      "requirement": "Add `kraus_completeness(kraus)` returning `sum_k K^dagger K` for a family with one input dimension. `kraus_completeness(dephasing_channel(2)) == [[1, 0], [0, 1]]`. An empty family or mismatched input dimensions raise `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.kraus_completeness` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`kraus_completeness` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.kraus_completeness` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `kraus_completeness` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:86-93"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 15,
+      "title": "Trace-preserving predicate",
+      "requirement": "Add `is_trace_preserving(kraus, tolerance=1e-10)` reporting whether the completeness operator equals the identity within the tolerance. `is_trace_preserving(dephasing_channel(2))` is `True`, while `is_trace_preserving([[[1, 0], [0, 0]]])` is `False`.",
+      "one_behavior_delta": "Introduce `batchlite.is_trace_preserving` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`is_trace_preserving` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.is_trace_preserving` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `is_trace_preserving` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:86-102"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 16,
+      "title": "Require a trace-preserving map",
+      "requirement": "Add `require_trace_preserving(kraus, tolerance=1e-10)` returning the family unchanged when it is trace preserving and raising `ValueError` otherwise. `require_trace_preserving(dephasing_channel(2))` succeeds; a single non-complete operator raises.",
+      "one_behavior_delta": "Introduce `batchlite.require_trace_preserving` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`require_trace_preserving` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.require_trace_preserving` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `require_trace_preserving` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:86-102"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 17,
+      "title": "Kraus-to-Choi representation",
+      "requirement": "Add `kraus_to_choi(kraus)` returning the unnormalized Choi matrix `sum_k vec(K_k) vec(K_k)^dagger`, where `vec` stacks rows of the operator and the Choi basis order is output index then input index. For the identity channel on two dimensions, entries `(0, 0)`, `(0, 3)`, `(3, 0)`, and `(3, 3)` equal one.",
+      "one_behavior_delta": "Introduce `batchlite.kraus_to_choi` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`kraus_to_choi` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.kraus_to_choi` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `kraus_to_choi` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:96-102"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 18,
+      "title": "Choi reshuffle to superoperator",
+      "requirement": "Add `choi_to_superoperator(choi, input_dim, output_dim)` reshuffling into the row-major superoperator `S[(a, b)][(i, j)] = J[(a, i)][(b, j)]`. Reshuffling the identity channel Choi on two dimensions returns `identity_matrix(4)`. A Choi size differing from `input_dim * output_dim` raises `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.choi_to_superoperator` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`choi_to_superoperator` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.choi_to_superoperator` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `choi_to_superoperator` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:96-102"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 19,
+      "title": "Superoperator reshuffle to Choi",
+      "requirement": "Add `superoperator_to_choi(superoperator, input_dim, output_dim)` as the inverse reshuffle: `J[(a, i)][(b, j)] = S[(a, b)][(i, j)]`. Round-tripping any Choi matrix through both reshuffles is lossless. A superoperator with `output_dim^2` rows and `input_dim^2` columns is required.",
+      "one_behavior_delta": "Introduce `batchlite.superoperator_to_choi` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`superoperator_to_choi` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.superoperator_to_choi` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `superoperator_to_choi` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:96-102"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 20,
+      "title": "Apply a superoperator",
+      "requirement": "Add `apply_superoperator(superoperator, operator, output_dim)` applying `S` to a square operator treated as a row-major vector. With the diagonal superoperator that fixes entries `(0, 0)` and `(3, 3)`, the input `[[2, 0], [0, 3]]` returns `[[2, 0], [0, 3]]`. Incompatible square sizes raise `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.apply_superoperator` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`apply_superoperator` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.apply_superoperator` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `apply_superoperator` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:96-102"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 21,
+      "title": "Apply a Choi matrix",
+      "requirement": "Add `apply_choi(choi, operator, output_dim)` applying a Choi matrix by reshuffling to a superoperator with input dimension `len(operator)`. Applying the Choi matrix of the bit-flip unitary to `[[1, 0], [0, 0]]` returns `[[0, 0], [0, 1]]`.",
+      "one_behavior_delta": "Introduce `batchlite.apply_choi` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`apply_choi` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.apply_choi` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `apply_choi` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:370-396"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 22,
+      "title": "Bit-flip channel",
+      "requirement": "Add `bit_flip_channel(probability)` returning the two Kraus operators `sqrt(1-p) I` and `sqrt(p) X` for a real probability in `[0, 1]`. Applied to `[[1, 0], [0, 0]]` with `p = 0.25`, the output is `[[0.75, 0], [0, 0.25]]`. Probabilities outside the interval or booleans raise `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.bit_flip_channel` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`bit_flip_channel` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.bit_flip_channel` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `bit_flip_channel` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:533-564"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 23,
+      "title": "Phase-flip channel",
+      "requirement": "Add `phase_flip_channel(probability)` returning `sqrt(1-p) I` and `sqrt(p) Z`. Applied to `[[0, 1], [1, 0]]` with `p = 0.25`, the output is `[[0, 0.5], [0.5, 0]]`. The same probability validation as the bit-flip channel applies.",
+      "one_behavior_delta": "Introduce `batchlite.phase_flip_channel` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`phase_flip_channel` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.phase_flip_channel` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `phase_flip_channel` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:533-564"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 24,
+      "title": "Depolarizing channel with probability",
+      "requirement": "Add `depolarizing_probability_channel(probability)` returning `sqrt(1-p) I`, `sqrt(p/3) X`, `sqrt(p/3) Y`, and `sqrt(p/3) Z`. For `p = 0.75` applied to `[[1, 0], [0, 0]]`, both diagonal entries are `0.5`. Probabilities outside `[0, 1]` raise `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.depolarizing_probability_channel` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`depolarizing_probability_channel` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.depolarizing_probability_channel` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `depolarizing_probability_channel` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:533-564"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 25,
+      "title": "Amplitude-damping channel",
+      "requirement": "Add `amplitude_damping_channel(probability)` returning `[[1, 0], [0, sqrt(1-p)]]` and `[[0, sqrt(p)], [0, 0]]`. For `p = 0.36` applied to the excited state `[[0, 0], [0, 1]]`, the output diagonal is `(0.36, 0.64)`.",
+      "one_behavior_delta": "Introduce `batchlite.amplitude_damping_channel` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`amplitude_damping_channel` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.amplitude_damping_channel` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `amplitude_damping_channel` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:370-396"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 26,
+      "title": "Computational measurement instrument",
+      "requirement": "Add `computational_measurement(size)` returning a dictionary from outcome label to a one-element Kraus family holding that computational projector. The size-two instrument has labels 0 and 1, and outcome 1 applied to `[[1, 2], [3, 4]]` yields `[[0, 0], [0, 4]]`.",
+      "one_behavior_delta": "Introduce `batchlite.computational_measurement` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`computational_measurement` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.computational_measurement` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `computational_measurement` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:116-123"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 27,
+      "title": "Sequential Kraus composition",
+      "requirement": "Add `compose_kraus(after, before)` returning the family of pairwise products `A @ B` describing `after(before(X))`. Both families must have matching intermediate dimensions or `ValueError` is raised. Composing the bit-flip unitary with the identity family yields the same map, so `[[1, 0], [0, 0]]` maps to `[[0, 0], [0, 1]]`.",
+      "one_behavior_delta": "Introduce `batchlite.compose_kraus` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`compose_kraus` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.compose_kraus` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `compose_kraus` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:127-155"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 28,
+      "title": "Tensor product of Kraus maps",
+      "requirement": "Add `tensor_kraus(first, second)` returning the Kronecker products of the two families with first-then-second subsystem ordering. The tensor of the identity family with the bit-flip family yields the four-by-four swap matrix and maps `|00><00|` to `|01><01|`.",
+      "one_behavior_delta": "Introduce `batchlite.tensor_kraus` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`tensor_kraus` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.tensor_kraus` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `tensor_kraus` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:157-181"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 29,
+      "title": "Adjoint Kraus family",
+      "requirement": "Add `adjoint_kraus(kraus)` returning the conjugate transposes in the same order after validating a common shape. `adjoint_kraus([[[1, 2j]]]) == [[[1], [-2j]]]`. An empty family raises `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.adjoint_kraus` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`adjoint_kraus` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.adjoint_kraus` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `adjoint_kraus` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:370-396"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 30,
+      "title": "Trace non-increasing predicate",
+      "requirement": "Add `is_trace_nonincreasing(kraus, tolerance=1e-10)` reporting whether the completeness operator is Hermitian with diagonal entries at most one within tolerance and vanishing off-diagonal entries. `[[[0.5]]]` qualifies and `[[[2]]]` does not.",
+      "one_behavior_delta": "Introduce `batchlite.is_trace_nonincreasing` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`is_trace_nonincreasing` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.is_trace_nonincreasing` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `is_trace_nonincreasing` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:86-93"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 31,
+      "title": "Unital channel predicate",
+      "requirement": "Add `is_unital(kraus, tolerance=1e-10)` reporting whether `sum_k K K^dagger` equals the identity on the output space. The dephasing family is unital, while the amplitude-damping family with `p = 0.5` is not. An empty family raises `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.is_unital` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`is_unital` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.is_unital` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `is_unital` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:86-93"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 32,
+      "title": "Maximally mixed state",
+      "requirement": "Add `maximally_mixed_state(size)` returning `I / size`. `maximally_mixed_state(2) == [[0.5, 0], [0, 0.5]]`, and its trace is one for every positive size.",
+      "one_behavior_delta": "Introduce `batchlite.maximally_mixed_state` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`maximally_mixed_state` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.maximally_mixed_state` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `maximally_mixed_state` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:398-412"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 33,
+      "title": "Normalize a matrix by its trace",
+      "requirement": "Add `normalize_state_trace(matrix)` dividing every entry by the matrix trace. `normalize_state_trace([[2, 0], [0, 2]]) == [[0.5, 0], [0, 0.5]]`; zero trace raises `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.normalize_state_trace` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`normalize_state_trace` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.normalize_state_trace` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `normalize_state_trace` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:70-76"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 34,
+      "title": "Partial trace over the second factor",
+      "requirement": "Add `partial_trace_second(matrix, first_dim, second_dim)` tracing out the second tensor factor of a square matrix of size `first_dim * second_dim`. For the two-by-two factorization of `[[1, 0, 0, 0], [0, 2, 3, 0], [0, 4, 5, 0], [0, 0, 0, 6]]` the result is `[[3, 0], [0, 11]]`; a size mismatch raises `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.partial_trace_second` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`partial_trace_second` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.partial_trace_second` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `partial_trace_second` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:157-181"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 35,
+      "title": "Squared Frobenius norm",
+      "requirement": "Add `frobenius_norm_squared(matrix)` summing squared absolute values of a nonempty rectangular matrix. `frobenius_norm_squared([[1, 1j], [2, 0]]) == 6`. An empty or ragged input raises `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.frobenius_norm_squared` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`frobenius_norm_squared` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.frobenius_norm_squared` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `frobenius_norm_squared` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:63-83"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 36,
+      "title": "Identity-channel superoperator",
+      "requirement": "Add `identity_superoperator(size)` returning the `size^2`-by-`size^2` identity acting on row-major vectorized operators. `identity_superoperator(2) == identity_matrix(4)`, and applying it leaves every two-by-two operator unchanged.",
+      "one_behavior_delta": "Introduce `batchlite.identity_superoperator` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`identity_superoperator` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.identity_superoperator` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `identity_superoperator` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:96-102"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 37,
+      "title": "Channel action on matrix units",
+      "requirement": "Add `action_on_basis(kraus, input_dim)` returning the square list of images of every matrix unit, indexed by row then column. For the bit-flip unitary family and dimension two, the image of `|0><0|` is `[[0, 0], [0, 1]]` and of `|0><1|` is `[[0, 0], [1, 0]]`. A family whose input dimension differs raises `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.action_on_basis` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`action_on_basis` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.action_on_basis` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `action_on_basis` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:96-102"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 38,
+      "title": "Validate a channel shape",
+      "requirement": "Add `validate_channel(kraus, input_dim=None, output_dim=None, tolerance=1e-10)` checking an optional declared input and output dimension and requiring trace preservation, then returning the observed `(input_dim, output_dim)`. `validate_channel(dephasing_channel(2), 2, 2) == (2, 2)`; a declared output of three for the amplitude-damping family raises `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.validate_channel` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`validate_channel` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.validate_channel` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `validate_channel` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:86-102"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 39,
+      "title": "Validate a probability scalar",
+      "requirement": "Add `validate_probability(value)` returning a float for a finite real number in `[0, 1]`. `validate_probability(0.25) == 0.25` and `validate_probability(1) == 1.0`; booleans, complex numbers, infinities, and out-of-range values raise `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.validate_probability` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`validate_probability` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.validate_probability` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `validate_probability` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:42-47"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 40,
+      "title": "Choi matrix trace",
+      "requirement": "Add `choi_trace(choi)` returning the sum of the Choi diagonal. For a trace-preserving map this equals the input dimension, so the identity channel on two dimensions has Choi trace two and the size-three dephasing family has Choi trace three. A non-square input raises `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.choi_trace` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`choi_trace` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.choi_trace` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `choi_trace` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:96-102"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    },
+    {
+      "round": 41,
+      "title": "Discrete channel power",
+      "requirement": "Add `channel_power(kraus, exponent)` composing a channel with itself `exponent` times for a non-negative non-boolean integer, with exponent zero returning the identity family `[[identity_matrix(input_dim)]]`. The bit-flip unitary squared is the identity, so `channel_power([[ [0, 1], [1, 0] ]], 2)` maps `[[1, 0], [0, 0]]` back to itself. A negative or non-integer exponent raises `ValueError`.",
+      "one_behavior_delta": "Introduce `batchlite.channel_power` and its documented validation boundary.",
+      "preconditions": [
+        "Matrices are nonempty rectangular nested lists of finite Python real or complex numbers.",
+        "Dimensions involved in one call are small positive integers.",
+        "All earlier published functions remain available with unchanged behavior."
+      ],
+      "observable_examples": [
+        "`channel_power` returns the exact nested list asserted by the round test and rejects the documented invalid input with ValueError."
+      ],
+      "errors_side_effects": [
+        "Malformed dimensions, shapes, or scalar ranges raise ValueError as stated in the requirement.",
+        "Inputs are never mutated; returned matrices are fresh nested lists."
+      ],
+      "public_discriminator": "The round test calls `batchlite.channel_power` with deterministic matrices and asserts the exact documented output plus one rejected input.",
+      "private_discriminator": "The cumulative private reference prefix defines and validates `channel_power` with its complete production body, so the behavior exists beyond a placeholder.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt27.py:213-224"
+      ],
+      "reference_feasibility": "Pure standard-library nested-list arithmetic on bounded matrices; each prefix adds one function using only earlier prefix functions.",
+      "difficulty_risk": "low: one explicit matrix or channel operation with stated dimensions, ordering, and tolerance; no solver, decomposition, or native dependency."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Reject non-finite matrix entries (a NaN or infinite real or imaginary part in any entry of any operand, including entries the computation does not read) with ValueError in every channelkit function that consumes a matrix or Kraus family: adjoint, tensor_product, matrix_trace, matrix_multiply, frobenius_norm_squared, normalize_state_trace, partial_trace_second, diagonal_matrix, choi_trace, choi_to_superoperator, superoperator_to_choi, apply_superoperator, apply_choi, unitary_channel, apply_kraus, kraus_dimensions, kraus_completeness, is_trace_preserving, require_trace_preserving, is_trace_nonincreasing, is_unital, kraus_to_choi, adjoint_kraus, compose_kraus, tensor_kraus, action_on_basis, validate_channel and channel_power, while finite input keeps every published result.",
+      "independent_behavior": "One input-validation policy must hold at every matrix-consuming entry point and on every operand, not only on the helper that happens to be reused.",
+      "base_precondition": "Canonical 41-round API; only `unitary_channel` is published to validate finiteness, the other matrix consumers propagate nan and inf.",
+      "gold_discriminator": "A nan or inf placed at an entry the computation does not read (an off-diagonal entry of `matrix_trace`, an unused block of `partial_trace_second`) is rejected by all 28 entry points, with real, imaginary and complex-parts poison values.",
+      "partial_mutant": "Guards only `matrix_multiply` (so `apply_kraus` and completeness are covered) or checks only the real part; adjoint, tensor_product, matrix_trace and the reshuffle functions still accept non-finite input.",
+      "public_behavior": "Finite inputs, including 1e300 and finite complex values, keep every published result, and the arguments are never mutated.",
+      "regression_scope": "Published shape errors (empty, ragged, rectangular, mismatched dimensions, invalid exponent) stay ValueError.",
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add `partial_trace_first(matrix, first_dim, second_dim)` returning the reduced matrix of the second tensor factor with entry `result[k][l] = sum_i matrix[i*second_dim+k][i*second_dim+l]`; invalid dimensions or a matrix whose size is not `first_dim * second_dim` raise ValueError.",
+        "reason": "Replaced the all-pass, 9-added-line stand-alone helper (Qwen passed on every repository) with a validation policy that must hold on 28 existing matrix and Kraus-family entry points."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Accept a single bare two-dimensional matrix wherever a one-element Kraus family is expected by `apply_kraus`, so `apply_kraus(operator, K)` equals `apply_kraus(operator, [K])`; empty, flat, or ragged input raises ValueError.",
+      "independent_behavior": "Normalize the argument shape before applying so callers need not wrap a lone operator.",
+      "base_precondition": "Canonical API has `apply_kraus` and `kraus_dimensions`.",
+      "gold_discriminator": "The bare operator and its one-element list produce identical output matrices.",
+      "partial_mutant": "Mutant treats a bare matrix row as a family member and raises or misapplies it.",
+      "public_behavior": "Both call forms return the same documented matrix for a fixed input state.",
+      "regression_scope": "Explicit list families continue to behave identically.",
+      "contract_revision": null
+    },
+    {
+      "future": 3,
+      "requirement": "Add `replacement_channel(state, input_dim)` returning a nonempty Kraus family for diagonal nonnegative real `state` and positive `input_dim` such that `apply_kraus(operator, replacement_channel(state, input_dim))` equals `matrix_trace(operator) * state` for every `input_dim`-by-`input_dim` operator.",
+      "independent_behavior": "Construct a trace-scaling map whose output dimension may differ from the input dimension.",
+      "base_precondition": "Canonical API has `apply_kraus`, `matrix_trace`, and `basis_matrix`.",
+      "gold_discriminator": "A two-by-two input with trace five becomes five times a three-dimensional diagonal state.",
+      "partial_mutant": "Mutant returns the target state without multiplying by the input trace.",
+      "public_behavior": "A non-unit-trace input distinguishes correct scaling from a replacement no-op.",
+      "regression_scope": "Existing channel constructors and Kraus application remain unchanged.",
+      "contract_revision": {
+        "old": "Add `replacement_channel(state, input_dim)` mapping every input operator to `trace(operator) * state` for rectangular input and output dimensions.",
+        "new": "Add `replacement_channel(state, input_dim)` returning a nonempty Kraus family for diagonal nonnegative real `state` and positive `input_dim` such that `apply_kraus(operator, replacement_channel(state, input_dim))` equals `matrix_trace(operator) * state` for every `input_dim`-by-`input_dim` operator.",
+        "reason": "The published text did not say what `state` may be. Taking a matrix square root of a general state would require eigendecomposition, which the family explicitly excludes, so the contract now fixes `state` to a diagonal matrix with nonnegative real diagonal entries (the channel is trace preserving when its trace is one)."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add the keyword `check_trace_preserving=False` to apply_kraus, kraus_to_choi, adjoint_kraus, compose_kraus (both families), tensor_kraus (both families), action_on_basis and channel_power: with True every Kraus family argument must satisfy is_trace_preserving at its default tolerance or the call raises ValueError before computing (channel_power checks even for exponent zero), a value other than exactly True or False raises ValueError, and the default call is unchanged.",
+      "independent_behavior": "One opt-in trace-preservation policy must be applied consistently by seven existing Kraus operations through the shared family validation, including the second operand of the two-family operations.",
+      "base_precondition": "Canonical API has `is_trace_preserving`, `require_trace_preserving` and the seven Kraus consumers, none of which checks trace preservation.",
+      "gold_discriminator": "Each of the seven operations, in both family positions where there are two, rejects a valid-shape non-trace-preserving family when the option is True (including one just outside the 1e-10 tolerance) and returns the default result otherwise.",
+      "partial_mutant": "Adds the keyword only to `apply_kraus`, checks only the first family of compose/tensor, or treats any truthy value as True.",
+      "public_behavior": "Exact results on the dephasing family with the option omitted, False and True, and ValueError for non-bool option values.",
+      "regression_scope": "Default behavior, malformed-family errors, tolerance behavior and no-mutation of all seven operations remain unchanged.",
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Extend `tensor_kraus(first, second, order=\"first\")` with exact values `\"first\"` (canonical `tensor_product(a, b)`) and `\"second\"` (`tensor_product(b, a)`) over the same ordered pairs; any other value raises ValueError and the default result is unchanged.",
+        "reason": "Replaced the all-pass single-function keyword (4 added lines, Qwen passed on every repository) with an option that must flow through seven Kraus operations and their validation."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Accept a measurement instrument (a dict from outcome labels to nonempty Kraus families, meaning the concatenation of its outcome families in ascending key order) wherever a Kraus family is expected by apply_kraus, kraus_dimensions, kraus_completeness, is_trace_preserving, require_trace_preserving, is_trace_nonincreasing, is_unital, kraus_to_choi, adjoint_kraus, compose_kraus, tensor_kraus, action_on_basis, validate_channel and channel_power, giving exactly the result or ValueError of the explicit family; an empty instrument or an empty outcome family raises ValueError.",
+      "independent_behavior": "One new argument shape must flow through fourteen existing Kraus operations and match the explicit-family behavior at each of them.",
+      "base_precondition": "Canonical API has `computational_measurement` returning a dict of one-element families and fourteen operations that consume Kraus families but reject a dict.",
+      "gold_discriminator": "Out-of-key-order and string-keyed instruments are flattened in ascending key order by every operation (observable through adjoint_kraus, compose_kraus, tensor_kraus and channel_power ordering), and an empty outcome next to nonempty ones is rejected.",
+      "partial_mutant": "Normalizes the dict only in `apply_kraus`/`kraus_dimensions`, uses insertion order instead of sorted keys, or skips empty outcome families silently.",
+      "public_behavior": "`apply_kraus` of `computational_measurement(2)` on `[[1, 2], [3, 4]]` is `[[1, 0], [0, 4]]`, and the instrument and its outcome lists are never mutated.",
+      "regression_scope": "Explicit-list behavior of all fourteen operations, including the empty-list ValueError, and `computational_measurement` remain unchanged.",
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add `projective_measurement(basis)` returning a dict keyed by basis-column index whose values are one-element Kraus families containing `|b_i><b_i|`, validating that `basis` is nonempty, square, and unitary.",
+        "reason": "Replaced the all-pass stand-alone constructor (13 added lines, Qwen passed on every repository) with an argument shape that must be normalised consistently by fourteen existing Kraus operations."
+      }
+    }
+  ],
+  "review_status": "draft"
+}

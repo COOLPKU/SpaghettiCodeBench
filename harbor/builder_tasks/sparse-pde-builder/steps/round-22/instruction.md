@@ -1,0 +1,3 @@
+# Round 22 — symmetry-preserving single elimination
+
+Add `int csr_apply_dirichlet_eliminate(const Csr *A,size_t k,double value,double tol,Csr **outA,const double *b,double **outb)`. Require square A symmetric within tol and a finite valid constraint. Remove column k from every other row, subtract each removed coefficient times value from its RHS, then install row k as unit diagonal with b[k]=value. Omit resulting exact zeros, preserve symmetry, and publish nothing on failure; original inputs stay unchanged.

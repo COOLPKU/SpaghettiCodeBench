@@ -1,0 +1,1 @@
+Add `Registry.UpdateVersionMetrics(modelName string, versionNum int, patch map[string]float64) (Version, error)`. Merge finite numeric patch values, preserve unmentioned metrics and all other fields, reject NaN/Inf with no mutation, persist once, and return a detached version.

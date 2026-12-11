@@ -1,0 +1,1 @@
+Make `NewRegistry` load every valid model record from dataDir, preserve all versions and metadata, and continue numbering from each model's highest stored version. Malformed records return a constructor error rather than partial state.

@@ -1,0 +1,8 @@
+{
+  "family": "repair-gomlops",
+  "package": "repair-gomlops-builder",
+  "review_status": "draft",
+  "qualified": false,
+  "reference_implementation": false,
+  "notes": "Greenfield scaffold and evaluator public checks authored from the draft contract. No model, build, test, or qualification run was performed."
+}

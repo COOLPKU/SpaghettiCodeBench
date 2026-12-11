@@ -1,0 +1,94 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt25",
+  "base_reference": "private/references/mt25-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add Tracker.add(..., changed_only=False): when true, drop selected regular files that are tracked and status-clean (stage digest equals current SHA-256) as an ordinary selection filter, so previews, details, reports, offset/limit, require_matches, max_total_bytes and stage writes see only the remaining files; a non-bool value raises ValueError before any work.",
+      "independent_behavior": "A tracked-state-aware selection filter must flow through the whole add pipeline (preview, reports, pagination, budget, staging) consistently with status.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt25-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "test_revisions": [
+        {
+          "revision": "1-validity",
+          "kind": "test-only",
+          "reason": "Stopped pinning cache_missing=False on present-cache records (round 36 only publishes cache_missing=true) by comparing sized records to the implementation's own default records, and located the cache object via the published .track/cache/<sha256> layout instead of the unpublished stage file name."
+        }
+      ],
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add status(include_cache_size=True) with cache byte size in each record, without changing default status output.",
+        "reason": "Old status(include_cache_size) was an all-pass 7-line stand-alone option that did not depend on repository structure; the replacement must flow through the whole selection pipeline."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add Tracker.prune_cache(*, preview=False): remove (or with preview=True only list) regular files named by a 64-hex digest in .track/cache that no stage and no previous-stage snapshot references, returning the sorted .track/cache/<digest> paths; unparseable stage/snapshot metadata raises ValueError before anything is removed.",
+      "independent_behavior": "Garbage-collecting the content-addressed cache must honor reference counting across stages, shared objects and retained rollback snapshots without breaking status or rollback.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt25-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add verify_cache(paths=None) returning deterministic per-path results and raising CacheIntegrityError for a cache whose bytes do not hash to its stage digest; verification is read-only.",
+        "reason": "Old verify_cache failed on every repository only through an unpublished cache_missing=False pin and, once that is relaxed, passes everywhere as a stand-alone helper."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add Tracker.status(targets=None, include_untracked=False): with true, also list selected regular files that have no stage as {path, status:'untracked'} records merged into the path-sorted result, using the same target resolution, expansion and boundary errors as add(preview=True); non-bool flag raises ValueError.",
+      "independent_behavior": "Status must agree with the add selection pipeline about which files exist under a target while staying read-only.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt25-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Tracker.report(destination, records=None, *, targets=None, format='json'): records=None uses status(targets); format='json' writes one canonical compact sorted-key UTF-8 JSON array plus newline, format='ndjson' writes one canonical compact sorted-key UTF-8 JSON object per line, each newline-terminated; every format/record error is detected before an atomic destination replace.",
+        "reason": "Old report(format='ndjson') failed everywhere on unpublished status/summary byte layout and was a stand-alone serializer; the replacement ties status to the add selection machinery."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add Tracker.untrack(paths, *, preview=False): atomically remove the stage and snapshot of every tracked path selected by the component-boundary targets (MissingTargetError when a target selects nothing, PathError on escapes), returning the sorted untracked paths, leaving sources and cache objects untouched; preview=True lists only.",
+      "independent_behavior": "Removing tracked state must stay consistent across status, rollback, add and shared cache objects.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt25-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add rollback(paths=None, preview=False). With preview=True, return deterministic selected paths that have a retained single previous-stage snapshot, without changing source, stage, snapshot, or cache bytes; the default rollback operation remains the canonical41 previous-snapshot restore.",
+        "reason": "Old rollback(preview=True) failed on an unpublished untracked-path error convention and a cache_missing=False pin and would pass everywhere once relaxed (5-line delta)."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add Tracker.add(..., max_new_stages=None): a budget on regular files of the final selection that have no stage yet; exceeding it raises SelectionError before any preview, report, stage, cache or snapshot write, equality is allowed, and non-int/bool/negative values raise ValueError.",
+      "independent_behavior": "A new preflight budget must apply identically to real add, previews, reports, directory/manifest selection and pagination while already tracked files do not count.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt25-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Tracker.include_from_manifest(path, key=None, *, manifest_format='text', manifest_root=None) as a pure selection helper returning deduplicated canonical repository-relative targets in manifest order, without stages/cache/reports; Tracker.add(preview=True) with the same manifest arguments must produce the identical ordered list.",
+        "reason": "Old include_from_manifest helper passed on every repository as a stand-alone pure helper; the replacement is a preflight budget that must hold across every add output path."
+      }
+    }
+  ]
+}

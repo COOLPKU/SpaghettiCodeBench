@@ -1,0 +1,3 @@
+# Round 24 — one-side Neumann row assembly
+
+Add `int csr_apply_neumann_side(const Csr *A,const double *b,const BoundarySpec *spec,BoundarySide side,Csr **outA,double **outb)`. For a side with Neumann data and at least two nodes along its normal direction, replace each selected boundary row using the exact first-order outward-normal equation: on left/bottom and right/top alike, `u_boundary - u_inward = q*h_normal`, with coefficients `+1,-1` and RHS `q*h_normal`. Each corner belongs to the earliest configured side in left/right/bottom/top order. Return independently owned outputs; the result may be nonsymmetric and is suitable for bounded Jacobi, not CG. Invalid side/spec/grid fails atomically without mutating inputs.

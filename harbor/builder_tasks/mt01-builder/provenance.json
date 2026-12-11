@@ -1,0 +1,8 @@
+{
+  "family": "mt01",
+  "version": "1",
+  "status": "draft/unqualified",
+  "contract": "design/families/mt01.json",
+  "reference": "not provided; no evaluator-only canonical41 implementation or prefix snapshots",
+  "qualification": "not run; no model calls"
+}

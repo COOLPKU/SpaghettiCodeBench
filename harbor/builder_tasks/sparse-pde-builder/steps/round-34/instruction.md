@@ -1,0 +1,3 @@
+# Round 34 — true final residual
+
+Extend SolveReport population so final residual is recomputed from the returned solution with `csr_residual` and the relative norm helper, independently of cached CG/Jacobi estimates. Report deterministic initial and true final values; if recomputation fails, return an explicit failure rather than zero or NaN. Input matrices/vectors remain unchanged and maxiter=0 still reports a valid initial solution/history.

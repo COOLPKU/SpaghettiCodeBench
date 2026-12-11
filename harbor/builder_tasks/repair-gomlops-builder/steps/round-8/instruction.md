@@ -1,0 +1,1 @@
+Extend `VersionFilter` with optional metric threshold fields (`MetricName string`, `MinMetric *float64`). When MetricName is nonempty, ListVersions includes only versions containing that metric at least at MinMetric; missing metrics never match. Preserve round-7 behavior when no metric filter is supplied.

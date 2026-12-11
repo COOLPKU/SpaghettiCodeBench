@@ -1,0 +1,1 @@
+Add `Tracker.GetRun(experimentName, runID string) (Run, error)`, returning a detached run with parameters, metrics, tags, and timestamp. Unknown experiment/run errors; mutating any returned map cannot affect later reads.

@@ -1,0 +1,3 @@
+# Round 40 — numerical guards and honest reports
+
+Audit every public API, Matrix Market reader, boundary/domain parser, and CLI option for finite values and representable dimensions. Reject NaN/infinity before assembly or output and reject overflowed stencil coefficients. A finite CG denominator breakdown must return `converged: no` with reason `breakdown`, never NaN success, fallback solver, or hidden dependency. Valid finite results must remain unchanged.

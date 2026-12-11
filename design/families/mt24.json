@@ -1,0 +1,1230 @@
+{
+  "family": "mt24",
+  "namespace": "langdesk",
+  "vertical_slice": "A local language registry: descriptor registration and decorator use, glob/priority/case lookup, processor chains, and workspace model loading through caller-supplied parser callbacks.",
+  "excluded_product_surfaces": [
+    "textX grammar construction, metamodel generation and generated model classes",
+    "installed entry-point/plugin discovery and remote, URL or package-index model loading",
+    "CLI presentation, logging configuration and upstream textX API compatibility",
+    "generator output filename/path helpers and template rendering"
+  ],
+  "risks": [
+    "The slice is local-file and callback based; rounds must not imply grammar parsing or plugin discovery.",
+    "Each round adds exactly one registry or workspace behavior; parser callbacks are always supplied by the caller.",
+    "Pattern semantics stay fnmatch-based on the POSIX relative path so tests are deterministic on Linux."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt24",
+  "seed": {
+    "runtime": "Python 3.10+; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Match filenames with a language descriptor",
+      "requirement": "Create `RegistrationError(Exception)` and a `LanguageDescriptor(name, patterns, parser=None, *, priority=0, description=\"\")` value whose `patterns` attribute is a tuple: a single string becomes a one-element tuple and `None` becomes `()`. Add `descriptor.matches(filename)`, which returns True when any declared pattern matches the filename with `fnmatch.fnmatch`. A patternless descriptor never matches. Work only inside this local registry slice; do not build a grammar generator or emulate the textX parser API.",
+      "one_behavior_delta": "Describe a language pattern and match filenames against it.",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "The caller supplies filenames and parser callbacks; no filesystem access is needed yet.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "LanguageDescriptor(\"notes\", \"*.txt\").matches(\"notes.txt\") -> True",
+        "LanguageDescriptor(\"notes\", \"*.txt\").matches(\"dir/notes.txt\") -> True because fnmatch lets \"*\" span \"/\"",
+        "LanguageDescriptor(\"metadata\", None).patterns -> ()",
+        "LanguageDescriptor(\"metadata\", None).matches(\"anything.txt\") -> False"
+      ],
+      "errors_side_effects": [
+        "A non-string, non-None pattern passed to the descriptor raises TypeError.",
+        "RegistrationError is an Exception subclass so callers can catch every registration problem.",
+        "Matching never mutates the descriptor or touches the filesystem."
+      ],
+      "public_discriminator": "Match positive and negative filenames through `LanguageDescriptor.matches` and inspect `patterns` normalization.",
+      "private_discriminator": "A patternless descriptor combined with a failing-match probe, which fails if patterns are matched by prefix or if None is stringified.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:501-523",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-1/instruction.md:1-8"
+      ],
+      "reference_feasibility": "One small stdlib module: a descriptor class over fnmatch; every later prefix reuses it.",
+      "difficulty_risk": "low; a single normalization and match rule with deterministic strings"
+    },
+    {
+      "round": 2,
+      "title": "Register descriptors in order",
+      "requirement": "Add `LanguageRegistry` with `register(descriptor)` returning the registered descriptor, `descriptors()` returning a tuple in registration order, and `__len__` returning the number of registered languages. `register` rejects anything that is not a `LanguageDescriptor` with `RegistrationError` and leaves the registry unchanged.",
+      "one_behavior_delta": "Store descriptors in a registry and expose them in registration order.",
+      "preconditions": [
+        "Round 1 descriptor and error type exist.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "registry = LanguageRegistry(); registry.register(LanguageDescriptor(\"alpha\", \"*.a\"))",
+        "registry.descriptors() -> (first, second) in registration order",
+        "len(registry) -> 2",
+        "registry.register(\"alpha\") raises RegistrationError and len(registry) stays 0"
+      ],
+      "errors_side_effects": [
+        "Registering a non-descriptor object raises RegistrationError before any mutation.",
+        "Successful registration only appends in memory; no files or caches are created."
+      ],
+      "public_discriminator": "Register two descriptors and compare the exact tuple returned by `descriptors()` plus the length.",
+      "private_discriminator": "A rejected string registration that would still succeed if the type check happened after insertion.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:666-694",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-2/instruction.md:1-7"
+      ],
+      "reference_feasibility": "Append-only list plus tuple view; no new dependencies.",
+      "difficulty_risk": "low; insertion order is the only contract"
+    },
+    {
+      "round": 3,
+      "title": "Look up languages by name",
+      "requirement": "Add `find(name)` to `LanguageRegistry` returning the registered descriptor whose name matches case-insensitively, or None when absent or when `name` is not a string. Duplicate names are rejected case-insensitively by `register` with `RegistrationError`, keeping the first descriptor unchanged.",
+      "one_behavior_delta": "Resolve descriptors by case-insensitive name and forbid duplicates.",
+      "preconditions": [
+        "Round 2 registry storage exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "registry.register(LanguageDescriptor(\"Markup\", \"*.mk\"))",
+        "registry.find(\"markup\") -> the same descriptor",
+        "registry.find(\"other\") -> None",
+        "registry.register(LanguageDescriptor(\"MARKUP\", \"*.x\")) raises RegistrationError"
+      ],
+      "errors_side_effects": [
+        "A duplicate registration raises RegistrationError and leaves the original descriptor in place.",
+        "find never mutates the registry and returns the stored object, not a copy."
+      ],
+      "public_discriminator": "Compare descriptor identity from `find` across three casings and assert the duplicate attempt preserves the first.",
+      "private_discriminator": "A differently cased duplicate registration whose pattern and priority would make the second descriptor win if replacement were allowed.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:403-419",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-2/instruction.md:1-7"
+      ],
+      "reference_feasibility": "One linear casefold scan; no ordering changes.",
+      "difficulty_risk": "low; casefold comparison only"
+    },
+    {
+      "round": 4,
+      "title": "Register languages with a decorator",
+      "requirement": "Add a module-level decorator factory `language(registry, name, patterns, *, priority=0)` that registers a descriptor whose `parser` is the decorated callable and returns the decorated function unchanged, so it stays directly callable.",
+      "one_behavior_delta": "Register a callable as a language parser without losing the callable.",
+      "preconditions": [
+        "Rounds 1-3 descriptor, error type and registry exist.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "@language(registry, \"upper\", \"*.up\")\\ndef parse_up(text): return text.upper()",
+        "parse_up(\"abc\") -> \"ABC\"",
+        "registry.find(\"upper\").parser is parse_up",
+        "registry.find(\"upper\").patterns -> (\"*.up\",)"
+      ],
+      "errors_side_effects": [
+        "Decorator errors surface the same RegistrationError as direct registration and leave the function unregistered.",
+        "The decorator does not wrap or copy the function; identity is preserved."
+      ],
+      "public_discriminator": "Call the decorated function and compare the descriptor parser against it by identity.",
+      "private_discriminator": "A decorated function whose replacement wrapper would break identity or direct invocation.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:385-395",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-3/instruction.md:1-7"
+      ],
+      "reference_feasibility": "A closure returning the original function after registering.",
+      "difficulty_risk": "low; a standard decorator returning its argument"
+    },
+    {
+      "round": 5,
+      "title": "Describe decorated languages from their docstring",
+      "requirement": "Extend `language(...)` with keyword-only `description=None`. When it is None, use the first stripped line of the decorated callable docstring, or an empty string when there is no docstring. An explicitly supplied description always wins. Store the result on the registered descriptor.",
+      "one_behavior_delta": "Derive descriptor descriptions from decorated docstrings with an explicit override.",
+      "preconditions": [
+        "Round 4 decorator exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "A function documented \"Parse docs files.\" yields descriptor.description == \"Parse docs files.\"",
+        "description=\"Given description\" overrides the docstring.",
+        "A function without a docstring yields description == \"\""
+      ],
+      "errors_side_effects": [
+        "Docstring inspection never mutates the function and never fails on a missing __doc__.",
+        "Registration failures still propagate unchanged."
+      ],
+      "public_discriminator": "Assert the exact description for a multi-line docstring, an explicit override and a docstring-free function.",
+      "private_discriminator": "A multi-line docstring, whose full text would leak into the descriptor if only strip() were applied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:385-405",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-3/instruction.md:1-7"
+      ],
+      "reference_feasibility": "A few lines in the existing decorator; no new state.",
+      "difficulty_risk": "low; one string-normalization rule"
+    },
+    {
+      "round": 6,
+      "title": "Reject invalid language names",
+      "requirement": "`register` must validate the descriptor name before the duplicate check: a non-string, empty or whitespace-only name raises `RegistrationError` and no descriptor is stored. Valid names keep their given spelling and stay reachable through case-insensitive `find`.",
+      "one_behavior_delta": "Validate descriptor names before inserting them.",
+      "preconditions": [
+        "Rounds 1-3 registry and duplicate handling exist.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "for name in (None, 7, \"\", \"   \"): register(LanguageDescriptor(name, \"*.t\")) raises RegistrationError",
+        "len(registry) stays 0 after every rejected name",
+        "register(LanguageDescriptor(\"valid\", \"*.t\")); find(\"VALID\").name -> \"valid\""
+      ],
+      "errors_side_effects": [
+        "Name validation runs before any append, so failures cannot leave partial registrations.",
+        "The existing duplicate-name error is unchanged for valid names."
+      ],
+      "public_discriminator": "Attempt four invalid names and assert the registry stays empty before a valid registration.",
+      "private_discriminator": "A blank name that would otherwise be insertable and then make `find(\"   \")` succeed.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:409-419",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-2/instruction.md:1-7"
+      ],
+      "reference_feasibility": "One shared helper called from register; no data-model change.",
+      "difficulty_risk": "low; a single guard clause"
+    },
+    {
+      "round": 7,
+      "title": "Reject blank language patterns",
+      "requirement": "`register` must validate declared patterns before the duplicate check: every pattern must be a non-blank string, otherwise `RegistrationError` is raised and nothing is stored. `patterns=None` stays valid metadata and keeps matching nothing.",
+      "one_behavior_delta": "Validate declared file patterns before registration.",
+      "preconditions": [
+        "Round 6 name validation exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "for pattern in (\"\", \"   \"): register(LanguageDescriptor(\"bad\", pattern)) raises RegistrationError",
+        "register(LanguageDescriptor(\"plain\", None)); find(\"plain\").patterns -> ()",
+        "register(LanguageDescriptor(\"txt\", \"*.txt\")); find(\"txt\").matches(\"a.txt\") -> True"
+      ],
+      "errors_side_effects": [
+        "Pattern validation happens before insertion, so a rejected descriptor never appears in `descriptors()`.",
+        "A patternless descriptor remains registrable and never matches."
+      ],
+      "public_discriminator": "Reject two blank patterns, then confirm a patternless descriptor and a real one still register.",
+      "private_discriminator": "A whitespace-only pattern that would otherwise be accepted by fnmatch and silently match nothing.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:501-513",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-30/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One helper loop over the normalized patterns tuple.",
+      "difficulty_risk": "low; validation-only change"
+    },
+    {
+      "round": 8,
+      "title": "Declare several patterns per language",
+      "requirement": "Let `LanguageDescriptor.patterns` accept a string, `None`, or a sequence of strings. A sequence keeps its order in `patterns`; `matches` succeeds when any pattern matches. `register` validates every element and rejects blank or non-string elements with `RegistrationError` before registering.",
+      "one_behavior_delta": "Support multiple file patterns for one language.",
+      "preconditions": [
+        "Rounds 1 and 7 pattern normalization and validation exist.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "LanguageDescriptor(\"text\", [\"*.txt\", \"*.text\"]).patterns -> (\"*.txt\", \"*.text\")",
+        "that descriptor matches \"a.text\" and \"b.txt\" but not \"c.md\"",
+        "register(LanguageDescriptor(\"bad\", [\"*.ok\", \"\"])) raises RegistrationError"
+      ],
+      "errors_side_effects": [
+        "Per-element validation happens before insertion; one bad element rejects the whole descriptor.",
+        "String patterns keep their earlier single-pattern behavior exactly."
+      ],
+      "public_discriminator": "Assert normalized tuple order plus positive and negative matches across the alternate pattern.",
+      "private_discriminator": "A two-element sequence where the blank second element must reject the descriptor, not be ignored.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:514-523",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-4/instruction.md:1-7"
+      ],
+      "reference_feasibility": "Normalization widens from str-only to sequences; validation loop unchanged.",
+      "difficulty_risk": "low; tuple widening with element validation"
+    },
+    {
+      "round": 9,
+      "title": "List candidate languages for a file",
+      "requirement": "Add `candidates(filename)` returning a tuple of every descriptor whose patterns match, in registration order. No matches yields `()` and is not an error.",
+      "one_behavior_delta": "Expose all matching languages instead of a single answer.",
+      "preconditions": [
+        "Round 8 multi-pattern descriptors exist.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "registry.candidates(\"a.m\") -> (first, second) for two \"*.m\" descriptors",
+        "registry.candidates(\"a.z\") -> (third,) for a \"*.z\" descriptor",
+        "registry.candidates(\"a.none\") -> ()"
+      ],
+      "errors_side_effects": [
+        "Candidate listing never raises for unmatched files and never mutates the registry.",
+        "Descriptor identities are preserved in the returned tuple."
+      ],
+      "public_discriminator": "Compare the exact tuple for overlapping, single-match and unmatched filenames.",
+      "private_discriminator": "An unmatched filename whose empty result must be an empty tuple rather than an exception.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:526-545",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-4/instruction.md:1-7"
+      ],
+      "reference_feasibility": "A filtered tuple over the existing entries list.",
+      "difficulty_risk": "low; read-only projection"
+    },
+    {
+      "round": 10,
+      "title": "Resolve exactly one language per file",
+      "requirement": "Add `for_filename(filename)` returning the single matching descriptor. Zero matches raises `RegistrationError` naming the filename; more than one match raises `RegistrationError` listing the competing language names.",
+      "one_behavior_delta": "Turn candidate listing into a single-language decision with explicit failures.",
+      "preconditions": [
+        "Round 9 candidates exist.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "one \"*.m\" descriptor: for_filename(\"file.m\") is that descriptor",
+        "no descriptors: for_filename(\"file.m\") raises RegistrationError",
+        "two \"*.m\" descriptors: for_filename(\"file.m\") raises RegistrationError containing \"file.m\""
+      ],
+      "errors_side_effects": [
+        "Both failure modes raise RegistrationError rather than returning None or picking arbitrarily.",
+        "Successful resolution performs no mutation."
+      ],
+      "public_discriminator": "Assert the resolved identity plus the missing and ambiguous error paths.",
+      "private_discriminator": "An ambiguous lookup whose error must mention the filename instead of silently returning the first match.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:526-545",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-1/instruction.md:1-8"
+      ],
+      "reference_feasibility": "Two guards over the existing candidate tuple.",
+      "difficulty_risk": "low; single decision rule with two explicit errors"
+    },
+    {
+      "round": 11,
+      "title": "Order languages by priority",
+      "requirement": "Give `priority` a selection meaning: `candidates(filename)` returns matches ordered by descending priority with registration order breaking ties, and `for_filename` returns the unique highest-priority match. Several matches sharing the top priority stay ambiguous. `register` requires `priority` to be an `int` that is not a `bool`, otherwise it raises `RegistrationError` before insertion.",
+      "one_behavior_delta": "Use priority to order candidate languages and settle single-file resolution.",
+      "preconditions": [
+        "Rounds 9-10 candidate listing and single resolution exist.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "candidates(\"x.m\") -> (priority 5, priority 1, then the later priority 1 descriptor)",
+        "for_filename(\"x.m\") -> the priority 4 descriptor even though a priority 1 descriptor also matches",
+        "two priority 4 descriptors -> for_filename raises RegistrationError",
+        "register(..., priority=True) raises RegistrationError"
+      ],
+      "errors_side_effects": [
+        "Stable sorting preserves registration order inside one priority level.",
+        "A non-integer or boolean priority is rejected before any insertion."
+      ],
+      "public_discriminator": "Assert candidate ordering by priority with a tie, then top-priority resolution and top-priority ambiguity.",
+      "private_discriminator": "A stable-sort tie whose registration order would flip if an unstable sort or a name sort were used.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:769-794",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-12/instruction.md:1-5"
+      ],
+      "reference_feasibility": "A key function on the existing sort plus one guard in register.",
+      "difficulty_risk": "low; stable sort semantics are explicit"
+    },
+    {
+      "round": 12,
+      "title": "Choose case sensitivity for filename matching",
+      "requirement": "Add keyword-only `case_sensitive=None` to `candidates` and `for_filename`. `None` keeps host-native `fnmatch` behavior; `True` uses `fnmatchcase`; `False` casefolds both filename and each pattern before `fnmatchcase`. A value that is neither None nor a bool raises `TypeError` before any matching happens.",
+      "one_behavior_delta": "Control filename case matching policy explicitly.",
+      "preconditions": [
+        "Round 11 priority ordering exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "pattern \"*.TXT\": candidates(\"a.txt\") -> () by default on Linux",
+        "candidates(\"a.txt\", case_sensitive=False) -> (descriptor,)",
+        "candidates(\"A.TXT\", case_sensitive=True) -> (descriptor,)",
+        "candidates(\"a.txt\", case_sensitive=1) raises TypeError"
+      ],
+      "errors_side_effects": [
+        "The option is validated before matching, so invalid values never influence results.",
+        "Priority ordering and registration-order ties are unaffected by the case policy."
+      ],
+      "public_discriminator": "Compare default, forced-sensitive and casefolded matching for the same reversed-case filename.",
+      "private_discriminator": "A non-bool option that must raise TypeError rather than being treated as truthy.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:526-570",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-31/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Two module helpers plus an extra keyword forwarded to them.",
+      "difficulty_risk": "low; fnmatch/fnmatchcase differ only by normalization"
+    },
+    {
+      "round": 13,
+      "title": "Register several languages atomically",
+      "requirement": "Add `register_all(descriptors)` accepting an iterable of `LanguageDescriptor` and returning None. Validate every entry like `register` and reject case-insensitive duplicates within the batch or against existing registrations with `RegistrationError` before inserting anything. An empty iterable is a successful no-op.",
+      "one_behavior_delta": "Add batch registration with all-or-nothing semantics.",
+      "preconditions": [
+        "Round 12 registry validation and lookup exist.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "register_all([new, existing-name]) raises RegistrationError and leaves only the original",
+        "register_all(iter([first, second])) returns None and appends both in order",
+        "register_all([x, X]) raises RegistrationError and registers neither",
+        "register_all([]) returns None"
+      ],
+      "errors_side_effects": [
+        "Validation completes before the first insertion, so a failed batch leaves the registry untouched.",
+        "Descriptor objects are stored by identity in input order."
+      ],
+      "public_discriminator": "A conflicting batch that must leave the registry byte-for-byte unchanged, followed by a successful iterator batch.",
+      "private_discriminator": "A batch whose second entry conflicts, which must not leave the first entry registered.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:666-694",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-35/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Validate into a list, then extend once; reuses existing helpers.",
+      "difficulty_risk": "low; a validate-then-commit loop"
+    },
+    {
+      "round": 14,
+      "title": "Unregister a language",
+      "requirement": "Add `unregister(name)` removing the descriptor with a case-insensitive name match and returning it, or returning None when absent. A non-string name raises `RegistrationError`. Other descriptors keep their order, and the removed name can be registered again.",
+      "one_behavior_delta": "Remove a language registration by name.",
+      "preconditions": [
+        "Round 13 batch registration exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "unregister(\"temp\") returns the exact descriptor registered as \"Temp\"",
+        "a second unregister(\"temp\") returns None",
+        "registry.descriptors() excludes only the removed descriptor",
+        "registering \"temp\" again with a new pattern succeeds"
+      ],
+      "errors_side_effects": [
+        "A non-string name raises RegistrationError without changing the registry.",
+        "Removal preserves the relative order of the remaining descriptors."
+      ],
+      "public_discriminator": "Remove by a different casing, assert the identity result and the remaining tuple.",
+      "private_discriminator": "A removed-then-reregistered descriptor whose stale entry would break the second registration.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:572-589",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-32/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Index scan plus del; no cache exists yet.",
+      "difficulty_risk": "low; one removal rule"
+    },
+    {
+      "round": 15,
+      "title": "Replace a language registration",
+      "requirement": "Add `replace(descriptor)` validating the descriptor exactly like `register`, then replacing the descriptor with the same case-insensitive name in place - or appending when the name is new - and returning the previous descriptor or None. Invalid descriptors leave the existing registration untouched.",
+      "one_behavior_delta": "Swap a registered language descriptor while preserving its position.",
+      "preconditions": [
+        "Round 14 unregister exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "replace(LanguageDescriptor(\"a\", \"*.new\")) on an existing \"A\" returns the old descriptor",
+        "descriptors() keeps the replacement at the original index",
+        "replace on an unknown name returns None and appends",
+        "replace(LanguageDescriptor(\"kept\", \" \")) raises RegistrationError and keeps the old descriptor"
+      ],
+      "errors_side_effects": [
+        "Validation runs before lookup or mutation, so a rejected replacement cannot touch entries.",
+        "The previous descriptor object is returned, not a copy."
+      ],
+      "public_discriminator": "Assert in-place index preservation, the None append case and the atomic rejection case.",
+      "private_discriminator": "A replacement with a blank pattern whose prior registration must survive with its original pattern.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:610-637",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-33/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Index replacement over the existing scan; reuses all validators.",
+      "difficulty_risk": "low; one scan with a validated descriptor"
+    },
+    {
+      "round": 16,
+      "title": "Pick a preferred language among matches",
+      "requirement": "Add keyword-only `preferred=None` to `for_filename`. When given, it must be a string name; the matching descriptor with that case-insensitive name is returned, overriding priority ordering. A preferred name that is not among the matches, or a non-string preference, raises `RegistrationError`. Without `preferred` the round 11 priority and ambiguity rules apply.",
+      "one_behavior_delta": "Disambiguate overlapping languages with an explicit preference.",
+      "preconditions": [
+        "Rounds 11-12 priority and case policy exist for candidate ordering.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "two \"*.m\" descriptors: for_filename(\"a.m\") raises RegistrationError",
+        "for_filename(\"a.m\", preferred=\"SECOND\") returns the descriptor named \"Second\"",
+        "for_filename(\"a.m\", preferred=\"other\") raises RegistrationError when \"other\" does not match",
+        "for_filename(\"a.m\", preferred=5) raises RegistrationError"
+      ],
+      "errors_side_effects": [
+        "Preference validation happens before any descriptor is returned.",
+        "Candidate ordering for other calls is unchanged by a preference lookup."
+      ],
+      "public_discriminator": "Resolve an ambiguous filename through a differently cased preference and check the three failure paths.",
+      "private_discriminator": "A preference naming a registered language that does not match the file, which must not be returned.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:769-794",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-38/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One filtered lookup over the candidate tuple plus two guards.",
+      "difficulty_risk": "low; a name filter ahead of the existing rules"
+    },
+    {
+      "round": 17,
+      "title": "Register model processors",
+      "requirement": "Add `ProcessorDescriptor(name, function, *, priority=0)` and `ProcessorRegistry` with `register(processor)` returning the descriptor, `descriptors()` in registration order and `__len__`. Registration rejects a non-descriptor object or a non-callable function with `RegistrationError` before inserting anything.",
+      "one_behavior_delta": "Store named model-transform callables in a processor registry.",
+      "preconditions": [
+        "The descriptor/registry conventions from rounds 1-2 are the project pattern.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "registry.register(ProcessorDescriptor(\"strip\", str.strip)) returns that descriptor",
+        "registry.descriptors() -> (strip, upper) in registration order",
+        "registry.register(\"strip\") raises RegistrationError",
+        "registry.register(ProcessorDescriptor(\"broken\", None)) raises RegistrationError"
+      ],
+      "errors_side_effects": [
+        "Type and callable validation happen before insertion; failures leave the registry empty.",
+        "No processor is invoked during registration."
+      ],
+      "public_discriminator": "Register two callables, compare the descriptor tuple, then probe both rejection paths.",
+      "private_discriminator": "A None function that must be rejected instead of failing later during apply.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:455-476",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-6/instruction.md:1-7"
+      ],
+      "reference_feasibility": "A second small registry mirroring the language registry shape.",
+      "difficulty_risk": "low; callable validation plus an ordered list"
+    },
+    {
+      "round": 18,
+      "title": "Look up processors by name",
+      "requirement": "Add `find(name)` to `ProcessorRegistry` returning the case-insensitively matching processor descriptor or None. `register` validates the name like a language name and rejects a case-insensitive duplicate with `RegistrationError`, keeping the first processor.",
+      "one_behavior_delta": "Resolve processor descriptors by case-insensitive name and forbid duplicates.",
+      "preconditions": [
+        "Round 17 processor registration exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "registry.register(ProcessorDescriptor(\"Strip\", str.strip)); registry.find(\"strip\") is it",
+        "registry.find(\"missing\") -> None",
+        "registering \"STRIP\" again raises RegistrationError and descriptors() stays length 1"
+      ],
+      "errors_side_effects": [
+        "A duplicate rejection cannot alter the stored descriptor.",
+        "find never invokes the processor function."
+      ],
+      "public_discriminator": "Compare identity across casings and assert the duplicate keeps one descriptor.",
+      "private_discriminator": "A duplicate registration with a different callable whose replacement must not take effect.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:403-419",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-26/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Same casefold scan already used by the language registry.",
+      "difficulty_risk": "low; one scan and one duplicate guard"
+    },
+    {
+      "round": 19,
+      "title": "Apply processors in registration order",
+      "requirement": "Add `apply(model)` running every registered processor in registration order, feeding each result into the next, and returning the final value. An empty registry returns the input unchanged.",
+      "one_behavior_delta": "Execute the processor chain.",
+      "preconditions": [
+        "Rounds 17-18 processor registry and lookup exist.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "strip then upper applied to \"  mixed Case  \" -> \"MIXED CASE\"",
+        "an empty ProcessorRegistry().apply(marker) returns marker itself"
+      ],
+      "errors_side_effects": [
+        "Processor exceptions propagate unchanged; no partial result is stored.",
+        "apply does not mutate the registry or reorder descriptors."
+      ],
+      "public_discriminator": "Assert the composed string for an order-sensitive pair plus identity for the empty chain.",
+      "private_discriminator": "A strip/upper pair whose result differs if the chain runs in reverse or is skipped.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:285-308",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-23/instruction.md:1-5"
+      ],
+      "reference_feasibility": "A fold over the ordered descriptors.",
+      "difficulty_risk": "low; sequential function application"
+    },
+    {
+      "round": 20,
+      "title": "Order processor application by priority",
+      "requirement": "Add `ordered()` returning processors sorted by descending priority with registration order breaking ties, and make `apply` follow that order. `register` requires an integer, non-bool `priority`, raising `RegistrationError` otherwise before insertion.",
+      "one_behavior_delta": "Let processor priority decide application order.",
+      "preconditions": [
+        "Round 19 application exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "upper(priority 5) then wrap(priority 1) applied to \"ab\" -> \"[AB]\"",
+        "registry.ordered() -> (upper, wrap)",
+        "register(..., priority=\"2\") raises RegistrationError and stores nothing"
+      ],
+      "errors_side_effects": [
+        "Priority validation happens before insertion.",
+        "Stable sorting keeps registration order within equal priorities."
+      ],
+      "public_discriminator": "Run an order-sensitive chain where registration order and priority order disagree, and assert `ordered()`.",
+      "private_discriminator": "A priority-5 processor registered last whose result must run first, which fails for registration-order application.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:362-383",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-24/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Add the ordering view and reuse it from apply; one guard in register.",
+      "difficulty_risk": "low; stable priority sort"
+    },
+    {
+      "round": 21,
+      "title": "Apply a selected subset of processors",
+      "requirement": "Add keyword-only `names=None` to `apply`. When `names` is an iterable of processor names, run only those processors and always in registry order, not request order; repeating a name runs it once. A string, a non-iterable, or an unknown name raises `RegistrationError` before any processor is invoked.",
+      "one_behavior_delta": "Restrict the processor chain to a named subset.",
+      "preconditions": [
+        "Round 20 priority ordering exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "apply(\"x\", names=[\"second\", \"first\"]) runs first then second because registry order wins",
+        "apply(\"x\", names=[\"first\", \"first\"]) runs first once",
+        "apply(\"x\", names=[\"first\", \"missing\"]) raises RegistrationError with no processor called",
+        "apply(\"x\", names=\"first\") raises RegistrationError"
+      ],
+      "errors_side_effects": [
+        "Selection is validated completely before the first call, so a bad name is atomic.",
+        "The full-chain behavior of `apply(model)` is unchanged when `names` is None."
+      ],
+      "public_discriminator": "Record call tags and assert registry-order execution, de-duplication and the atomic unknown-name failure.",
+      "private_discriminator": "A subset whose requested order differs from registry order, which fails if request order is used.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:479-498",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-29/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Resolve names to descriptors, then filter the ordered tuple.",
+      "difficulty_risk": "low; name resolution plus ordered filtering"
+    },
+    {
+      "round": 22,
+      "title": "Unregister a processor",
+      "requirement": "Add `unregister(name)` to `ProcessorRegistry` removing and returning the case-insensitively matching descriptor, or returning None when absent. A non-string name raises `RegistrationError`. Remaining processors keep their order and the chain applies only what is still registered.",
+      "one_behavior_delta": "Remove a processor registration.",
+      "preconditions": [
+        "Round 21 subset application exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "unregister(\"UPPER\") returns the \"upper\" descriptor",
+        "a repeated unregister(\"upper\") returns None",
+        "applying the chain afterwards runs only the remaining processor",
+        "unregister(5) raises RegistrationError"
+      ],
+      "errors_side_effects": [
+        "Invalid names raise before any removal.",
+        "Removal only affects the named descriptor."
+      ],
+      "public_discriminator": "Remove by different casing, assert the identity result, then assert the chain output changes.",
+      "private_discriminator": "A chain whose removed processor would still run if descriptors were copied at apply time.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:640-663",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-34/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Index scan and del over the processor list.",
+      "difficulty_risk": "low; one removal rule"
+    },
+    {
+      "round": 23,
+      "title": "Replace a processor registration",
+      "requirement": "Add `replace(processor)` validating the descriptor exactly like `register`, replacing the case-insensitively matching entry in place (or appending when the name is new) and returning the previous descriptor or None. Invalid replacements leave the registrations untouched.",
+      "one_behavior_delta": "Swap a processor callable without changing its position.",
+      "preconditions": [
+        "Round 22 unregister exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "replace(ProcessorDescriptor(\"FIRST\", new_fn)) returns the old \"first\" descriptor",
+        "descriptors() keeps the replacement first",
+        "apply(\"a\") now uses the new callable",
+        "replace(ProcessorDescriptor(\"second\", None)) raises RegistrationError and keeps the old one"
+      ],
+      "errors_side_effects": [
+        "Validation precedes mutation, so a rejected replacement cannot change the chain.",
+        "A new name appends and returns None."
+      ],
+      "public_discriminator": "Assert index preservation, the changed chain output and the atomic invalid replacement.",
+      "private_discriminator": "A replacement whose callable must actually be used afterwards, which fails if only the name is matched and the old callable kept.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:640-663",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-34/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Same in-place replacement shape as the language registry.",
+      "difficulty_risk": "low; one scan with a validated descriptor"
+    },
+    {
+      "round": 24,
+      "title": "Register processors atomically",
+      "requirement": "Add `register_all(processors)` accepting an iterable of `ProcessorDescriptor` and returning None. Validate every entry like `register` and reject case-insensitive duplicates within the batch or against existing registrations with `RegistrationError` before inserting anything. An empty iterable is a successful no-op.",
+      "one_behavior_delta": "Add all-or-nothing batch processor registration.",
+      "preconditions": [
+        "Round 23 processor replacement exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "a batch whose second entry duplicates an existing name raises RegistrationError and adds nothing",
+        "a batch with a None callable raises RegistrationError and adds nothing",
+        "register_all(iter([first, second])) returns None and appends both"
+      ],
+      "errors_side_effects": [
+        "Validation completes before the first append.",
+        "Descriptor identity and input order are preserved."
+      ],
+      "public_discriminator": "Two failing batches that must leave the registry unchanged, then a successful iterator batch.",
+      "private_discriminator": "A batch whose valid first entry would remain registered if insertion happened before full validation.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:697-724",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-36/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Validate into a list, then extend once.",
+      "difficulty_risk": "low; a validate-then-commit loop"
+    },
+    {
+      "round": 25,
+      "title": "Build a model through a registered parser",
+      "requirement": "Add `build(name, text)` to `LanguageRegistry`: resolve the descriptor case-insensitively, raise `RegistrationError` for an unknown language or a descriptor without a parser, then return `descriptor.parser(text)`. Nothing is cached yet.",
+      "one_behavior_delta": "Use a registered parser callback to build a model from text.",
+      "preconditions": [
+        "Rounds 1-16 descriptor registration and lookup exist.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "registry.build(\"UPPER\", \"mixed\") -> \"MIXED\" for a parser of str.upper",
+        "registry.build(\"missing\", \"text\") raises RegistrationError",
+        "registry.build on a pattern-only descriptor raises RegistrationError"
+      ],
+      "errors_side_effects": [
+        "Unknown language and missing parser are distinct RegistrationError paths.",
+        "Parser exceptions propagate unchanged and nothing is stored."
+      ],
+      "public_discriminator": "Build with a real parser and probe both failure paths.",
+      "private_discriminator": "A pattern-only descriptor that must raise instead of returning None from a missing parser.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:386-405",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-25/instruction.md:1-5"
+      ],
+      "reference_feasibility": "A lookup plus two guards and one call.",
+      "difficulty_risk": "low; direct callback invocation"
+    },
+    {
+      "round": 26,
+      "title": "Cache built models per language and text",
+      "requirement": "Give `LanguageRegistry` a model cache: `build(name, text)` returns the identical object for a repeated case-insensitive language name and identical text, and calls the parser once. Different text builds a separate model and calls the parser again.",
+      "one_behavior_delta": "Memoize build results by language name and source text.",
+      "preconditions": [
+        "Round 25 build exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "first = build(\"jsonish\", \"one\"); build(\"JSONISH\", \"one\") is first",
+        "the counting parser saw exactly [\"one\"]",
+        "build(\"jsonish\", \"two\") is a different object"
+      ],
+      "errors_side_effects": [
+        "Failed lookups are not cached.",
+        "The cache is per registry instance and never shared globally."
+      ],
+      "public_discriminator": "Assert object identity across name casings plus the parser call log.",
+      "private_discriminator": "A second build under a different casing that must hit the cache instead of reparsing.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:727-747",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-37/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Add a dict keyed by casefolded name and text.",
+      "difficulty_risk": "low; a dict memo with an identity contract"
+    },
+    {
+      "round": 27,
+      "title": "Clear cached models selectively",
+      "requirement": "Add `clear_cache(name=None)`: with a case-insensitive language name evict only that language's cached models and return the number removed (0 for an unknown name); with None evict everything and return the total removed. A non-string non-None name raises `RegistrationError`.",
+      "one_behavior_delta": "Expose cache eviction with an evicted-entry count.",
+      "preconditions": [
+        "Round 26 build cache exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "after caching one model per language: clear_cache(\"ONE\") -> 1, then clear_cache(\"one\") -> 0",
+        "rebuilding after eviction calls the parser again",
+        "clear_cache() -> 2 when two language models remain cached, then 0",
+        "clear_cache(3) raises RegistrationError"
+      ],
+      "errors_side_effects": [
+        "A rejected name cannot evict anything.",
+        "Eviction never touches registrations."
+      ],
+      "public_discriminator": "Evict per language and globally, asserting counts and the parser call log.",
+      "private_discriminator": "A per-language eviction whose count must be 1 rather than the whole cache size.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:727-766",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-37/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Key scan over the cache dict plus two guards.",
+      "difficulty_risk": "low; counting deletion"
+    },
+    {
+      "round": 28,
+      "title": "Rebuild a cached model on request",
+      "requirement": "Add keyword-only `refresh=False` to `build`. With `refresh=True` the parser always runs and the cache is updated with the new model, so a later ordinary build returns that new object; with `refresh=False` the round 26 caching rules apply unchanged.",
+      "one_behavior_delta": "Force a fresh parse while keeping the cache current.",
+      "preconditions": [
+        "Round 27 selective cache clearing exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "first = build(\"chars\", \"ab\"); refreshed = build(\"chars\", \"ab\", refresh=True)",
+        "refreshed is a different object but equal to [\"a\", \"b\"]",
+        "the parser was called twice",
+        "a later build(\"chars\", \"ab\") returns refreshed"
+      ],
+      "errors_side_effects": [
+        "A refresh never leaves the stale object cached.",
+        "Parser exceptions during refresh propagate and leave the previous entry intact."
+      ],
+      "public_discriminator": "Compare identity and parser calls across ordinary, refresh and follow-up builds.",
+      "private_discriminator": "A refresh whose result must replace the cached entry, which fails if the cache win overrides it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:748-766",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-37/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One boolean folded into the cache-hit condition.",
+      "difficulty_risk": "low; a single condition change"
+    },
+    {
+      "round": 29,
+      "title": "Evict cached models when a language changes",
+      "requirement": "Make registry mutations evict that language's cached models: after `unregister(name)` the language's models are gone, and after `replace(descriptor)` the next build uses the new parser instead of the cached model. Other languages keep their cached models.",
+      "one_behavior_delta": "Tie the model cache to registration lifetime.",
+      "preconditions": [
+        "Rounds 26-28 build caching and clear_cache exist.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "build(\"old\", \"data\") then replace with a new parser: build again returns the new parser output",
+        "after unregister(\"old\") build(\"old\", \"data\") raises RegistrationError",
+        "with two cached languages, unregistering one leaves exactly one cached entry"
+      ],
+      "errors_side_effects": [
+        "Eviction happens only for the mutated language name.",
+        "Unrelated cached models remain intact and are not reparsed."
+      ],
+      "public_discriminator": "Replace a parser and assert the changed build output, then unregister and assert the lookup error plus remaining cache count.",
+      "private_discriminator": "A replace whose stale cached tuple would be returned if eviction were skipped.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:572-607",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-32/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One shared key-dropping helper called from unregister and replace.",
+      "difficulty_risk": "low; cache eviction on two existing paths"
+    },
+    {
+      "round": 30,
+      "title": "List workspace files that match a language",
+      "requirement": "Add `Workspace(root, registry)` and `paths()` returning a tuple of POSIX relative paths for every file under the local root whose relative path matches any registered language, sorted, recursively. Unmatched files are skipped and no model is parsed.",
+      "one_behavior_delta": "Discover matching local files in a workspace directory.",
+      "preconditions": [
+        "Rounds 1-16 language descriptors and matching exist.",
+        "The caller passes an existing local directory; no network access happens."
+      ],
+      "observable_examples": [
+        "a.txt and models/b.txt with \"*.txt\" -> (\"a.txt\", \"models/b.txt\")",
+        "c.md is skipped",
+        "an empty registry yields () even when files exist"
+      ],
+      "errors_side_effects": [
+        "paths never reads file contents and never mutates the registry.",
+        "Result paths are POSIX style and sorted lexicographically."
+      ],
+      "public_discriminator": "Create three files in tmp_path and compare the sorted relative tuple.",
+      "private_discriminator": "A nested match whose path must be relative and POSIX style rather than absolute or OS-separated.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:232-247",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-18/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Path.rglob plus the existing candidate filter.",
+      "difficulty_risk": "low; a bounded local scan"
+    },
+    {
+      "round": 31,
+      "title": "Load a workspace file through its language parser",
+      "requirement": "Add `load(relative)` reading the UTF-8 text of a workspace file, resolving its language with `for_filename` and returning `descriptor.parser(text)`. An unmatched file raises `RegistrationError`, a missing file raises `FileNotFoundError`, and a matching descriptor without a parser raises `RegistrationError`.",
+      "one_behavior_delta": "Parse a workspace file with the selected language parser.",
+      "preconditions": [
+        "Round 30 workspace discovery exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "note.txt containing \"hello\" with an upper parser -> \"HELLO\"",
+        "load(\"note.md\") raises RegistrationError when only \"*.txt\" is registered",
+        "load(\"absent.txt\") raises FileNotFoundError",
+        "a \"*.meta\" descriptor without a parser raises RegistrationError"
+      ],
+      "errors_side_effects": [
+        "Resolution happens before reading, so unmatched files are never opened.",
+        "The file is only read, never modified."
+      ],
+      "public_discriminator": "Load a real file and probe the unmatched, missing and parser-less paths.",
+      "private_discriminator": "A registered pattern with no parser whose load must raise instead of returning unparsed text.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:285-308",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-21/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Resolution, read_text and one callback call.",
+      "difficulty_risk": "low; one file read with explicit errors"
+    },
+    {
+      "round": 32,
+      "title": "Cache loaded workspace models",
+      "requirement": "Cache workspace models per relative path: a repeated `load(relative)` returns the identical object and does not read or parse the file again, even after the file content changes. Different paths keep separate cached models.",
+      "one_behavior_delta": "Memoize workspace loads by path.",
+      "preconditions": [
+        "Round 31 workspace loading exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "first = load(\"a.txt\"); load(\"a.txt\") is first",
+        "the counting parser saw [\"one\"] only",
+        "after rewriting a.txt the cached object is still returned"
+      ],
+      "errors_side_effects": [
+        "No filesystem read happens on a cache hit.",
+        "Failed loads are not cached."
+      ],
+      "public_discriminator": "Compare identity across two loads and the parser call log, then rewrite the file and load again.",
+      "private_discriminator": "A changed file whose second load must still return the cached object, which fails if the cache is keyed by mtime or content.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:309-323",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-22/instruction.md:1-5"
+      ],
+      "reference_feasibility": "A per-instance dict keyed by the relative path.",
+      "difficulty_risk": "low; dict memo around an existing call"
+    },
+    {
+      "round": 33,
+      "title": "Invalidate cached workspace models",
+      "requirement": "Add `invalidate(relative=None)`: with a relative path evict that entry and return 1, or return 0 when it was not cached; with None evict everything and return the number removed. The next load after eviction reads and parses the file again.",
+      "one_behavior_delta": "Expose workspace cache invalidation.",
+      "preconditions": [
+        "Round 32 workspace caching exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "after load(\"a.txt\"): invalidate(\"a.txt\") -> 1, invalidate(\"a.txt\") -> 0",
+        "rewriting then loading after invalidation returns the new content and calls the parser again",
+        "invalidate() -> 2 after two cached loads, then 0"
+      ],
+      "errors_side_effects": [
+        "Invalidation never reads, parses or deletes files.",
+        "Counts reflect only cached entries."
+      ],
+      "public_discriminator": "Evict one cached path and assert the new parse result, then evict all and assert the count.",
+      "private_discriminator": "A stale-content probe whose reload must show new file text after invalidation.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:362-383",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-24/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Dict pop with a count, plus a clear branch.",
+      "difficulty_risk": "low; counting eviction"
+    },
+    {
+      "round": 34,
+      "title": "Load every workspace model at once",
+      "requirement": "Add `load_all()` returning a dict from each path returned by `paths()` to its loaded model, inserted in sorted path order. It must reuse the per-path cache and return the same objects a single `load` would.",
+      "one_behavior_delta": "Load the whole workspace in deterministic order.",
+      "preconditions": [
+        "Rounds 30-33 discovery, loading and invalidation exist.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "a.txt \"ay\" and b.txt \"bee\" with an upper parser -> {\"a.txt\": \"AY\", \"b.txt\": \"BEE\"}",
+        "list(models) -> [\"a.txt\", \"b.txt\"]",
+        "skip.md is not in the mapping"
+      ],
+      "errors_side_effects": [
+        "A parse failure propagates and leaves earlier cached models in place.",
+        "No extra parse happens for paths already cached."
+      ],
+      "public_discriminator": "Assert the mapping content and its key order for a workspace with one unmatched file.",
+      "private_discriminator": "A workspace where the filesystem listing order differs from the sorted key order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:872-889",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-8/instruction.md:1-25"
+      ],
+      "reference_feasibility": "Dict comprehension over paths in sorted order.",
+      "difficulty_risk": "low; iteration over an existing ordered tuple"
+    },
+    {
+      "round": 35,
+      "title": "Keep workspace loads inside the root",
+      "requirement": "Reject paths that leave the workspace root: a non-string path, an absolute path or a path containing \"..\" traversal raises `ValueError` before resolving a language, reading a file or calling a parser.",
+      "one_behavior_delta": "Enforce the workspace path boundary.",
+      "preconditions": [
+        "Round 34 load_all exists.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "load(\"../outside.txt\") raises ValueError and the parser is never called",
+        "load(str(outside_absolute_path)) raises ValueError",
+        "load(None) raises ValueError",
+        "a normal relative path still loads"
+      ],
+      "errors_side_effects": [
+        "Boundary validation happens first, so no file outside the root is read.",
+        "Failed boundary checks cache nothing."
+      ],
+      "public_discriminator": "Probe traversal, absolute and non-string paths while recording parser calls and asserting they stay empty.",
+      "private_discriminator": "A traversal path that would otherwise resolve and parse a real file outside the root.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:265-285",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-20/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One resolved-path containment helper called at the top of load.",
+      "difficulty_risk": "low; a single containment check"
+    },
+    {
+      "round": 36,
+      "title": "Apply processors to loaded workspace models",
+      "requirement": "Extend `Workspace(root, registry, processors=None)` with an optional `ProcessorRegistry`. When given, every freshly parsed model is passed through `processors.apply` before it is cached, so the cache stores the processed model and a cache hit never re-runs processors.",
+      "one_behavior_delta": "Compose the processor chain into workspace model loading.",
+      "preconditions": [
+        "Round 35 boundary-checked loading and rounds 17-24 processors exist.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "file \"  mixed  \" with strip(priority 2) then upper(priority 1) loads as \"MIXED\"",
+        "a second load returns \"MIXED\" without calling the parser again",
+        "leaving processors out keeps raw parser results"
+      ],
+      "errors_side_effects": [
+        "Processor errors propagate before caching, so no half-processed model is stored.",
+        "Cached models are already processed and are never reprocessed."
+      ],
+      "public_discriminator": "Load with an order-sensitive processor pair and assert both the processed value and the single parser call.",
+      "private_discriminator": "A cache hit whose value must already be processed, which fails if processors run before caching only on misses but again on hits.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:286-308",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-21/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One optional constructor argument plus a call before caching.",
+      "difficulty_risk": "low; a single composition point"
+    },
+    {
+      "round": 37,
+      "title": "Choose a preferred language when loading a file",
+      "requirement": "Add keyword-only `preferred=None` to `Workspace.load`, forwarded to `for_filename`. With overlapping patterns a load without a preference raises `RegistrationError`; a preference selects the named language; a preference that does not match raises `RegistrationError`.",
+      "one_behavior_delta": "Forward an explicit language preference through workspace loading.",
+      "preconditions": [
+        "Round 36 processor-aware loading and round 16 preference selection exist.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "two \"*.m\" languages: load(\"a.m\") raises RegistrationError",
+        "load(\"a.m\", preferred=\"SECOND\") -> \"second:x\"",
+        "load(\"a.m\", preferred=\"missing\") raises RegistrationError"
+      ],
+      "errors_side_effects": [
+        "Ambiguous and unknown preferences raise before reading the file.",
+        "A failed preference never caches a model."
+      ],
+      "public_discriminator": "Load an overlapping file with and without a differently cased preference and probe the unknown name.",
+      "private_discriminator": "A preference-dependent model whose value must come from the preferred parser rather than the first registered one.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:769-794",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-38/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One keyword forwarded to an existing lookup.",
+      "difficulty_risk": "low; a pass-through argument"
+    },
+    {
+      "round": 38,
+      "title": "Control case matching while listing workspace files",
+      "requirement": "Add keyword-only `case_sensitive=None` to `Workspace.paths`, forwarded to `LanguageRegistry.candidates`. `None` keeps host-native matching, `True` forces `fnmatchcase`, and `False` casefolds both sides; a value that is neither None nor bool raises `TypeError`.",
+      "one_behavior_delta": "Apply the registry case policy to workspace discovery.",
+      "preconditions": [
+        "Round 37 preferred loading and round 12 case policy exist.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "file upper.TXT with pattern \"*.txt\": paths() -> (), paths(case_sensitive=False) -> (\"upper.TXT\",)",
+        "paths(case_sensitive=True) -> ()",
+        "paths(case_sensitive=\"no\") raises TypeError"
+      ],
+      "errors_side_effects": [
+        "Invalid policy values raise before walking the directory.",
+        "File contents are never read by paths."
+      ],
+      "public_discriminator": "Compare all three policies for a reversed-case file and probe the invalid value.",
+      "private_discriminator": "A casefolded listing whose result must stay sorted and relative rather than mixed with default-policy matches.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:526-570",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-31/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One keyword forwarded into the existing candidate call.",
+      "difficulty_risk": "low; a pass-through argument"
+    },
+    {
+      "round": 39,
+      "title": "Report which language owns each workspace file",
+      "requirement": "Add `classify(*, preferred=None, case_sensitive=None)` returning a dict from each listed path to the name of the language that `for_filename` resolves for it, in sorted path order. Ambiguous resolution raises `RegistrationError` naming the path; the preference and case policy are forwarded to resolution.",
+      "one_behavior_delta": "Expose the workspace language assignment as a report.",
+      "preconditions": [
+        "Rounds 30-38 workspace discovery, loading, preference and case policy exist.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "a.txt -> \"text\", b.md -> \"markdown\", c.data omitted",
+        "adding a second \"*.md\" language makes classify() raise RegistrationError",
+        "classify(preferred=\"markdown\") -> {\"a.txt\": \"text\", \"b.md\": \"markdown\"}"
+      ],
+      "errors_side_effects": [
+        "classify never parses or reads file contents.",
+        "Ambiguity raises instead of silently choosing a language."
+      ],
+      "public_discriminator": "Assert the mapping, then introduce an overlapping pattern and assert the ambiguity error plus preference recovery.",
+      "private_discriminator": "A second language sharing the markdown pattern whose ambiguity must surface rather than being hidden by dict overwrite.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:826-861",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-40/instruction.md:1-5"
+      ],
+      "reference_feasibility": "A loop over paths with the existing resolution call.",
+      "difficulty_risk": "low; a read-only report over existing lookups"
+    },
+    {
+      "round": 40,
+      "title": "Limit workspace listing to one directory level",
+      "requirement": "Add keyword-only `recursive=True` to `Workspace.paths`. With `recursive=False` only direct children of the root are listed; nested matches are omitted. The existing case policy and sorting still apply.",
+      "one_behavior_delta": "Offer a non-recursive workspace listing scope.",
+      "preconditions": [
+        "Round 39 classification and round 38 case policy exist.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "top.txt and nested/deep.txt: paths() -> (\"nested/deep.txt\", \"top.txt\")",
+        "paths(recursive=False) -> (\"top.txt\",)",
+        "directories themselves are never listed"
+      ],
+      "errors_side_effects": [
+        "Non-recursive listing never descends into subdirectories.",
+        "No file contents are read either way."
+      ],
+      "public_discriminator": "Compare recursive and single-level tuples for the same workspace tree.",
+      "private_discriminator": "A nested match whose exclusion proves the walk depth really changed rather than only sorting.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:863-889",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-8/instruction.md:1-25"
+      ],
+      "reference_feasibility": "Choose rglob or iterdir from the keyword.",
+      "difficulty_risk": "low; one traversal choice"
+    },
+    {
+      "round": 41,
+      "title": "Revalidate languages before serving cached models",
+      "requirement": "Resolve the language for a workspace path before consulting the cache, so a cached model is only returned while its language is still registered. After `unregister` of that language, `paths()` no longer lists the file and `load` raises `RegistrationError` even though a model was cached earlier. Ordinary cache hits while the language remains registered are unchanged.",
+      "one_behavior_delta": "Order registration resolution ahead of the workspace cache lookup.",
+      "preconditions": [
+        "Rounds 30-40 workspace discovery, loading and caching exist.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "load(\"a.txt\") -> \"ONE\" twice while \"text\" is registered",
+        "after unregister(\"text\"): paths() -> () and load(\"a.txt\") raises RegistrationError",
+        "re-registering a language for \"*.txt\" makes load succeed again"
+      ],
+      "errors_side_effects": [
+        "A stale cached model is never served for an unregistered language.",
+        "The cache entry itself is not deleted by the failed lookup."
+      ],
+      "public_discriminator": "Load twice, unregister the language, then assert both the empty listing and the load error.",
+      "private_discriminator": "A cache-only probe whose load must raise after unregistration instead of returning the memoized model.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt24.py:572-607",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt24-textx-language-k41-v5.3-builder/steps/round-32/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Reorder two statements in load; no new state.",
+      "difficulty_risk": "low; one ordering change with a clear observable"
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add freeze()/unfreeze()/frozen to LanguageRegistry and ProcessorRegistry so that, while frozen, register, register_all, unregister, replace and the language decorator all raise RegistrationError before validating or changing anything (including no-op batches and absent names), leaving registrations and the model cache untouched, while reads, apply, build and clear_cache keep working.",
+      "independent_behavior": "A freeze switch for both registries that every mutating entry point must honor consistently.",
+      "base_precondition": "Canonical41 language and processor registries mutate through register, register_all, unregister, replace and the language decorator; cache and reads are separate.",
+      "gold_discriminator": "After freeze(), every mutating call on both registries raises RegistrationError (including register_all([]) and unregister of an absent name) and leaves descriptors and cached models identical, while find/build/apply/clear_cache and Workspace loads still work; unfreeze() restores mutation.",
+      "partial_mutant": "Guards only register (or only the language registry), or checks after validation/lookup so no-op batches and absent-name unregisters or a replace that already evicted the cache slip through.",
+      "public_behavior": "registry.freeze(); registry.register(descriptor) raises RegistrationError; registry.frozen is True.",
+      "regression_scope": "Unfrozen registries keep validation order, duplicate rejection, atomic batches, cache eviction, priority/ambiguity resolution, case options, workspace behavior and processor chains.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add LanguageRegistry.rename(old_name, new_name) that relocates a registered descriptor in place: it returns the descriptor, stores the new spelling, keeps its registration position, patterns, parser and priority, evicts only that language's cached models, allows a case-only rename, and raises RegistrationError (leaving registry and cache unchanged) for an unknown or non-string old name, a new name that is not a non-blank string, or a case-insensitive collision with a different language.",
+        "reason": "The old rename() future passed on all three repositories (21-line single-site method, Qwen added 59 lines and passed 3/3); the replacement must reach every mutating entry point of both registries."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add LanguageDescriptor(..., aliases=None) so that a language can also be found, built, cleared, unregistered, preferred in for_filename, Workspace.load and Workspace.classify under its aliases, with one case-insensitive name/alias namespace enforced by register, register_all and replace (blank, repeated and colliding aliases raise RegistrationError atomically).",
+      "independent_behavior": "Alternate language names that must flow through every name-based lookup and registration path.",
+      "base_precondition": "Canonical41 languages are identified by one case-insensitive name through find, build, clear_cache, unregister, replace, for_filename(preferred), Workspace.load(preferred) and classify(preferred).",
+      "gold_discriminator": "A language with aliases is found, built (shared cache identity), cleared, unregistered and preferred through any alias, classify reports the real name, and blank/repeated/colliding aliases are rejected atomically by register, register_all and replace.",
+      "partial_mutant": "Aliases resolve in find/build only (preferred, unregister, clear_cache or collision checks in register_all/replace ignore them) or alias validation and collision rules are skipped.",
+      "public_behavior": "registry.register(LanguageDescriptor('Text', '*.txt', parser, aliases=['plain'])); registry.find('PLAIN') returns the descriptor.",
+      "regression_scope": "Descriptors without aliases keep duplicate-name rejection, validation order, atomic batches, replace/unregister cache eviction, priority and ambiguity resolution, case options and workspace behavior.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add LanguageRegistry.pattern_owners() returning a detached dict from each declared pattern string, in first-declaration order and with its exact stored text, to the tuple of language names declaring it in registration order; a language declaring one pattern repeatedly is listed once for it, patternless languages contribute nothing, and matching, priority resolution and ambiguity behavior are unchanged.",
+        "reason": "The old pattern_owners() future was a 9-line read-only helper that passed on every repository; the replacement must go through the shared find/validation/cache-eviction machinery."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add Workspace.load_all_reporting_errors() that sweeps every listed path in the same sorted order as paths() and returns (models, errors): models maps each successfully loaded relative path to its cached model, errors maps each failing relative path to the original exception instance (parser errors, unreadable files, classification or ambiguity RegistrationError, missing parser) while the sweep continues, and every listed path lands in exactly one mapping.",
+      "independent_behavior": "Partial workspace loading with per-file failure collection.",
+      "base_precondition": "canonical41 workspace with load_all and path boundary checks.",
+      "gold_discriminator": "One unreadable file still yields the other models plus exactly one error entry keyed by its relative path.",
+      "partial_mutant": "A report that swallows the error type or aborts the whole sweep on the first failure.",
+      "public_behavior": "Workspace loading reports per-file outcomes instead of failing wholesale.",
+      "regression_scope": "load, load_all, cache identity and processor application keep their existing contracts."
+    },
+    {
+      "future": 4,
+      "requirement": "Add Workspace(root, registry, processors=None, *, ignore=None) where ignore is None, a string or an iterable of non-blank fnmatchcase patterns over the relative POSIX path, and ignored files are omitted by paths (all case/recursive options), load_all and classify and rejected by load with RegistrationError after the path-boundary ValueError check and before any resolution, read, parser or processor.",
+      "independent_behavior": "A workspace exclusion policy applied consistently by listing, loading and classification.",
+      "base_precondition": "Canonical41 workspace lists via paths, loads with boundary checks and cache revalidation, and classifies through the same listing.",
+      "gold_discriminator": "With ignore patterns, paths/load_all/classify omit ignored files for every case and recursion option, load raises RegistrationError for them before any resolution, read or parser call (after the ValueError boundary check), and invalid ignore values raise RegistrationError.",
+      "partial_mutant": "Filters only in paths() so load still serves ignored files, or checks ignore before the path boundary or skips ignore validation.",
+      "public_behavior": "Workspace(root, registry, ignore='build/*').paths() never lists build/out.txt and load('build/out.txt') raises RegistrationError.",
+      "regression_scope": "Workspaces without ignore keep listing, sorting, case/recursion options, loading, cache identity, language revalidation, invalidation, classification and processors.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add ProcessorDescriptor(name, function, *, priority=0, languages=None) with languages normalized to None or a tuple of names preserved verbatim (a string becomes a one-element tuple, invalid entries raise RegistrationError) and ProcessorRegistry.apply(model, *, names=None, language=None) where unrestricted processors always run while restricted ones run only for a case-insensitively matching language and are skipped when language is None, composing with names subset selection and priority order; Workspace.load passes the resolved descriptor name as language.",
+        "reason": "The old language-scoped processors future passed on every repository (33-line change); the replacement must hold across paths, load, load_all and classify with their published error ordering."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add LanguageRegistry(*, case_sensitive=None) with a read/write validated case_sensitive default that applies when a per-call case_sensitive is None in candidates, for_filename, Workspace.paths, classify and load_all, is resolved by Workspace.load before the cache (round 41 revalidation) and is overridden by explicit True/False.",
+      "independent_behavior": "A registry-wide case policy default that every matching entry point must honor.",
+      "base_precondition": "Canonical41 case policy is a per-call option on candidates, for_filename, Workspace.paths and classify, with load revalidating the language before the cache.",
+      "gold_discriminator": "A registry created with case_sensitive=True/False changes listing, resolution, load_all, load and classify consistently, explicit per-call values override it, invalid values raise TypeError, and flipping the default revalidates cached loads without evicting them.",
+      "partial_mutant": "Applies the default only in Workspace.paths (or only candidates), lets the default override explicit values, or skips TypeError validation of the constructor/assignment.",
+      "public_behavior": "LanguageRegistry(case_sensitive=False) makes Workspace(...).paths() list 'B.TXT' for a '*.txt' language.",
+      "regression_scope": "Registries without the option keep per-call case policies, priority/ambiguity resolution, registration, cache eviction, listing, loading and classification.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Workspace.priority_order(*, preferred=None, case_sensitive=None) returning the paths of classify(preferred=preferred, case_sensitive=case_sensitive) as a tuple sorted by resolved language priority descending and then relative path ascending, propagating the same classification RegistrationError and case-option TypeError without caching the result.",
+        "reason": "The old priority_order() future was a 9-line composition of classify() that passed on every repository; the replacement changes a shared default that listing, resolution, loading and classification must all honor."
+      }
+    }
+  ],
+  "review_status": "draft"
+}

@@ -1,0 +1,947 @@
+{
+  "family": "mt01",
+  "vertical_slice": "A small standalone constraint comparator that matches reflected and metadata check-constraint records, applies callback and normalized-name policy, and optionally proves focused SQLite SQL predicate equivalence.",
+  "excluded_product_surfaces": [
+    "Alembic migration command-line configuration, revision files, script directories, upgrade/downgrade execution, and rendering; the slice returns comparison records only.",
+    "SQLAlchemy engine/reflection internals and non-check constraints (indexes, unique, foreign-key, type-bound constraints).",
+    "General SQL parsing or semantic theorem proving; equivalences are the explicitly enumerated SQLite token/predicate rules only.",
+    "Additional upstream boolean/null identities (IS DISTINCT FROM, TRUE/FALSE algebra, and NOT/AND/OR identity rewrites) are outside this 41-round slice."
+  ],
+  "seed": {
+    "runtime": "Python 3.11+ with the standard library; pytest is the test runner.",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package/build metadata",
+      "test harness",
+      "empty importable constraint_compare namespace"
+    ],
+    "first_round_execution": "R0 tests import the namespace inside test functions and assert that compare is absent or raises the documented not-implemented baseline error; R1 then creates ConstraintRecord values and calls compare, so collection and setup do not depend on a missing package or an external database."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Create records and report a metadata addition",
+      "requirement": "Provide ConstraintRecord(name, sql, table, schema=None, origin) and a minimal compare(reflected, metadata). For a metadata record with no reflected counterpart, return one deterministic dictionary with action='add', schema, table, name, and sql.",
+      "one_behavior_delta": "A minimal end-to-end comparison can represent records and report one added metadata constraint.",
+      "preconditions": [
+        "The empty importable namespace from R0 exists."
+      ],
+      "errors_side_effects": "The minimal comparison reads records and iterables without mutating them; validation and configuration error contracts are introduced by later rounds.",
+      "public_discriminator": "The public add result has the exact fields and values above.",
+      "observable_examples": [
+        "ConstraintRecord('x', 'CHECK (a > 0)', 't', origin='metadata') compared with no reflected records returns exactly one add dictionary; two empty inputs return []."
+      ],
+      "private_discriminator": "A metadata-only record is emitted while an empty pair emits []; implementations that only construct records or always return [] fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt01-alembic-autogen-k9-natural/environment/app/alembic/autogenerate/compare/check_constraints.py:103-114",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-1/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small edit: one dataclass, one comparison loop, and a focused test from the empty scaffold; no setup or build leap.",
+      "difficulty_risk": "low; only record shape and one output case are introduced"
+    },
+    {
+      "round": 2,
+      "title": "Report a reflected removal",
+      "requirement": "When a named reflected record has no metadata counterpart, return one action='drop' dictionary carrying its original schema, table, name, and sql. Keep the R1 add behavior unchanged.",
+      "one_behavior_delta": "The comparator reports the opposite one-sided difference.",
+      "preconditions": [
+        "R1 record type and add output exist."
+      ],
+      "observable_examples": [
+        "compare([ConstraintRecord('ck_age','age >= 0','account','main','reflected')], []) returns one drop result."
+      ],
+      "errors_side_effects": "For valid reflected records, comparison leaves inputs untouched; malformed-record validation is introduced in R8.",
+      "public_discriminator": "The action is drop and the reflected SQL is preserved verbatim.",
+      "private_discriminator": "A reflected-only constraint is not silently ignored or mislabeled add.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt01-alembic-autogen-k9-natural/environment/app/alembic/autogenerate/compare/check_constraints.py:179-197",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-2/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small branch beside R1's set difference; one focused test.",
+      "difficulty_risk": "low; symmetric one-sided matching"
+    },
+    {
+      "round": 3,
+      "title": "Match exact names and predicates",
+      "requirement": "For one reflected and one metadata record with the same schema, table, and name, return no change when sql strings are exactly equal. Matching must be scoped by schema and table, not by name alone.",
+      "one_behavior_delta": "Exact counterpart equality is recognized as no difference.",
+      "preconditions": [
+        "R1-R2 add and drop records work."
+      ],
+      "observable_examples": [
+        "The same ck_age on main.account with identical sql produces []; ck_age on another table remains an add/drop pair."
+      ],
+      "errors_side_effects": "Non-string SQL is outside this initial exact-match contract; inputs remain untouched.",
+      "public_discriminator": "Equal counterparts return an empty list.",
+      "private_discriminator": "Same-name constraints on different tables do not collapse into equality.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt01-alembic-autogen-k9-natural/environment/app/alembic/autogenerate/compare/check_constraints.py:162-176",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-3/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Use a keyed lookup and one equality branch; no new dependency.",
+      "difficulty_risk": "low; key scope is explicit"
+    },
+    {
+      "round": 4,
+      "title": "Represent a changed matched constraint",
+      "requirement": "For matched records whose SQL differs under the currently exact policy, return two results in order: drop the reflected record, then add the metadata record. Do not emit a change action or lose either original SQL.",
+      "one_behavior_delta": "A matched predicate difference becomes an explicit replacement pair.",
+      "preconditions": [
+        "R3 exact equality is implemented."
+      ],
+      "observable_examples": [
+        "amount > 0 versus amount >= 0 yields [{'action':'drop',...old...},{'action':'add',...new...}]."
+      ],
+      "errors_side_effects": "Replacement is a pure result operation; input record identity and fields are unchanged.",
+      "public_discriminator": "The two actions and their order are exact.",
+      "private_discriminator": "Mutants that emit only add, only drop, or a synthetic change fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt01-alembic-autogen-k9-natural/environment/app/alembic/autogenerate/compare/check_constraints.py:199-229",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-4/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Two list appends in the existing matched branch.",
+      "difficulty_risk": "low; output contract is bounded"
+    },
+    {
+      "round": 5,
+      "title": "Preserve table and schema provenance",
+      "requirement": "Every add and drop result must retain schema (including None), table, name, and source SQL exactly; a replacement must retain each side's own provenance. Result dictionaries may not expose only a name.",
+      "one_behavior_delta": "Difference records become usable for table-scoped consumers.",
+      "preconditions": [
+        "R1-R4 result actions exist."
+      ],
+      "observable_examples": [
+        "A public.sales ck_total result carries schema='public' and table='sales' on both replacement entries."
+      ],
+      "errors_side_effects": "Schema values are not normalized or inferred; missing schema is represented as null.",
+      "public_discriminator": "All five fields are present on every result.",
+      "private_discriminator": "A mutant dropping schema or replacing original SQL fails cross-schema fixtures.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt01-alembic-autogen-k9-natural/environment/app/alembic/autogenerate/compare/check_constraints.py:183-191",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-5/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Extend the result constructor only; no architectural change.",
+      "difficulty_risk": "low; field-preservation invariant"
+    },
+    {
+      "round": 6,
+      "title": "Order results deterministically",
+      "requirement": "Sort independent differences by (schema or '', table, name, action-order) with drop before add for the same key. Preserve drop-before-add for replacements and make output independent of input iterable order.",
+      "one_behavior_delta": "Comparison output is deterministic across unordered input records.",
+      "preconditions": [
+        "R1-R5 output dictionaries are complete."
+      ],
+      "observable_examples": [
+        "Reversing input order for b_table and a_table yields a_table results first; a replacement is drop then add."
+      ],
+      "errors_side_effects": "Sorting does not mutate either input list.",
+      "public_discriminator": "Repeated calls with permuted inputs return byte-for-byte equivalent list values.",
+      "private_discriminator": "A stable-sort mutant that leaves source order visible fails permutation tests.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/future_authors/mt01.py:80-113",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-6/instruction.md:1-1"
+      ],
+      "reference_feasibility": "One final sort key and deterministic test.",
+      "difficulty_risk": "low; pure ordering"
+    },
+    {
+      "round": 7,
+      "title": "Expose callback records without copying",
+      "requirement": "When callback is callable, invoke it for each matched pair as callback(context, reflected_record, metadata_record), passing the actual record objects supplied by the caller and a context exposing schema, table, and dialect. Do not invoke it for one-sided additions/removals.",
+      "one_behavior_delta": "Matched comparison gains an observable policy callback boundary.",
+      "preconditions": [
+        "R3-R6 matching and deterministic output exist."
+      ],
+      "observable_examples": [
+        "A callback records ids(reflected) and ids(metadata), and receives context.table='account'."
+      ],
+      "errors_side_effects": "Callback exceptions propagate unchanged; callback may not mutate comparator-owned state.",
+      "public_discriminator": "Argument order and matched-only invocation are observable.",
+      "private_discriminator": "Calling the callback for one-sided records or swapped arguments fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt01-alembic-autogen-k9-natural/environment/app/alembic/autogenerate/compare/check_constraints.py:34-66",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-7/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Introduce a small immutable context and one callback call site.",
+      "difficulty_risk": "medium; callback identity and invocation scope must stay precise"
+    },
+    {
+      "round": 8,
+      "title": "Validate record origin and identity",
+      "requirement": "Export ConstraintCompareError as the stable validation error. ConstraintRecord.origin must be exactly 'reflected' or 'metadata'; compare must reject a record whose origin disagrees with the iterable in which it appears, rather than silently treating the source as correct. Preserve the records themselves.",
+      "one_behavior_delta": "Source provenance is validated at the comparison boundary.",
+      "preconditions": [
+        "R1 record type and R7 callback path exist."
+      ],
+      "observable_examples": [
+        "A metadata-origin record supplied in reflected raises ConstraintCompareError with 'origin'."
+      ],
+      "errors_side_effects": "Validation fails before callback invocation and before any output is returned.",
+      "public_discriminator": "Both valid origins work and mismatches produce the documented error class.",
+      "private_discriminator": "A mutant that trusts iterable position and ignores origin fails mismatch tests.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt01-alembic-autogen-k9-natural/environment/app/alembic/autogenerate/compare/check_constraints.py:157-176",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-8/instruction.md:1-1"
+      ],
+      "reference_feasibility": "One enum-like validation branch in record checking.",
+      "difficulty_risk": "low; explicit data invariant"
+    },
+    {
+      "round": 9,
+      "title": "Reject duplicate comparison keys",
+      "requirement": "Reject duplicate (schema, table, name) keys within either reflected or metadata input with ConstraintCompareError. Do not overwrite records in a dictionary and do not apply normalization yet.",
+      "one_behavior_delta": "Ambiguous source records fail explicitly instead of being lost.",
+      "preconditions": [
+        "R8 validates origin and R6 creates keyed matching."
+      ],
+      "observable_examples": [
+        "Two metadata ck_x records on main.account raise a duplicate-key error; duplicates on distinct tables remain valid."
+      ],
+      "errors_side_effects": "Failure occurs before callback and produces no partial result.",
+      "public_discriminator": "Duplicate detection includes schema, table, and exact name.",
+      "private_discriminator": "Last-write-wins and first-write-wins mutants both fail duplicate fixtures.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt01-alembic-autogen-k9-natural/environment/app/alembic/autogenerate/compare/check_constraints.py:80-100",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-9/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Check a key set while building each lookup.",
+      "difficulty_risk": "low; bounded validation"
+    },
+    {
+      "round": 10,
+      "title": "Disable matched checks with a boolean policy",
+      "requirement": "Accept compare_checks=False to skip all matched-pair comparisons while still reporting metadata-only adds and reflected-only drops. compare_checks=True retains exact comparison behavior.",
+      "one_behavior_delta": "A boolean policy can suppress only matched differences.",
+      "preconditions": [
+        "R9 duplicate validation is complete."
+      ],
+      "observable_examples": [
+        "A changed matched pair plus one add and one drop yields only the add and drop when compare_checks=False."
+      ],
+      "errors_side_effects": "Skipped matched pairs invoke no callback and produce no side effects.",
+      "public_discriminator": "One-sided changes remain visible under False.",
+      "private_discriminator": "Mutants that disable all comparison and hide adds/drops fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt01-alembic-autogen-k9-natural/environment/app/alembic/autogenerate/compare/check_constraints.py:39-49",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-10/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One early matched-pair policy branch.",
+      "difficulty_risk": "low; scope of suppression is explicit"
+    },
+    {
+      "round": 11,
+      "title": "Let callback force a difference",
+      "requirement": "A callable callback returning True forces a matched replacement (drop reflected, add metadata), even when SQL is equal. Its context, reflected, metadata argument order is fixed.",
+      "one_behavior_delta": "Callback True overrides the normal equality result.",
+      "preconditions": [
+        "R7 callback invocation and R10 policy exist."
+      ],
+      "observable_examples": [
+        "Equal SQL with callback=lambda c,r,m: True produces a drop/add pair."
+      ],
+      "errors_side_effects": "Exactly one callback call occurs for the pair; callback exceptions propagate.",
+      "public_discriminator": "True forces replacement and preserves both records.",
+      "private_discriminator": "A mutant interpreting True as no-op or invoking after SQL comparison fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt01-alembic-autogen-k9-natural/environment/app/alembic/autogenerate/compare/check_constraints.py:51-60",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-11/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Two-line callback result branch.",
+      "difficulty_risk": "low; clear override"
+    },
+    {
+      "round": 12,
+      "title": "Let callback suppress a difference",
+      "requirement": "A callable callback returning False forces a matched pair to compare equal, even when exact SQL differs. It does not suppress one-sided additions or removals.",
+      "one_behavior_delta": "Callback False suppresses only a matched difference.",
+      "preconditions": [
+        "R10 policy and R11 True override exist."
+      ],
+      "observable_examples": [
+        "Different SQL with callback returning False yields []; an unrelated metadata-only record still yields add."
+      ],
+      "errors_side_effects": "No replacement is emitted and no record is mutated.",
+      "public_discriminator": "False means equal for the matched pair.",
+      "private_discriminator": "A mutant hiding one-sided changes or treating False as dialect delegation fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt01-alembic-autogen-k9-natural/environment/app/alembic/autogenerate/compare/check_constraints.py:56-61",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-12/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Sibling branch to R11.",
+      "difficulty_risk": "low; one tri-state edge"
+    },
+    {
+      "round": 13,
+      "title": "Delegate callback None",
+      "requirement": "A callable callback returning None delegates to the configured normal comparison: equal SQL is unchanged and different SQL is replaced. None must not mean force-different or force-equal.",
+      "one_behavior_delta": "The callback tri-state gains explicit delegation.",
+      "preconditions": [
+        "R11-R12 True and False policies work."
+      ],
+      "observable_examples": [
+        "The same callback returning None gives [] for equal and drop/add for different SQL."
+      ],
+      "errors_side_effects": "Callback runs once; the delegated comparison runs once.",
+      "public_discriminator": "None follows exact policy in both examples.",
+      "private_discriminator": "Mutants collapsing None into False or True fail paired fixtures.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt01-alembic-autogen-k9-natural/environment/app/alembic/autogenerate/compare/check_constraints.py:51-66",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-13/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One explicit None branch.",
+      "difficulty_risk": "low; tri-state semantics"
+    },
+    {
+      "round": 14,
+      "title": "Reject invalid callback returns",
+      "requirement": "If callback returns any value other than the singleton True, False, or None, raise ConstraintCompareError with a message naming the callback return contract. Do not emit partial changes.",
+      "one_behavior_delta": "Callback output validation prevents truthiness coercion.",
+      "preconditions": [
+        "R13 tri-state delegation exists."
+      ],
+      "observable_examples": [
+        "0, 1, 'yes', and [] each raise rather than being interpreted as False/True."
+      ],
+      "errors_side_effects": "The invalid pair yields no result; callback exceptions still propagate unchanged.",
+      "public_discriminator": "The error class and no-partial-output behavior are stable.",
+      "private_discriminator": "Truthiness-based mutants fail values 0, 1, and ''.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt01-alembic-autogen-k9-natural/environment/app/alembic/autogenerate/compare/check_constraints.py:62-66",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-14/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Singleton checks and one exception path.",
+      "difficulty_risk": "low; explicit validation"
+    },
+    {
+      "round": 15,
+      "title": "Validate the top-level comparison policy",
+      "requirement": "compare_checks must be exactly True, exactly False, or callable. Reject integers, strings, and other objects with ConstraintCompareError before iterating records; bool values are not treated as callbacks.",
+      "one_behavior_delta": "Configuration errors are caught at the public boundary.",
+      "preconditions": [
+        "R10 boolean behavior and R11-R14 callback behavior exist."
+      ],
+      "observable_examples": [
+        "compare_checks=1 and compare_checks='yes' raise; True and False remain valid."
+      ],
+      "errors_side_effects": "Invalid policy invokes no callback and returns no partial changes.",
+      "public_discriminator": "Only the three accepted forms pass validation.",
+      "private_discriminator": "A truthiness or callable-only mutant fails numeric and string inputs.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt01-alembic-autogen-k9-natural/environment/app/alembic/autogenerate/compare/check_constraints.py:39-49",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-15/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One public argument validator.",
+      "difficulty_risk": "low; boundary-only behavior"
+    },
+    {
+      "round": 16,
+      "title": "Configure an optional name normalizer",
+      "requirement": "Accept name_normalizer=None or a callable. Validate this option before comparison; a non-callable non-None value raises ConstraintCompareError. With None, exact names remain the matching keys.",
+      "one_behavior_delta": "Name matching gains an opt-in normalizer hook.",
+      "preconditions": [
+        "R15 policy validation and exact matching exist."
+      ],
+      "observable_examples": [
+        "name_normalizer=str.casefold is accepted; name_normalizer=42 raises before callback/comparison."
+      ],
+      "errors_side_effects": "No records are modified while validating the option.",
+      "public_discriminator": "None and callable are accepted; other values fail clearly.",
+      "private_discriminator": "A mutant silently ignoring invalid normalizer configuration fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt01-alembic-autogen-k9-natural/environment/app/alembic/autogenerate/compare/check_constraints.py:69-77",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-16/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One option validation helper.",
+      "difficulty_risk": "low; hook is optional"
+    },
+    {
+      "round": 17,
+      "title": "Match names through normalization",
+      "requirement": "Use name_normalizer(record.name) only for lookup keys, while retaining each original name in callback arguments and output dictionaries. Normalization applies independently to reflected and metadata records.",
+      "one_behavior_delta": "Equivalent normalized names can identify one matched pair without rewriting records.",
+      "preconditions": [
+        "R16 accepts a callable normalizer."
+      ],
+      "observable_examples": [
+        "'CK_AGE' and 'ck_age' match with casefold; outputs retain 'CK_AGE' on drop and 'ck_age' on add when SQL differs."
+      ],
+      "errors_side_effects": "The supplied records remain unchanged; normalizer is called once per record name.",
+      "public_discriminator": "Original names are visible in callback/results despite normalized matching.",
+      "private_discriminator": "Mutants that overwrite record.name or normalize only one side fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt01-alembic-autogen-k9-natural/environment/app/alembic/autogenerate/compare/check_constraints.py:80-100",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-17/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Derive lookup keys in the existing indexing pass.",
+      "difficulty_risk": "medium; original-versus-key identity is important"
+    },
+    {
+      "round": 18,
+      "title": "Validate normalized names",
+      "requirement": "Every normalizer result must be a non-empty str. Raise ConstraintCompareError for None, empty strings, bytes, numbers, or other values; do not continue with unstable lookup keys.",
+      "one_behavior_delta": "Normalizer output has a strict usable-name contract.",
+      "preconditions": [
+        "R17 applies the normalizer on both sources."
+      ],
+      "observable_examples": [
+        "A normalizer returning '' for ck_age raises; a normalizer returning 'ck_age' passes."
+      ],
+      "errors_side_effects": "Failure occurs while indexing before callbacks and result emission.",
+      "public_discriminator": "All invalid result classes are rejected, including truthy non-strings.",
+      "private_discriminator": "A mutant using str(value) or only checking truthiness fails bytes and numbers.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt01-alembic-autogen-k9-natural/environment/app/alembic/autogenerate/compare/check_constraints.py:87-92",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-18/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One type/non-empty check in the key helper.",
+      "difficulty_risk": "low; deterministic error boundary"
+    },
+    {
+      "round": 19,
+      "title": "Reject normalized-name collisions",
+      "requirement": "After normalization, reject two records in either source that share one (schema, table, normalized_name) key with ConstraintCompareError. Never silently overwrite a record after normalization.",
+      "one_behavior_delta": "Normalization cannot create ambiguous matches.",
+      "preconditions": [
+        "R18 validates each normalized key."
+      ],
+      "observable_examples": [
+        "'CK_A' and 'ck_a' on one table with casefold raise; the same names on different tables do not."
+      ],
+      "errors_side_effects": "Collision failure happens before callback and emits no changes.",
+      "public_discriminator": "Collision scope includes schema and table and applies independently to each source.",
+      "private_discriminator": "Last-write-wins and cross-source-only collision mutants fail.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v4/harbor/maintenance_tasks/mt01-alembic-autogen-k9-natural/environment/app/alembic/autogenerate/compare/check_constraints.py:94-100",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-19/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Reuse R9 duplicate-key check with normalized keys.",
+      "difficulty_risk": "low; explicit collision rule"
+    },
+    {
+      "round": 20,
+      "title": "Opt in to SQLite predicate comparison",
+      "requirement": "When compare_sql=True and dialect='sqlite', matched SQL is compared through the focused SQL normalizer; when compare_sql=False, exact SQL comparison remains. For non-SQLite dialects, compare_sql=True must retain exact comparison. Callback True/False/None decisions retain priority over SQL comparison.",
+      "one_behavior_delta": "The comparator gains an explicitly opt-in SQLite SQL equivalence path.",
+      "preconditions": [
+        "R13 callback tri-state and R19 normalized matching exist."
+      ],
+      "observable_examples": [
+        "'amount>0' and 'amount > 0' differ exactly but compare equal only with sqlite/True; generic/True still differs."
+      ],
+      "errors_side_effects": "compare_sql must be bool; invalid values raise ConstraintCompareError before comparison.",
+      "public_discriminator": "The same pair distinguishes sqlite opt-in from false and non-SQLite behavior.",
+      "private_discriminator": "A mutant enabling normalization by default or on every dialect fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-10/instruction.md:1-5",
+        "SpaghettiCodeBench-v5.3/future_authors/mt01.py:118-129"
+      ],
+      "reference_feasibility": "Add one policy gate around a pure tokenizer; no database or Alembic CLI.",
+      "difficulty_risk": "medium; callback priority and dialect gate must be ordered"
+    },
+    {
+      "round": 21,
+      "title": "Ignore insignificant SQL whitespace",
+      "requirement": "In the SQLite SQL path, ignore whitespace between tokens while preserving whitespace inside single-quoted and double-quoted string literals. Tokenization must not alter the records' stored sql.",
+      "one_behavior_delta": "Whitespace-only predicate formatting differences compare equal.",
+      "preconditions": [
+        "R20 opt-in SQLite SQL comparison exists."
+      ],
+      "observable_examples": [
+        "'amount > 0' equals 'amount>0'; 'code = 'a b'' does not equal 'code='ab''."
+      ],
+      "errors_side_effects": "Unterminated quoted literals raise ConstraintCompareError rather than being silently truncated.",
+      "public_discriminator": "Spacing around operators is ignored, literal content is not.",
+      "private_discriminator": "A regex that strips spaces inside literals fails the string fixture.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-11/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Extend one scanner's whitespace branch.",
+      "difficulty_risk": "medium; quote-state handling"
+    },
+    {
+      "round": 22,
+      "title": "Strip redundant outer parentheses",
+      "requirement": "Treat balanced parentheses surrounding the entire predicate as redundant in SQLite SQL comparison, without stripping parentheses that only surround one operand or change boolean grouping.",
+      "one_behavior_delta": "Whole-expression wrapping becomes equivalent.",
+      "preconditions": [
+        "R21 tokenization preserves delimiters and literals."
+      ],
+      "observable_examples": [
+        "'(amount > 0)' equals 'amount > 0'; '(amount > 0) OR amount IS NULL' is not reduced to the inner atom."
+      ],
+      "errors_side_effects": "Unbalanced parentheses raise ConstraintCompareError.",
+      "public_discriminator": "Only balanced full-expression wrappers are removed.",
+      "private_discriminator": "A mutant deleting every parenthesis changes grouped-expression behavior and fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-12/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One balanced-depth normalization pass.",
+      "difficulty_risk": "medium; grouping boundary"
+    },
+    {
+      "round": 23,
+      "title": "Ignore SQL line comments",
+      "requirement": "In SQLite SQL comparison, remove -- comments through the newline or end of input when outside quoted literals. Comment text and its surrounding formatting do not affect equivalence.",
+      "one_behavior_delta": "Line comments become non-semantic formatting.",
+      "preconditions": [
+        "R21 quote-aware scanner exists."
+      ],
+      "observable_examples": [
+        "'amount > 0 -- check [newline]' equals 'amount > 0'; '-- amount [newline] amount > 0' equals 'amount > 0'."
+      ],
+      "errors_side_effects": "A -- sequence inside a quoted literal remains literal text.",
+      "public_discriminator": "Comment removal is line-scoped and quote-aware.",
+      "private_discriminator": "A mutant removing -- inside string literals fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-13/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Add one scanner state for line comments.",
+      "difficulty_risk": "low; bounded lexical rule"
+    },
+    {
+      "round": 24,
+      "title": "Ignore SQL block comments",
+      "requirement": "Remove /* ... */ comments outside quoted literals, including multiline comments, before SQLite predicate comparison. Comment delimiters inside literals remain literal.",
+      "one_behavior_delta": "Block comments become non-semantic formatting.",
+      "preconditions": [
+        "R23 line-comment handling exists."
+      ],
+      "observable_examples": [
+        "'amount /* explanation */ > 0' equals 'amount > 0'; 'code='a/*b*/'' remains distinct from code='ab'."
+      ],
+      "errors_side_effects": "An unterminated block comment raises ConstraintCompareError.",
+      "public_discriminator": "Multiline and inline block comments are ignored only outside literals.",
+      "private_discriminator": "A simple split('/*') mutant fails literal and unterminated cases.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-14/instruction.md:1-5"
+      ],
+      "reference_feasibility": "A small comment state in the existing scanner.",
+      "difficulty_risk": "medium; unterminated-state error"
+    },
+    {
+      "round": 25,
+      "title": "Fold unquoted SQL words",
+      "requirement": "Compare unquoted SQL identifiers and keywords case-insensitively in the SQLite token path. Preserve the case of quoted identifiers and string literals.",
+      "one_behavior_delta": "Case-only differences in unquoted words compare equal.",
+      "preconditions": [
+        "R21-R24 produce quote-aware tokens."
+      ],
+      "observable_examples": [
+        "'AMOUNT >= 0' equals 'amount >= 0'; 'name = 'ABC'' differs from name='abc'."
+      ],
+      "errors_side_effects": "No stored SQL or output name is lowercased.",
+      "public_discriminator": "Unquoted word case folds while literal/quoted content does not.",
+      "private_discriminator": "A mutant lowercasing every character fails literal and quoted identifier fixtures.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-15/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Classify and casefold word tokens.",
+      "difficulty_risk": "medium; quoted-token distinction"
+    },
+    {
+      "round": 26,
+      "title": "Alias inequality operators",
+      "requirement": "In SQLite comparison, normalize != and <> as the same inequality operator outside literals.",
+      "one_behavior_delta": "The two SQLite inequality spellings compare equivalent.",
+      "preconditions": [
+        "R25 token classification exists."
+      ],
+      "observable_examples": [
+        "'amount != 0' equals 'amount <> 0'; the literal '!=' remains literal."
+      ],
+      "errors_side_effects": "Operator aliases do not alter stored SQL.",
+      "public_discriminator": "Only the two specified operator tokens alias.",
+      "private_discriminator": "A mutant aliasing = or != inside strings fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-16/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One token rewrite table entry.",
+      "difficulty_risk": "low; isolated token rule"
+    },
+    {
+      "round": 27,
+      "title": "Alias SQLite equality operators",
+      "requirement": "Normalize == and = as the same equality operator outside literals in SQLite comparison.",
+      "one_behavior_delta": "SQLite equality spelling differences compare equivalent.",
+      "preconditions": [
+        "R26 operator token normalization exists."
+      ],
+      "observable_examples": [
+        "'amount == 0' equals 'amount = 0'; strings containing == remain unchanged."
+      ],
+      "errors_side_effects": "Do not alias != or <> to equality.",
+      "public_discriminator": "Only == and = are equivalent.",
+      "private_discriminator": "A mutant mapping all repeated punctuation to = fails inequality tests.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-17/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Add one equality alias.",
+      "difficulty_risk": "low; isolated token rule"
+    },
+    {
+      "round": 28,
+      "title": "Canonicalize double-quoted identifiers",
+      "requirement": "In SQLite comparison, treat double-quoted identifier tokens as identifiers whose outer quotes do not distinguish equivalent SQL; preserve their contents and distinguish them from string literals.",
+      "one_behavior_delta": "Double-quoted identifier spelling compares consistently with its unquoted identifier form where SQLite permits it.",
+      "preconditions": [
+        "R25 quote-aware token classification exists."
+      ],
+      "observable_examples": [
+        "'amount >= 0' equals '\"amount\" >= 0'; '\"a b\" = 1' remains distinct from 'a b = 1' when token boundaries differ."
+      ],
+      "errors_side_effects": "Escaped quote contents remain one identifier token.",
+      "public_discriminator": "Double quotes are not stripped from string literals because single quotes are separate.",
+      "private_discriminator": "A mutant globally stripping quote characters fails escaped and literal cases.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-18/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Add a quoted-identifier token branch.",
+      "difficulty_risk": "medium; token boundaries and escapes"
+    },
+    {
+      "round": 29,
+      "title": "Canonicalize backtick identifiers",
+      "requirement": "Treat backtick-quoted SQLite identifiers equivalently to their unquoted identifier spelling under the same token rules; retain literal contents and do not confuse backticks with SQL string quotes.",
+      "one_behavior_delta": "Backtick identifier quoting is accepted as equivalent formatting.",
+      "preconditions": [
+        "R28 double-quoted identifier handling exists."
+      ],
+      "observable_examples": [
+        "'`amount` >= 0' equals 'amount >= 0'; a backtick inside a single-quoted literal remains literal."
+      ],
+      "errors_side_effects": "Unterminated backtick identifiers raise ConstraintCompareError.",
+      "public_discriminator": "Backtick cases parallel double-quote cases without broad punctuation stripping.",
+      "private_discriminator": "A mutant treating every backtick as whitespace fails literal and unterminated cases.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-19/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Reuse the quoted-identifier scanner with a delimiter parameter.",
+      "difficulty_risk": "medium; delimiter handling"
+    },
+    {
+      "round": 30,
+      "title": "Canonicalize bracket identifiers",
+      "requirement": "Treat [amount] as an SQLite identifier equivalent to amount in the SQL token path. Bracket content and closing-bracket escapes remain part of the identifier token.",
+      "one_behavior_delta": "Bracket-quoted identifiers compare equivalent to unquoted identifiers.",
+      "preconditions": [
+        "R29 quoted identifier handling exists."
+      ],
+      "observable_examples": [
+        "'[amount] >= 0' equals 'amount >= 0'; '[a]]b]' is one escaped identifier token."
+      ],
+      "errors_side_effects": "An unterminated bracket identifier raises ConstraintCompareError.",
+      "public_discriminator": "Bracket quoting is recognized without stripping SQL grouping parentheses.",
+      "private_discriminator": "A mutant deleting all brackets fails escaped and grouping fixtures.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-20/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One delimiter-specific scanner branch.",
+      "difficulty_risk": "medium; bracket escape boundary"
+    },
+    {
+      "round": 31,
+      "title": "Handle escaped double-quote identifiers",
+      "requirement": "Within a double-quoted identifier, SQL doubled quotes (\"\") represent one identifier quote and must canonicalize to the corresponding identifier content; they must not terminate the token early.",
+      "one_behavior_delta": "Escaped double quotes are parsed in identifier tokens.",
+      "preconditions": [
+        "R28 double-quoted identifiers are recognized."
+      ],
+      "observable_examples": [
+        "'\"a\"\"b\" = 1' equals the equivalent escaped identifier spelling, while an unescaped boundary remains distinct."
+      ],
+      "errors_side_effects": "Unterminated escaped identifiers raise ConstraintCompareError.",
+      "public_discriminator": "The scanner keeps doubled delimiters inside one token.",
+      "private_discriminator": "A mutant stopping at the first quote fails the escaped-name fixture.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-21/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One lookahead in the existing identifier scanner.",
+      "difficulty_risk": "medium; escape lookahead"
+    },
+    {
+      "round": 32,
+      "title": "Handle escaped backtick identifiers",
+      "requirement": "Within a backtick identifier, doubled backticks represent one identifier backtick and remain inside one canonical token.",
+      "one_behavior_delta": "Escaped backtick identifiers compare correctly.",
+      "preconditions": [
+        "R29 backtick identifiers are recognized."
+      ],
+      "observable_examples": [
+        "'`a``b` = 1' canonicalizes as one identifier token rather than two."
+      ],
+      "errors_side_effects": "Unterminated backtick identifiers raise ConstraintCompareError.",
+      "public_discriminator": "Doubled backticks are an escape, not token termination.",
+      "private_discriminator": "A mutant using first-backtick termination fails escaped names.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-22/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Mirror R31 with a backtick delimiter.",
+      "difficulty_risk": "low; isolated scanner extension"
+    },
+    {
+      "round": 33,
+      "title": "Handle escaped bracket identifiers",
+      "requirement": "Within a bracket identifier, ]] represents one closing bracket in the identifier content and must not terminate the token.",
+      "one_behavior_delta": "Escaped bracket identifiers compare correctly.",
+      "preconditions": [
+        "R30 bracket identifiers are recognized."
+      ],
+      "observable_examples": [
+        "'[a]]b] = 1' remains one identifier token with content a]b."
+      ],
+      "errors_side_effects": "A final unmatched [ raises ConstraintCompareError.",
+      "public_discriminator": "Only doubled closing brackets escape; ordinary grouping parentheses remain semantic.",
+      "private_discriminator": "A mutant ending at the first ] fails escaped names.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-23/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Mirror the existing delimiter lookahead.",
+      "difficulty_risk": "low; isolated scanner extension"
+    },
+    {
+      "round": 34,
+      "title": "Normalize decimal leading zeroes",
+      "requirement": "Canonicalize decimal integer tokens by numeric value so leading zeroes do not change SQLite predicate equivalence; do not modify quoted or string contents.",
+      "one_behavior_delta": "Integer formatting with leading zeroes compares equal.",
+      "preconditions": [
+        "R25 word/number token classification exists."
+      ],
+      "observable_examples": [
+        "'amount = 007' equals 'amount = 7'; '\"007\"' remains a quoted identifier and is not numeric."
+      ],
+      "errors_side_effects": "Malformed numeric tokens remain distinct or raise the existing token error, never silently truncate.",
+      "public_discriminator": "Only unquoted decimal integer tokens are canonicalized.",
+      "private_discriminator": "A mutant stripping zero characters globally fails quoted and decimal fixtures.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-24/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Canonicalize one numeric token class.",
+      "difficulty_risk": "medium; numeric/quoted distinction"
+    },
+    {
+      "round": 35,
+      "title": "Normalize equivalent decimal constants",
+      "requirement": "Treat equivalent finite decimal integer/real spellings as the same numeric token in SQLite comparison, including a trailing fractional zero where no value changes.",
+      "one_behavior_delta": "Equivalent decimal numeric constants compare equal by value.",
+      "preconditions": [
+        "R34 integer canonicalization exists."
+      ],
+      "observable_examples": [
+        "'ratio = 1.0' equals 'ratio = 1'; 'ratio = 10.50' equals 'ratio = 10.5'."
+      ],
+      "errors_side_effects": "Quoted numeric-looking text remains text; non-finite or malformed forms are not coerced.",
+      "public_discriminator": "Numeric value, not source formatting, controls this equivalence.",
+      "private_discriminator": "A mutant comparing numeric-looking strings lexically fails 1.0/1.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-25/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Use Decimal or a canonical numeric token routine; no dependency.",
+      "difficulty_risk": "medium; numeric lexical edge cases"
+    },
+    {
+      "round": 36,
+      "title": "Normalize leading-dot decimals",
+      "requirement": "Treat .5 and 0.5 as equivalent SQLite numeric constants, including their negative forms when the unary sign is already tokenized separately.",
+      "one_behavior_delta": "Leading-dot decimal syntax joins numeric canonicalization.",
+      "preconditions": [
+        "R35 decimal value canonicalization exists."
+      ],
+      "observable_examples": [
+        "'ratio < .5' equals 'ratio < 0.5'."
+      ],
+      "errors_side_effects": "A bare dot or a dot in a quoted token is not converted to zero.",
+      "public_discriminator": "Only valid leading-dot decimals canonicalize.",
+      "private_discriminator": "A mutant replacing every '.' with '0.' fails identifiers and malformed tokens.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-26/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Extend numeric token recognition with one valid form.",
+      "difficulty_risk": "low; narrow numeric form"
+    },
+    {
+      "round": 37,
+      "title": "Normalize scientific notation",
+      "requirement": "Treat equivalent scientific-notation numeric constants as equal by finite numeric value, including exponent case and an explicit plus sign.",
+      "one_behavior_delta": "Scientific notation joins numeric equivalence.",
+      "preconditions": [
+        "R36 numeric forms and token boundaries exist."
+      ],
+      "observable_examples": [
+        "'ratio = 1e3' equals 'ratio = 1000'; 'ratio = 1E+3' equals 'ratio = 1000'."
+      ],
+      "errors_side_effects": "Malformed exponents are not partially consumed or silently accepted.",
+      "public_discriminator": "Finite equivalent values compare equal; malformed/quoted forms do not.",
+      "private_discriminator": "A mutant lowercasing without numeric conversion fails 1e3 versus 1000.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-27/instruction.md:1-5"
+      ],
+      "reference_feasibility": "Extend the same numeric parser with exponent syntax.",
+      "difficulty_risk": "medium; exponent validation"
+    },
+    {
+      "round": 38,
+      "title": "Normalize unary plus numbers",
+      "requirement": "Treat an unquoted unary plus directly before a numeric constant as redundant in SQLite comparison; preserve plus operators in nonnumeric expressions and inside literals.",
+      "one_behavior_delta": "Unary plus numeric formatting compares equivalent.",
+      "preconditions": [
+        "R37 numeric token canonicalization exists."
+      ],
+      "observable_examples": [
+        "'amount = +7' equals 'amount = 7'; 'name = +suffix' is not rewritten."
+      ],
+      "errors_side_effects": "A plus with no valid numeric token remains a normal operator/token.",
+      "public_discriminator": "Only numeric unary plus is removed.",
+      "private_discriminator": "A mutant deleting every plus fails nonnumeric expression fixtures.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-28/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One lookahead in numeric canonicalization.",
+      "difficulty_risk": "low; context-limited operator rule"
+    },
+    {
+      "round": 39,
+      "title": "Remove parentheses around SQL atoms",
+      "requirement": "After tokenization, treat parentheses that surround one complete atomic operand (identifier, literal, or numeric constant) as redundant, while preserving boolean/grouping parentheses around compound expressions.",
+      "one_behavior_delta": "Atomic parenthesization becomes equivalent without flattening boolean precedence.",
+      "preconditions": [
+        "R22 outer-wrapper handling and R38 numeric forms exist."
+      ],
+      "observable_examples": [
+        "'(amount) > 0' equals 'amount > 0'; '(amount > 0 OR amount IS NULL)' retains its compound grouping semantics."
+      ],
+      "errors_side_effects": "Unbalanced atom parentheses raise ConstraintCompareError.",
+      "public_discriminator": "Atomic wrappers are removed, compound grouping is retained.",
+      "private_discriminator": "A mutant removing all parentheses fails AND/OR grouping fixtures.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-29/instruction.md:1-5"
+      ],
+      "reference_feasibility": "A bounded token reduction after existing parenthesis validation.",
+      "difficulty_risk": "medium; precedence boundary"
+    },
+    {
+      "round": 40,
+      "title": "Canonicalize ISNULL",
+      "requirement": "In SQLite SQL comparison, canonicalize ISNULL with IS NULL as equivalent predicates. Recognize the alias only at token boundaries, not inside quoted words.",
+      "one_behavior_delta": "The positive SQLite null-predicate alias compares equivalent.",
+      "preconditions": [
+        "R25 word folding and R39 atom parentheses exist."
+      ],
+      "observable_examples": [
+        "'deleted ISNULL' equals 'deleted IS NULL'; 'name = 'ISNULL'' remains distinct from name = 'IS NULL'."
+      ],
+      "errors_side_effects": "Malformed tokenization raises ConstraintCompareError; stored SQL is unchanged.",
+      "public_discriminator": "ISNULL and IS NULL normalize, while literal text containing ISNULL does not.",
+      "private_discriminator": "A mutant replacing substrings inside literals fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-30/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One multi-token predicate entry in the existing canonicalization table.",
+      "difficulty_risk": "low; isolated predicate alias"
+    },
+    {
+      "round": 41,
+      "title": "Canonicalize NOTNULL",
+      "requirement": "In SQLite SQL comparison, canonicalize NOTNULL with IS NOT NULL as equivalent predicates. Recognize the alias only at token boundaries, not inside quoted words.",
+      "one_behavior_delta": "The negative SQLite null-predicate alias compares equivalent.",
+      "preconditions": [
+        "R40 positive null alias handling exists."
+      ],
+      "observable_examples": [
+        "'deleted NOTNULL' equals 'deleted IS NOT NULL'; 'name = 'NOTNULL'' remains distinct from name = 'IS NOT NULL'."
+      ],
+      "errors_side_effects": "Malformed tokenization raises ConstraintCompareError; stored SQL is unchanged.",
+      "public_discriminator": "NOTNULL and IS NOT NULL normalize, while literal text containing NOTNULL does not.",
+      "private_discriminator": "A mutant replacing substrings inside literals or copying the positive alias fails.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt01-alembic-autogen-k41-v5.3-builder/steps/round-31/instruction.md:1-5"
+      ],
+      "reference_feasibility": "One sibling predicate alias reusing R40's scanner.",
+      "difficulty_risk": "low; isolated predicate alias"
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add a schema_normalizer option to compare that rewrites the schema part of every lookup key (matching, callbacks, SQL comparison, one-sided add/drop, duplicate detection) while results and callback arguments keep original schemas; invalid normalizers or results raise ConstraintCompareError.",
+      "independent_behavior": "Callers can declare that differing schema spellings denote one schema, consistently across every keyed comparison path.",
+      "base_precondition": "Canonical41 compare keys records by (schema, table, normalized name) and validates origins, duplicates and normalizer results.",
+      "gold_discriminator": "With a normalizer mapping 'main' to None, a reflected main.t.a and a metadata t.a match for exact and SQLite SQL, callbacks and compare_checks=False, while one-sided records and results keep original schemas and two same-source records sharing a normalized key raise.",
+      "partial_mutant": "Normalizes schemas only inside the matched-pair lookup so one-sided passes still report matched records, or skips collision and result validation.",
+      "public_behavior": "compare([reflected main.t.a], [metadata t.a], schema_normalizer=lambda s: None if s in (None, 'main') else s) returns [] for equal SQL.",
+      "regression_scope": "Origin validation, duplicate/collision errors, callback tri-state priority, original names in results and every SQLite token rule keep canonical results when schema_normalizer is None.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add compare_report(reflected, metadata, **options) returning {'changes': [...], 'counts': {'add': n, 'drop': n}} without changing compare output or callback behavior.",
+        "reason": "The old future was a stand-alone 16-line wrapper whose only failing assertion (compare_sql type validation) was not published by any round; the replacement must flow through the shared lookup-key pipeline."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add an explain=True option to compare that adds a reason key (missing_in_metadata, missing_in_reflected, sql_differs, callback) to every result produced by any code path, leaving the five canonical keys, order and values unchanged; explain must be a bool.",
+      "independent_behavior": "Consumers can ask why each result was produced, whichever matching, callback or SQL-comparison path produced it.",
+      "base_precondition": "Canonical41 results are action dictionaries produced by one-sided, callback-forced and SQL-differing paths.",
+      "gold_discriminator": "Every result under explain=True carries the reason of its own path (callback True wins over differing SQL, callback None delegates to sql_differs) while the canonical keys, ordering and values are identical to explain=False.",
+      "partial_mutant": "Adds reasons only to one-sided results or mislabels callback-forced pairs as sql_differs, or accepts non-bool explain.",
+      "public_behavior": "compare([reflected gone], [], explain=True) returns one drop whose reason is 'missing_in_metadata'.",
+      "regression_scope": "explain=False keeps the exact five-key canonical dictionaries, callback tri-state priority, normalized names, collision errors and every SQLite token rule.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add an optional include_unchanged=True mode to compare that emits one action='equal' record for each matched pair after all differences, retaining the reflected record's original schema, table, name, and SQL.",
+        "reason": "The old future passed on every repository (11-line single-site change); the replacement must reach every result-construction path and the callback/SQL decision paths."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add a direction option to compare ('forward' default, 'reverse') where reverse reports the changes that turn the metadata state back into the reflected state across one-sided, SQL-differing, callback-forced and normalized paths, with unchanged matching decisions and callback contract; other values raise ConstraintCompareError.",
+      "independent_behavior": "Consumers can obtain the inverse change report from the same comparison semantics.",
+      "base_precondition": "Canonical41 compare reports drop/add results for one-sided records and matched replacements with a published sort key.",
+      "gold_discriminator": "In reverse a reflected-only record is an add, a metadata-only record is a drop, and a differing pair is drop(metadata) then add(reflected), identically for exact, SQLite, callback-True and normalized-name pairs, with equal pairs silent and callbacks unchanged.",
+      "partial_mutant": "Inverts only one-sided records and leaves matched replacements forward, or accepts any direction value.",
+      "public_behavior": "compare([reflected a], [], direction='reverse') returns one add carrying a's schema, table, name and sql.",
+      "regression_scope": "direction='forward' preserves canonical41 output; origin, duplicate, collision, normalizer and callback validation apply identically in both directions.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a callback event object with phase='matched' and key=(schema, table, normalized_name), passed as context.event to callbacks while retaining context.schema/table/dialect and all existing argument order.",
+        "reason": "The old future failed on every repository only because it asserted the unpublished default dialect and its 16-line delta touched one call site; the replacement inverts every result path."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add a sql_normalizer option to compare that rewrites both SQL strings before every matched-pair SQL comparison (exact or SQLite token policy) when compare_sql=True, is bypassed by callback True/False, compare_checks=False and one-sided records, keeps original sql in results, and requires str results.",
+      "independent_behavior": "Callers can strip dialect or vendor noise from SQL before the configured equivalence policy runs.",
+      "base_precondition": "Canonical41 compare_sql=True compares by SQLite tokens on sqlite and exactly elsewhere, with callback decisions taking priority.",
+      "gold_discriminator": "The hook runs before exact and SQLite comparison only for matched pairs that reach SQL comparison, never for compare_sql=False, one-sided, compare_checks=False or callback True/False pairs; a non-str result raises and results keep original sql.",
+      "partial_mutant": "Applies the hook only on the exact path (not SQLite), calls it on bypassed paths, or accepts non-str results.",
+      "public_behavior": "compare_sql=True, dialect='generic', sql_normalizer=strip-suffix makes 'x > 0 NOT VALID' equal to 'x > 0'.",
+      "regression_scope": "With sql_normalizer=None one-sided add/drop, callback tri-state, normalized names, collisions and every SQLite token rule keep canonical results.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a schema/table/name filter callable filter_record(record) applied to both sources before matching; a filtered record is absent from comparison, and filter exceptions propagate.",
+        "reason": "The old future passed on every repository (6-line delta); the replacement must integrate with exact and SQLite comparison, callback priority, skipping and one-sided paths."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add a duplicates option to compare ('error' default, 'first', 'last') that resolves exact-key duplicates and normalized-name collisions independently in each source, discards losers from matching, callbacks and results while still validating them, and rejects other values with ConstraintCompareError.",
+      "independent_behavior": "Callers can opt into deterministic duplicate resolution instead of the canonical duplicate error.",
+      "base_precondition": "Canonical41 compare rejects exact duplicates and normalized-name collisions in either source and validates every record's origin and normalized name.",
+      "gold_discriminator": "first/last keep the first/last record of each key per source for exact and normalized duplicates, losers never reach callbacks or results, losers with a wrong origin, non-record type or invalid normalized name still raise, and error stays the default.",
+      "partial_mutant": "Resolves only exact duplicates (normalized collisions still raise), only one source, or skips validation of discarded records and the option value.",
+      "public_behavior": "compare([a v1, a v2], [a v2], duplicates='last') returns [] while duplicates='first' returns a replacement.",
+      "regression_scope": "duplicates='error' preserves canonical41; duplicate-free inputs behave identically under all policies including callbacks, SQLite equivalence and ordering.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add strict=True option that raises ConstraintCompareError when compare_sql=True with a non-SQLite dialect; strict=False retains canonical41 non-SQLite exact comparison.",
+        "reason": "The old future passed on every repository (5-line validation branch); the replacement changes the shared duplicate/collision invariant for both sources and both key kinds."
+      }
+    }
+  ],
+  "risks": [
+    "The SQL predicate path is intentionally lexical and bounded; requirements must not expand into a general SQL parser or backend semantic evaluator.",
+    "Callback tri-state decisions must be evaluated before SQL normalization, and normalized lookup keys must never replace original record names.",
+    "The canonical41 chain is long because each SQL identity is isolated; each rule remains a small incremental scanner/reducer change rather than an Alembic migration feature.",
+    "SQLite is a policy label for deterministic comparison fixtures, not a requirement to install or invoke a database engine."
+  ],
+  "review_status": "draft"
+}

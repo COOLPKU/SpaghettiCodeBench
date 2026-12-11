@@ -1,0 +1,5 @@
+# Round 1 — owned coordinate entry
+
+Starting from the empty C99 scaffold, add `include/sparse_pde.h` and the first real library target `libnumsim.a`. Define owned `Coo` storage and `Coo *coo_create(size_t rows, size_t cols)`, `void coo_destroy(Coo *)`, and `int coo_add(Coo *, long row, long col, double value)`. A valid finite in-range insertion is stored exactly once. Reject null, negative/out-of-range dimensions or coordinates, and non-finite values without mutation. Keep the `numsim` target buildable, but do not add lookup, conversion, solver, or CLI behavior yet. The caller owns only the returned object and must be able to destroy it independently.
+
+The public test compiles a standalone C client against `libnumsim.a`; it creates 1x1 and 1x2 matrices, checks one stored coordinate/count, rejects an invalid insertion, and destroys both objects. Do not make test collection depend on a future API.

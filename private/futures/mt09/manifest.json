@@ -1,0 +1,82 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt09",
+  "base_reference": "private/references/mt09-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add an optional max_depth to build_tree(samples, max_depth=None) and to profile_report, profile_hits, profile_inclusive_time, profile_self_time and profile_frame_names, cutting every record's stack to its first max_depth frames before the tree is built (root is depth 0; cut durations become self_time of the deepest kept frame, hits count cut paths, max_depth=0 leaves only <root>), so all tree-based entry points agree; max_depth must be None or a nonnegative non-bool int, otherwise ValueError, even for empty input.",
+      "independent_behavior": "One depth-cap policy must hold on every tree-building and profile-query entry point, including profile_report which also forwards its other options to tree_report.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt09-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add an optional labels mapping to display_path(frame_names, labels=None). With labels=None the canonical ' -> ' join is returned; otherwise each frame name renders as labels[name] when that key exists and as the literal name otherwise, applied independently to every component in stack order while stored frame names stay unchanged. labels must be a collections.abc.Mapping whose keys and values are non-empty strings, validated in full including unused entries, otherwise ValueError; an empty mapping renders like None.",
+        "reason": "Replaced the stand-alone display_path label map (7 added lines, all-pass for Qwen on both repositories) with a depth-cap policy that has to flow through build_tree and five profile-level entry points."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add an optional trailing title to Profile(samples=(), title=None) (non-empty str or None, otherwise ValueError) exposed as profile.title, serialized as an extra \"title\" key by to_mapping/to_json only when set, restored by from_mapping/from_json (present null, empty or non-string title and any other unknown key raise ValueError), kept by copy(), filtered() and filter_profile_frame(), and dropped (None) by merge_profiles, merge_profile_sequence and profile_empty; summary() keeps exactly its three keys.",
+      "independent_behavior": "A profile title must survive every derivation and serialization path consistently, with an explicit rule for merges.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt09-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a trailing optional min_cost to tree_report(tree, by='inclusive_time', limit=None, include_zero=False, min_cost=None). With a number, only rows whose selected by metric is greater than or equal to min_cost remain, so the threshold uses the selected metric and keeps rows at the exact boundary; it applies before limit (limit counts only surviving rows), include_zero keeps its canonical meaning, and min_cost=None is byte-identical to canonical. min_cost must be a finite nonnegative number and not a bool, otherwise ValueError.",
+        "reason": "Replaced the three-line tree_report min_cost threshold (all-pass for Qwen on both repositories) with a representation-consistency feature spanning construction, to_mapping/to_json, from_mapping/from_json, three derivations and three merge forms."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add an optional coalesce flag (default False, must be a bool otherwise ValueError) to merge_profiles (keyword-only, both call forms), merge_profile_sequence, Profile.filtered, filter_profile_frame and Profile.copy; with True the operation computes its normal records first and then replaces records with equal stacks by one record at the first occurrence whose duration is the in-order sum, so sample_count and hits count coalesced records once while total_duration, distinct stacks and costs are unchanged.",
+      "independent_behavior": "One post-processing step must apply consistently to every profile-producing operation, after filtering and before the result is returned.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt09-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a trailing optional scale to Profile(samples=(), scale=1.0), applied once at ingestion so each stored duration is duration*scale while sample order, stack paths, hits and stack counts are unchanged. total_duration, tree inclusive/self costs, tree_report/profile_report, summary, JSON mapping and filtered(minimum, maximum) all reflect the scaled values; scale=1.0 is byte-identical to canonical and scale=0.0 keeps every record with zero costs. scale must be a finite nonnegative number and not a bool, otherwise ValueError.",
+        "reason": "Replaced the five-line Profile scale constructor argument (all-fail because the test pinned an unpublished filter_duration keyword and Profile.total_duration form, and trivial otherwise) with a coalesce step over six profile-producing entry points."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add \"hits\" as a third supported metric for tree_report and profile_report (descending by hits, ties in preorder, hits==0 rows dropped unless include_zero, same row dicts) and add a trailing by=\"inclusive_time\" to prune_by_cost(tree, minimum, by) selecting inclusive_time, self_time or hits with the same >= minimum rule, retained ancestors and deep copy; any other metric raises ValueError in all three, even for an empty tree.",
+      "independent_behavior": "One metric set must be shared by report ranking, profile reports and pruning instead of being hard-coded per function.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt09-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a keyword-only key to merge_profiles(profiles, *additional, key=None). With a callable, the input profiles are stably ordered by key(profile) before concatenation, so equal keys keep the caller's relative order and each profile's records stay contiguous and in stored order; key=None keeps canonical order, canonical empty-iterable behavior and the fresh sample list, and inputs are not mutated. key must be None or callable, otherwise ValueError.",
+        "reason": "Replaced the five-line merge_profiles key order (all-fail on an unpublished Profile.merge method) with a new metric that must flow through tree_report, profile_report and prune_by_cost."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add an optional trim_names flag (default False, must be a bool otherwise ValueError) to aggregate_weighted, aggregate_frames, build_tree, Profile(samples, trim_names), Profile.from_mapping and Profile.from_json; with True every str frame name is replaced by name.strip() before validation, so padded names merge, names empty after trimming raise ValueError, profiles store and serialize trimmed names, and everything derived later sees them.",
+      "independent_behavior": "One ingestion normalization must apply across aggregators, tree building, profile construction and both parsers.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt09-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a trailing optional omit_root to tree_report and forward it through profile_report. With omit_root=True the depth-0 synthetic root row is removed before limit, leaving every other row, ranking and ties unchanged; a real frame named '<root>' below depth 0 is kept, limit counts only frame rows, and a root-only report returns []. omit_root must be a real bool, otherwise ValueError; omit_root=False is byte-identical to canonical.",
+        "reason": "Replaced the three-line omit_root report flag (all-pass for Qwen on both repositories) with an ingestion-normalization policy that must reach six entry points with different validators."
+      }
+    }
+  ]
+}

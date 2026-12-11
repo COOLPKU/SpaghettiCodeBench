@@ -1,0 +1,1 @@
+Extend Query with `Metric string`, `MinMetric *float64`, and `MaxMetric *float64`. QueryRuns must require the named metric when bounds are supplied, use inclusive bounds, reject MinMetric greater than MaxMetric, and skip missing metrics.

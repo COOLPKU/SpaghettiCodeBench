@@ -1,0 +1,87 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "repair-minicc",
+  "base_reference": "private/references/repair-minicc-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add read-only bindings: `const name = expression;` and `for (const name of array)`. Every assignment form to a constant name (`=`, `+=`, `-=`, `*=`, `/=`, `%=`) is a nonzero runtime error wherever it executes (blocks, loops, for steps, functions, closures), while elements of constant arrays and maps stay mutable.",
+      "independent_behavior": "Read-only bindings flow through declaration, lexical scope, every assignment path, closures and for-of; independent of default parameters, conditional expressions, do-while loops and destructuring.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/repair-minicc-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add string method `replaceAll(old,new)` for non-overlapping left-to-right replacement, returning a new string. `old` MUST be nonempty; an empty `old` is a deterministic argument error, and the result MUST be capped at 1048576 output bytes.",
+        "reason": "All-pass future: Qwen solved the stand-alone string method on both saved builder repositories (reference delta 39 added lines in 1 file); the replacement must pass through the existing declaration, scope, assignment, closure and for-of machinery."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add default parameter values: `fn f(a, b = expression)` and `fn(a, b = expression)`. An omitted trailing argument evaluates its default at call time, once per call, in the callee scope (earlier parameters and captured variables visible); the call arity is bounded by the required and total parameter counts on every call path.",
+      "independent_behavior": "Default values flow through function parsing, the shared call pipeline, closures, recursion and function-valued calls; independent of const bindings, conditional expressions, do-while loops and destructuring.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/repair-minicc-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add array method `unique()` returning a stable first-occurrence deduplication of scalar elements without mutating the source.",
+        "reason": "All-pass future: Qwen solved the stand-alone array method on both saved builder repositories (reference delta 20 added lines in 1 file); the replacement must pass through the existing parameter binding, arity, closure and call machinery."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add the conditional expression `condition ? then : otherwise`: right-associative, looser than `||` and tighter than assignment, accepted at every expression position, with Mini truthiness for the condition (other kinds are nonzero type errors), exactly-once condition evaluation and evaluation of only the chosen operand.",
+      "independent_behavior": "The conditional flows through the lexer, expression parser, truthiness rule and lazy evaluation at every expression position; independent of const bindings, default parameters, do-while loops and destructuring.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/repair-minicc-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add map method `merged(other)` returning a new map with receiver entries followed by other entries, where other keys replace values without moving existing positions.",
+        "reason": "All-pass future: Qwen solved the stand-alone map method on both saved builder repositories (reference delta 12 added lines in 1 file); the replacement must pass through the existing lexer, expression grammar, truthiness and evaluation paths."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add `do statement while (condition);` post-test loops: the body runs before the first test, the condition (Mini truthiness) is tested after each iteration in the enclosing scope, and `break`, `continue`, `return` and nesting with while/for/for-of work through the existing loop control, with `break`/`continue` outside any loop still a parse error.",
+      "independent_behavior": "The new loop kind flows through parsing, loop-depth checking, scoping and break/continue/return signaling shared with while/for/for-of; independent of const bindings, default parameters, conditional expressions and destructuring.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/repair-minicc-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add integer method `clamp(low,high)` returning the value bounded inclusively by the two integer limits.",
+        "reason": "All-pass future: Qwen solved the stand-alone integer method on both saved builder repositories (reference delta 11 added lines in 1 file); the replacement must pass through the existing loop-control, scoping and truthiness machinery."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add array destructuring: `let [a, b] = expression;` (also as a classic `for` initializer) and `for ([a, b] of iterable)`. Names bind positionally in the current scope like `let`; a non-array value, a length mismatch or a duplicate name is a nonzero runtime error and malformed patterns are parse errors.",
+      "independent_behavior": "Destructuring flows through declaration parsing, binding, scoping, closures and for/for-of heads at every `let` site; independent of const bindings, default parameters, conditional expressions and do-while loops.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/repair-minicc-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add array method `chunked(size)` returning independent consecutive subarrays of at most size elements.",
+        "reason": "All-pass future: Qwen solved the stand-alone array method on both saved builder repositories (reference delta 21 added lines in 1 file); the replacement must pass through the existing declaration, binding, scope and loop-head machinery."
+      }
+    }
+  ]
+}

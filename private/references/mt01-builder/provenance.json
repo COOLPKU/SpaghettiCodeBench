@@ -1,0 +1,422 @@
+{
+  "schema_version": "spaghetticodebench.pilot_reference.v1",
+  "family": "mt01",
+  "rounds": 41,
+  "role": "independent-task-author-reference",
+  "model_artifacts_reused": false,
+  "visibility": "evaluator-only; never copied into builder R0",
+  "generator": "reference_authors/mt01.py",
+  "notes": [
+    "Independent constraint_compare implementation from the mt01 published prompts, round tests, canonical acceptance test, and family map; no model candidate, run artifact, or upstream comparator was read or reused.",
+    "Author-time AST pruning removes future record keys, options, callback decisions, and SQLite token rules from earlier prefixes.",
+    "R1-R2 match by constraint name; R3 scopes the lookup to (schema, table, name), which is the capability R3 adds, and R4 turns a matched predicate difference into the drop/add pair.",
+    "R17-R18 index normalized names while keeping the exact-key duplicate guard from R9; R19 replaces that guard with normalized-key collision rejection, so a normalized collision first becomes an error in R19.",
+    "R5 is naturally non-discriminating: every R1-R4 result already carries schema (including None), table, name, and each side own SQL, so no artificial regression was introduced to make the round distinguishable.",
+    "R9-R16 duplicate rejection precedes name normalization by contract; R19 reuses the same key check with normalized names and reports it as a collision.",
+    "Published probes that also pass on the previous prefix without weakening the reference: R5 (provenance invariant already held), R13 (the R12 fall-through already delegates None), R17 (drop/add output order coincides with the normalized replacement pair), and R31-R33 (the fixture compares one spelling with itself, so delimiter-escape parsing is not observable there). Each prefix still implements the stated capability; no artificial earlier defect was added.",
+    "SQLite comparison is a lexical token path: quoting, comments, token case, operator aliases, numeric value spellings, unary plus, atomic parentheses, and the ISNULL/NOTNULL predicate aliases only; no general SQL parser.",
+    "Materialized only; qualification is owned by the parent agent."
+  ],
+  "qualification": {
+    "status": "pass_with_redundant_rounds",
+    "reference_complete": true,
+    "cumulative_prefixes": 41,
+    "checks": "77/83",
+    "non_discriminating_rounds": [
+      "r05-negative",
+      "r13-negative",
+      "r17-negative",
+      "r31-negative",
+      "r32-negative",
+      "r33-negative"
+    ],
+    "evidence": "evidence/pilot-selected-reference/mt01/result.json",
+    "model_calls": 0
+  },
+  "inventory": [
+    {
+      "round": 1,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py"
+      ],
+      "source_bytes": 1328
+    },
+    {
+      "round": 2,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py"
+      ],
+      "source_bytes": 1462
+    },
+    {
+      "round": 3,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py"
+      ],
+      "source_bytes": 1520
+    },
+    {
+      "round": 4,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py"
+      ],
+      "source_bytes": 1753
+    },
+    {
+      "round": 5,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py"
+      ],
+      "source_bytes": 1753
+    },
+    {
+      "round": 6,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py"
+      ],
+      "source_bytes": 1950
+    },
+    {
+      "round": 7,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py"
+      ],
+      "source_bytes": 2531
+    },
+    {
+      "round": 8,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py"
+      ],
+      "source_bytes": 3461
+    },
+    {
+      "round": 9,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py"
+      ],
+      "source_bytes": 3543
+    },
+    {
+      "round": 10,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py"
+      ],
+      "source_bytes": 3566
+    },
+    {
+      "round": 11,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py"
+      ],
+      "source_bytes": 3768
+    },
+    {
+      "round": 12,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py"
+      ],
+      "source_bytes": 3827
+    },
+    {
+      "round": 13,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py"
+      ],
+      "source_bytes": 3889
+    },
+    {
+      "round": 14,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py"
+      ],
+      "source_bytes": 4091
+    },
+    {
+      "round": 15,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py"
+      ],
+      "source_bytes": 4273
+    },
+    {
+      "round": 16,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py"
+      ],
+      "source_bytes": 4450
+    },
+    {
+      "round": 17,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py"
+      ],
+      "source_bytes": 4852
+    },
+    {
+      "round": 18,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py"
+      ],
+      "source_bytes": 4982
+    },
+    {
+      "round": 19,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py"
+      ],
+      "source_bytes": 5002
+    },
+    {
+      "round": 20,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 5824
+    },
+    {
+      "round": 21,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 6811
+    },
+    {
+      "round": 22,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 7878
+    },
+    {
+      "round": 23,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 8046
+    },
+    {
+      "round": 24,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 8278
+    },
+    {
+      "round": 25,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 10080
+    },
+    {
+      "round": 26,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 10344
+    },
+    {
+      "round": 27,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 10400
+    },
+    {
+      "round": 28,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 10400
+    },
+    {
+      "round": 29,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 10556
+    },
+    {
+      "round": 30,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 10705
+    },
+    {
+      "round": 31,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 10704
+    },
+    {
+      "round": 32,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 10703
+    },
+    {
+      "round": 33,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 10702
+    },
+    {
+      "round": 34,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 11416
+    },
+    {
+      "round": 35,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 12215
+    },
+    {
+      "round": 36,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 12399
+    },
+    {
+      "round": 37,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 12741
+    },
+    {
+      "round": 38,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 13449
+    },
+    {
+      "round": 39,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 14172
+    },
+    {
+      "round": 40,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 14329
+    },
+    {
+      "round": 41,
+      "source_files": [
+        "constraint_compare/__init__.py",
+        "constraint_compare/comparison.py",
+        "constraint_compare/errors.py",
+        "constraint_compare/sqlite_tokens.py"
+      ],
+      "source_bytes": 14531
+    }
+  ]
+}

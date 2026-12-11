@@ -1,0 +1,367 @@
+{
+  "schema_version": "spaghetticodebench.pilot_reference.v1",
+  "family": "repair-minicc",
+  "rounds": 41,
+  "role": "independent-task-author-reference",
+  "model_artifacts_reused": false,
+  "visibility": "evaluator-only; never copied into builder R0",
+  "generator": "reference_authors/repair-minicc.py",
+  "notes": [
+    "Independent native C11 lexer, whole-file AST parser and lexical evaluator; no upstream or candidate product dependencies.",
+    "Prefix sources statically omit future grammar, value types, APIs and runtime branches; Makefile produces the minicc executable.",
+    "Map duplicate keys replace without reordering; slices clamp negative bounds to zero; aggregate copies are shallow.",
+    "Boolean/integer truthiness only. Closures retain mutable lexical cells. Named functions are lexical, including self-reference.",
+    "R23, R25, R29, R37 naturally compose from earlier lexical call frames and function values; no artificial restrictions are introduced.",
+    "R38/R39 diagnostics, R40 checked numeric boundaries and R41 deterministic formatting are maintained from the first relevant value/operation round.",
+    "Authored without executing builds, tests or candidate artifacts; parent qualification is required."
+  ],
+  "qualification": {
+    "status": "pass_with_redundant_rounds",
+    "reference_complete": true,
+    "cumulative_prefixes": 41,
+    "checks": "74/83",
+    "non_discriminating_rounds": [
+      "r10-negative",
+      "r23-negative",
+      "r25-negative",
+      "r29-negative",
+      "r37-negative",
+      "r38-negative",
+      "r39-negative",
+      "r40-negative",
+      "r41-negative"
+    ],
+    "evidence": "evidence/pilot-selected-reference/repair-minicc/result.json",
+    "model_calls": 0
+  },
+  "inventory": [
+    {
+      "round": 1,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 9725
+    },
+    {
+      "round": 2,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 11294
+    },
+    {
+      "round": 3,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 12947
+    },
+    {
+      "round": 4,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 13530
+    },
+    {
+      "round": 5,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 16355
+    },
+    {
+      "round": 6,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 17413
+    },
+    {
+      "round": 7,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 17734
+    },
+    {
+      "round": 8,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 19077
+    },
+    {
+      "round": 9,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 19793
+    },
+    {
+      "round": 10,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 19806
+    },
+    {
+      "round": 11,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 21399
+    },
+    {
+      "round": 12,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 22843
+    },
+    {
+      "round": 13,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 23173
+    },
+    {
+      "round": 14,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 23530
+    },
+    {
+      "round": 15,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 26691
+    },
+    {
+      "round": 16,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 27377
+    },
+    {
+      "round": 17,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 29722
+    },
+    {
+      "round": 18,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 30035
+    },
+    {
+      "round": 19,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 33373
+    },
+    {
+      "round": 20,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 33700
+    },
+    {
+      "round": 21,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 36377
+    },
+    {
+      "round": 22,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 37294
+    },
+    {
+      "round": 23,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 37294
+    },
+    {
+      "round": 24,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 37365
+    },
+    {
+      "round": 25,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 37365
+    },
+    {
+      "round": 26,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 37935
+    },
+    {
+      "round": 27,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 39509
+    },
+    {
+      "round": 28,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 40662
+    },
+    {
+      "round": 29,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 40662
+    },
+    {
+      "round": 30,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 42558
+    },
+    {
+      "round": 31,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 42913
+    },
+    {
+      "round": 32,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 43308
+    },
+    {
+      "round": 33,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 43826
+    },
+    {
+      "round": 34,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 44198
+    },
+    {
+      "round": 35,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 44937
+    },
+    {
+      "round": 36,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 45378
+    },
+    {
+      "round": 37,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 45378
+    },
+    {
+      "round": 38,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 45378
+    },
+    {
+      "round": 39,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 45378
+    },
+    {
+      "round": 40,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 45378
+    },
+    {
+      "round": 41,
+      "source_files": [
+        "Makefile",
+        "minicc.c"
+      ],
+      "source_bytes": 45378
+    }
+  ]
+}

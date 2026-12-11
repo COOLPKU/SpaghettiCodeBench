@@ -1,0 +1,70 @@
+"""Ordered ASGI HTTP router: static and parameterized dispatch, method negotiation, URL building."""
+from __future__ import annotations
+import re
+_PARAM_PATTERN = re.compile('\\{([A-Za-z_][A-Za-z0-9_]*)(?::([A-Za-z_]+))?\\}')
+_CONVERTERS = {'str': ('[^/]+', str)}
+_CONVERTERS['int'] = ('[0-9]+', int)
+
+class Route:
+    """One path pattern bound to an ASGI endpoint."""
+
+    def __init__(self, path, endpoint, *, name=None):
+        self.path = path
+        self.endpoint = endpoint
+        self.name = name
+        (self._pattern, self._converters) = _compile_path(path)
+        self._params = tuple(self._converters)
+
+    def match(self, path):
+        matched = self._pattern.fullmatch(path)
+        if matched is None:
+            return None
+        values = {}
+        for (key, raw) in matched.groupdict().items():
+            converter = self._converters.get(key)
+            if converter is not None:
+                try:
+                    raw = converter(raw)
+                except (TypeError, ValueError):
+                    return None
+            values[key] = raw
+        return values
+        return dict(matched.groupdict())
+
+def _compile_path(path):
+    converters = {}
+    parts = []
+    position = 0
+    for found in _PARAM_PATTERN.finditer(path):
+        parts.append(re.escape(path[position:found.start()]))
+        name = found.group(1)
+        converter_name = found.group(2) or 'str'
+        if converter_name not in _CONVERTERS:
+            raise ValueError(f'unknown converter {converter_name!r} in route {path!r}')
+        converters[name] = _CONVERTERS[converter_name][1]
+        parts.append(f'(?P<{name}>{_CONVERTERS[converter_name][0]})')
+        position = found.end()
+    parts.append(re.escape(path[position:]))
+    return (re.compile(''.join(parts)), converters)
+
+async def _respond(send, status, body=b'', headers=()):
+    await send({'type': 'http.response.start', 'status': status, 'headers': list(headers)})
+    await send({'type': 'http.response.body', 'body': body})
+
+class Router:
+    """Ordered route table with ASGI dispatch and URL generation."""
+
+    def __init__(self, routes=()):
+        self.routes = list(routes)
+
+    async def __call__(self, scope, receive, send):
+        path = scope.get('path', '/')
+        for route in self.routes:
+            params = route.match(path)
+            if params is None:
+                continue
+            child = dict(scope)
+            child['path_params'] = params
+            await route.endpoint(child, receive, send)
+            return
+        await _respond(send, 404, b'Not Found', [(b'content-type', b'text/plain; charset=utf-8')])

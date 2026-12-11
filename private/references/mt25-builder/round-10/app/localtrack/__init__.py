@@ -1,0 +1,163 @@
+"""Root-confined local file tracking, using SHA-256 and ordinary JSON metadata."""
+from pathlib import Path
+from pathlib import PurePosixPath
+import hashlib
+import json
+import shutil
+import fnmatch
+
+class MissingTargetError(ValueError):
+    """An explicit target is absent."""
+
+class PathError(ValueError):
+    """A path escapes the repository or enters tracker internals."""
+
+def _json_bytes(value):
+    return (json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8')
+
+def _hash(path):
+    digest = hashlib.sha256()
+    with path.open('rb') as source:
+        while True:
+            chunk = source.read(1024 * 1024)
+            if not chunk:
+                break
+            digest.update(chunk)
+    return digest.hexdigest()
+
+def _write(path, payload):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if isinstance(payload, Path):
+        with payload.open('rb') as source, path.open('wb') as output:
+            shutil.copyfileobj(source, output, 1024 * 1024)
+    else:
+        path.write_bytes(payload)
+
+def _glob(path, pattern):
+    parts = PurePosixPath(path).parts
+    pattern_parts = PurePosixPath(pattern).parts
+
+    def match(i, j):
+        if j == len(pattern_parts):
+            return i == len(parts)
+        if pattern_parts[j] == '**':
+            return match(i, j + 1) or (i < len(parts) and match(i + 1, j))
+        return i < len(parts) and fnmatch.fnmatchcase(parts[i], pattern_parts[j]) and match(i + 1, j + 1)
+    return match(0, 0)
+
+class Tracker:
+
+    def __init__(self, root):
+        self.root = Path(root).resolve()
+        if not self.root.is_dir():
+            raise ValueError('root must be an existing directory')
+
+    def _resolve(self, value, internal=False):
+        path = Path(value)
+        resolved = (self.root / path).resolve()
+        try:
+            relative = resolved.relative_to(self.root)
+        except ValueError as error:
+            raise PathError('path escapes repository: ' + str(value)) from error
+        if not internal and relative.parts and (relative.parts[0] == '.track'):
+            raise PathError('tracker internals are not targets: ' + str(value))
+        return resolved
+
+    def _name(self, path):
+        return path.relative_to(self.root).as_posix()
+
+    def _state(self, kind, name):
+        return self._resolve('.track/' + kind + '/' + name + '.json', internal=True)
+
+    def _relative(self, value, label):
+        path = Path(value)
+        if path.is_absolute() or '..' in path.parts:
+            raise PathError(label + ' must be repository-relative without traversal')
+        return path
+
+    def _expand(self, directory):
+        found = []
+        visited = set()
+
+        def walk(current):
+            current = self._resolve(current)
+            if current in visited:
+                return
+            visited.add(current)
+            for child in sorted(current.iterdir(), key=lambda p: p.name):
+                if child.name == '.track':
+                    continue
+                resolved = self._resolve(child)
+                if resolved.is_dir():
+                    walk(resolved)
+                elif resolved.is_file():
+                    found.append(resolved)
+        walk(directory)
+        return sorted(found, key=self._name)
+
+    def add(self, targets, *, include=None, exclude=None, target_prefix=None, suffixes=None, files_only=False, directories_only=False):
+        if files_only and directories_only:
+            raise ValueError('files_only and directories_only are mutually exclusive')
+        prefix = None
+        if target_prefix:
+            prefix = self._relative(target_prefix, 'target_prefix').as_posix()
+            if prefix == '.':
+                prefix = None
+        candidates = list(targets)
+        selected = []
+        for target in candidates:
+            path = self._resolve(target)
+            if files_only:
+                if path.is_file():
+                    selected.append(path)
+                continue
+            if directories_only:
+                if path.is_dir():
+                    selected.append(path)
+                continue
+            if not path.exists():
+                raise MissingTargetError('missing target: ' + self._name(path))
+            if path.is_dir():
+                selected.extend(self._expand(path))
+                continue
+            selected.append(path)
+        selected = list(dict.fromkeys(selected))
+        filtered = []
+        for path in selected:
+            name = self._name(path)
+            if include and (not any((_glob(name, pattern) for pattern in include))):
+                continue
+            if exclude and any((_glob(name, pattern) for pattern in exclude)):
+                continue
+            if prefix and name != prefix and (not name.startswith(prefix + '/')):
+                continue
+            if suffixes and (not path.name.endswith(tuple(suffixes))):
+                continue
+            filtered.append(path)
+        selected = filtered
+        names = [self._name(path) for path in selected]
+        outputs = {}
+        records = []
+        selection_only = directories_only
+        if selection_only:
+            result = names
+        else:
+            records = self._stage(selected, names, outputs)
+            result = records
+        for (destination, payload) in outputs.items():
+            _write(destination, payload)
+        return result
+
+    def _stage(self, selected, names, outputs):
+        records = []
+        for (path, name) in zip(selected, names):
+            if not path.is_file():
+                raise ValueError('target is not a regular file: ' + name)
+            digest = _hash(path)
+            cache = self._resolve('.track/cache/' + digest, internal=True)
+            stage = self._state('stages', name)
+            record = {'path': name, 'digest': digest}
+            outputs[cache] = path
+            outputs[stage] = _json_bytes(record)
+            records.append(record)
+        return records

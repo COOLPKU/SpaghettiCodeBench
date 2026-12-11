@@ -1,0 +1,1 @@
+Add `Registry.DeleteModel(name string) error`, removing the named model from memory and its backing record while leaving other model files intact. Unknown names error; on filesystem failure retain in-memory state.

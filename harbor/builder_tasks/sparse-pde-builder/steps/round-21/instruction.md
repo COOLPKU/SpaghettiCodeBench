@@ -1,0 +1,3 @@
+# Round 21 — one Dirichlet row replacement
+
+Add `int csr_apply_dirichlet_row(const Csr *A,size_t k,double value,Csr **outA,const double *b,double **outb)`. For square A, replace only row k with a unit diagonal and set b[k]=value; preserve all other rows. Validate index/value/dimensions before publishing, leave A and b untouched, and ensure returned arrays are independent. No column elimination or multi-side composition is introduced yet.

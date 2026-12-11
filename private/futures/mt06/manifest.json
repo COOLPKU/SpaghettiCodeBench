@@ -1,0 +1,87 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt06",
+  "base_reference": "private/references/mt06-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add a `skip_paths` option to all five middlewares (HeadersMiddleware, CORSMiddleware, GZipMiddleware, BodyLimitMiddleware, ExceptionMiddleware): an HTTP request whose scope path exactly equals an entry reaches the wrapped app with the identical scope, receive and send objects and is otherwise untouched; invalid `skip_paths` raise ValueError at construction.",
+      "independent_behavior": "Per-path opt-out applied uniformly by every middleware.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt06-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Support wildcard CORS origins without credentials: `origins=['*']` echoes `*` as the allow-origin value and never enables credentials.",
+        "reason": "The old future was a 7-line stand-alone CORS change that every repository (and Qwen) satisfied; the replacement must be applied consistently by all five middlewares."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Validate configured header names and values at construction: HeadersMiddleware additions/removals/replacements/append/request_additions and CORSMiddleware headers/methods entries must be non-empty visible-ASCII names (CORS list entries also without commas), and configured values must not contain CR, LF or NUL, otherwise the constructor raises ValueError.",
+      "independent_behavior": "Fail-fast validation of every configured header name and value across HeadersMiddleware and CORSMiddleware.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt06-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add `expose_headers=()` to CORSMiddleware: allowed simple responses carry `access-control-expose-headers` with the configured names joined by `, `.",
+        "reason": "The old future was a 4-line CORS option that every repository satisfied; the replacement is a shared validation invariant over seven configuration paths."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Read incoming request headers with one rule in CORSMiddleware, GZipMiddleware, BodyLimitMiddleware and HeadersMiddleware.request_additions: names match case-insensitively, accept-encoding, content-length and access-control-request-headers consider every repeated line, and repeated origin or access-control-request-method lines are ambiguous and rejected.",
+      "independent_behavior": "Uniform case-insensitive and repeat-aware reading of incoming request headers.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt06-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Replacements remove only the first occurrence of a header name (case-insensitively) and append the new value; repeated headers such as `set-cookie` keep their remaining occurrences in order while single-occurrence headers collapse to one value.",
+        "reason": "The old future was a 5-line change inside HeadersMiddleware that every repository satisfied; the replacement is one lookup rule that five read sites in four middlewares must share."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add `error_headers=()` to ExceptionMiddleware so every synthesized response (exact handler, built-in 400, built-in 413, including errors raised by wrapped GZip/BodyLimit middlewares) carries content-length followed by the configured pairs; handlers may return `(status, body, headers)` whose pairs override same-named configured pairs; `content-length` is reserved and raises ValueError.",
+      "independent_behavior": "Uniform header attachment on every error response ExceptionMiddleware synthesizes.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt06-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "`maximum_size` bounds the uncompressed response body for every HTTP response, including clients that do not accept gzip; the check runs before any message is emitted and in-bound non-gzip bodies are forwarded unchanged.",
+        "reason": "The old future was a 2-line GZip bound that every repository satisfied; the replacement must flow through every error-response construction path of ExceptionMiddleware and its composition with the other middlewares."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Make every middleware enforce the single-start rule: a second `http.response.start` sent by the wrapped app raises RuntimeError from the app's send call and is not forwarded, per request and on every path through HeadersMiddleware, CORSMiddleware, GZipMiddleware, BodyLimitMiddleware and ExceptionMiddleware.",
+      "independent_behavior": "Per-request single http.response.start guard shared by all five middlewares.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt06-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Let ExceptionMiddleware handlers match registered base classes: when no exact handler exists, the nearest registered superclass handler is used, and exact handlers still win.",
+        "reason": "The old future was a 5-line change inside ExceptionMiddleware that every repository satisfied; the replacement is a lifecycle invariant that must hold on every send path of all five middlewares."
+      }
+    }
+  ]
+}

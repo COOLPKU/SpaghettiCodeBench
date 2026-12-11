@@ -1,0 +1,3 @@
+# Round 20 — Dirichlet boundary records
+
+Define `BoundarySide` values `BOUNDARY_LEFT`, `BOUNDARY_RIGHT`, `BOUNDARY_BOTTOM`, `BOUNDARY_TOP` and owned boundary data with `BoundarySpec *boundary_create(size_t nx,size_t ny)`, `void boundary_destroy(BoundarySpec *)`, `int boundary_set_dirichlet(BoundarySpec *,BoundarySide,const double *values,size_t length)`, and `int boundary_get_value(const BoundarySpec *,BoundarySide,size_t position,double *out)`. Each side length is left/right `ny`, bottom/top `nx`; setters copy finite values and reject missing/wrong-length/nonfinite data. Corners follow declared side order left/right/bottom/top and do not mutate caller arrays. This round records constraints only; it does not alter matrix rows.

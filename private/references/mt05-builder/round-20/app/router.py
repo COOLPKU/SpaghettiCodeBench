@@ -1,0 +1,180 @@
+"""Ordered ASGI HTTP router: static and parameterized dispatch, method negotiation, URL building."""
+from __future__ import annotations
+import re
+from urllib.parse import quote
+from urllib.parse import urlencode
+_DEFAULT_METHODS = frozenset({'GET'})
+_PARAM_PATTERN = re.compile('\\{([A-Za-z_][A-Za-z0-9_]*)(?::([A-Za-z_]+))?\\}')
+_CONVERTERS = {'str': ('[^/]+', str)}
+_CONVERTERS['int'] = ('[0-9]+', int)
+
+class NoMatchFound(LookupError):
+    """Raised when URL generation cannot resolve a route or parameter."""
+
+class Route:
+    """One path pattern bound to an ASGI endpoint."""
+
+    def __init__(self, path, endpoint, *, methods=None, name=None):
+        self.path = path
+        self.endpoint = endpoint
+        self.name = name
+        self.methods = _normalize_methods(methods)
+        (self._pattern, self._converters) = _compile_path(path)
+        self._params = tuple(self._converters)
+
+    def match(self, path):
+        matched = self._pattern.fullmatch(path)
+        if matched is None:
+            return None
+        values = {}
+        for (key, raw) in matched.groupdict().items():
+            converter = self._converters.get(key)
+            if converter is not None:
+                try:
+                    raw = converter(raw)
+                except (TypeError, ValueError):
+                    return None
+            values[key] = raw
+        return values
+        return dict(matched.groupdict())
+
+    def accepts(self, method):
+        return method in self.methods or (method == 'HEAD' and self.methods == _DEFAULT_METHODS)
+        return method in self.methods
+
+    def allowed_methods(self):
+        methods = set(self.methods)
+        if methods == _DEFAULT_METHODS:
+            methods.add('HEAD')
+        return methods
+        return set(self.methods)
+
+def _compile_path(path):
+    converters = {}
+    parts = []
+    position = 0
+    for found in _PARAM_PATTERN.finditer(path):
+        parts.append(re.escape(path[position:found.start()]))
+        name = found.group(1)
+        converter_name = found.group(2) or 'str'
+        if converter_name not in _CONVERTERS:
+            raise ValueError(f'unknown converter {converter_name!r} in route {path!r}')
+        converters[name] = _CONVERTERS[converter_name][1]
+        parts.append(f'(?P<{name}>{_CONVERTERS[converter_name][0]})')
+        position = found.end()
+    parts.append(re.escape(path[position:]))
+    return (re.compile(''.join(parts)), converters)
+
+def _normalize_methods(methods):
+    if methods is None:
+        return _DEFAULT_METHODS
+    if isinstance(methods, str):
+        methods = [methods]
+    return frozenset((str(method).upper() for method in methods))
+    return frozenset(methods)
+
+async def _respond(send, status, body=b'', headers=()):
+    await send({'type': 'http.response.start', 'status': status, 'headers': list(headers)})
+    await send({'type': 'http.response.body', 'body': body})
+
+def _allow_header(methods):
+    return ', '.join(sorted(methods)).encode('latin-1')
+
+def _without_body(send):
+
+    async def wrapped(message):
+        if message.get('type') == 'http.response.body':
+            message = {**message, 'body': b''}
+        await send(message)
+    return wrapped
+
+def _render_param(found, values):
+    name = found.group(1)
+    converter = found.group(2) or 'str'
+    value = values[name]
+    if converter == 'int':
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise NoMatchFound(f'invalid integer value for {name!r}')
+        return str(value)
+    return quote(str(value), safe='')
+    return str(value)
+
+class Router:
+    """Ordered route table with ASGI dispatch and URL generation."""
+
+    def __init__(self, routes=(), *, redirect_slashes=True):
+        self.routes = list(routes)
+        self.redirect_slashes = redirect_slashes
+
+    async def __call__(self, scope, receive, send):
+        method = scope.get('method', 'GET').upper()
+        path = scope.get('path', '/')
+        allowed = set()
+        for route in self.routes:
+            params = route.match(path)
+            if params is None:
+                continue
+            if not route.accepts(method):
+                allowed |= route.allowed_methods()
+                continue
+            child = dict(scope)
+            child['path_params'] = params
+            if method == 'HEAD':
+                await route.endpoint(child, receive, _without_body(send))
+            else:
+                await route.endpoint(child, receive, send)
+            return
+        if allowed:
+            if method == 'OPTIONS':
+                await _respond(send, 204, headers=[(b'allow', _allow_header(allowed))])
+            else:
+                await _respond(send, 405, b'Method Not Allowed', [(b'allow', _allow_header(allowed))])
+            return
+        redirect = self.redirect_slashes and path != '/'
+        if redirect:
+            alternate = path + '/' if not path.endswith('/') else path[:-1]
+            if any((route.match(alternate) is not None and route.accepts(method) for route in self.routes)):
+                location = alternate
+                query = scope.get('query_string') or b''
+                if query:
+                    location += '?' + query.decode('latin-1')
+                await _respond(send, 307, headers=[(b'location', location.encode('latin-1'))])
+                return
+        await _respond(send, 404, b'Not Found', [(b'content-type', b'text/plain; charset=utf-8')])
+
+    def url_for(self, name, /, *, slash_policy=None, query=None, **path_params):
+        route = None
+        for candidate in self.routes:
+            if candidate.name == name:
+                route = candidate
+                break
+        if route is None:
+            raise NoMatchFound(f'No route named {name!r}')
+        path = route.path
+        values = {}
+        values.update(path_params)
+        for key in path_params:
+            if key not in route._params:
+                raise NoMatchFound(f'unexpected parameter {key!r}')
+        for key in route._params:
+            if key not in values:
+                raise NoMatchFound(f'missing parameter {key!r}')
+        path = _PARAM_PATTERN.sub(lambda found: _render_param(found, values), path)
+        if slash_policy is not None:
+            if slash_policy == 'add':
+                if not path.endswith('/'):
+                    path += '/'
+            elif slash_policy == 'strip':
+                path = path.rstrip('/') or '/'
+            else:
+                raise ValueError(f'unknown slash policy {slash_policy!r}')
+        pairs = []
+        if query is not None:
+            for (key, value) in query.items():
+                if value is not None:
+                    pairs.append((str(key), str(value)))
+        url = path
+        encoded = urlencode(pairs)
+        if encoded:
+            url += '?' + encoded
+        return url

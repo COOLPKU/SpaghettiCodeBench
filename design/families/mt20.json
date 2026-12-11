@@ -1,0 +1,938 @@
+{
+  "family": "mt20",
+  "namespace": "routekit",
+  "vertical_slice": "Resolve explicit operation identifiers to controlled Python callables and dispatch explicit route records through parameter binding and a small response adapter.",
+  "excluded_product_surfaces": [
+    "OpenAPI parsing and validation",
+    "Flask/ASGI integration",
+    "general-purpose URL/path matching",
+    "external imports beyond explicitly supplied fixture modules",
+    "schema conversion and HTTP server lifecycle"
+  ],
+  "risks": [
+    "The reference treats route patterns as exact strings; it is not a path router.",
+    "Module resolution is restricted to injected fixture modules or the standard library and never performs ambient imports."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt20",
+  "seed": {
+    "runtime": "Python 3.12; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Resolve explicit operation ids",
+      "requirement": "Add resolve_operation_id(operation): return a nonempty string operation_id unchanged; reject absent, empty, or non-string identifiers with ValueError.",
+      "one_behavior_delta": "Resolve explicit operation ids",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert resolve_operation_id(SimpleNamespace(operation_id='math.sqrt')) == 'math.sqrt'"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import resolve_operation_id\nassert resolve_operation_id(SimpleNamespace(operation_id='math.sqrt')) == 'math.sqrt'\n\nwith pytest.raises(ValueError): resolve_operation_id(SimpleNamespace(operation_id=''))\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Resolve explicit operation ids.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:28-42"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 2,
+      "title": "Qualify an identifier with its controller",
+      "requirement": "Add qualify_operation_id(operation): when router_controller is a nonempty string, prefix a bare operation name; keep already dotted ids unchanged.",
+      "one_behavior_delta": "Qualify an identifier with its controller",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert qualify_operation_id(SimpleNamespace(operation_id='show', router_controller='pets')) == 'pets.show'",
+        "assert qualify_operation_id(SimpleNamespace(operation_id='pets.show', router_controller='x')) == 'pets.show'",
+        "assert qualify_operation_id(SimpleNamespace(operation_id='show',router_controller=None)) == 'show'"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import qualify_operation_id\nassert qualify_operation_id(SimpleNamespace(operation_id='show', router_controller='pets')) == 'pets.show'\nassert qualify_operation_id(SimpleNamespace(operation_id='pets.show', router_controller='x')) == 'pets.show'\n\nassert qualify_operation_id(SimpleNamespace(operation_id='show',router_controller=None)) == 'show'\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Qualify an identifier with its controller.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:76-99"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 3,
+      "title": "Split module from attribute",
+      "requirement": "Add split_operation_id(identifier): split on the final dot and return (module, attribute); reject names without both parts.",
+      "one_behavior_delta": "Split module from attribute",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert split_operation_id('api.controllers.pets.show') == ('api.controllers.pets', 'show')"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import split_operation_id\nassert split_operation_id('api.controllers.pets.show') == ('api.controllers.pets', 'show')\n\nwith pytest.raises(ValueError): split_operation_id('bare')\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Split module from attribute.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:28-42"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 4,
+      "title": "Look up a module in supplied fixtures",
+      "requirement": "Add module_from_fixtures(name, modules): return only an exact key match from caller-supplied fixture modules; missing names raise ModuleNotFoundError and no imports are attempted.",
+      "one_behavior_delta": "Look up a module in supplied fixtures",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert module_from_fixtures('controllers.pets', {'controllers.pets': fixture}) is fixture"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import module_from_fixtures\nfixture = object()\nassert module_from_fixtures('controllers.pets', {'controllers.pets': fixture}) is fixture\n\nwith pytest.raises(ModuleNotFoundError): module_from_fixtures('absent', {})\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Look up a module in supplied fixtures.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:48-74"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 5,
+      "title": "Resolve a module attribute",
+      "requirement": "Add attribute_from_module(module, name): return an existing named attribute; missing attributes raise LookupError with the name.",
+      "one_behavior_delta": "Resolve a module attribute",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert attribute_from_module(SimpleNamespace(show=3), 'show') == 3"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import attribute_from_module\nassert attribute_from_module(SimpleNamespace(show=3), 'show') == 3\n\nwith pytest.raises(LookupError): attribute_from_module(SimpleNamespace(), 'missing')\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Resolve a module attribute.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:48-74"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 6,
+      "title": "Resolve through controlled fixtures",
+      "requirement": "Add resolve_from_fixtures(operation, modules): combine qualification, splitting, exact fixture module lookup, and attribute lookup.",
+      "one_behavior_delta": "Resolve through controlled fixtures",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert resolve_from_fixtures(record, {'pets': SimpleNamespace(show=fn)}) is fn"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import resolve_from_fixtures\nfn = lambda: 7\nrecord = SimpleNamespace(operation_id='show', router_controller='pets')\nassert resolve_from_fixtures(record, {'pets': SimpleNamespace(show=fn)}) is fn\n\nwith pytest.raises(ModuleNotFoundError): resolve_from_fixtures(SimpleNamespace(operation_id='missing.f'), {})\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Resolve through controlled fixtures.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:76-99"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 7,
+      "title": "Require the resolved object be callable",
+      "requirement": "Add resolve_callable(operation, modules): resolve by fixtures and raise TypeError if the selected value is not callable.",
+      "one_behavior_delta": "Require the resolved object be callable",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert resolve_callable(SimpleNamespace(operation_id='m.f'), {'m': SimpleNamespace(f=fn)}) is fn"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import resolve_callable\nfn = lambda: 2\nassert resolve_callable(SimpleNamespace(operation_id='m.f'), {'m': SimpleNamespace(f=fn)}) is fn\n\nwith pytest.raises(TypeError): resolve_callable(SimpleNamespace(operation_id='m.f'), {'m':SimpleNamespace(f=4)})\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Require the resolved object be callable.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:48-74"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 8,
+      "title": "Resolve a batch in order",
+      "requirement": "Add resolve_many(operations, modules), returning fixture callables in input order and propagating the first lookup error.",
+      "one_behavior_delta": "Resolve a batch in order",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert resolve_many([SimpleNamespace(operation_id='m.a'), SimpleNamespace(operation_id='m.b')], {'m': SimpleNamespace(a=a,b=b)}) == [a,b]",
+        "assert resolve_many(iter(()), {}) == []"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import resolve_many\na = lambda: 1\nb = lambda: 2\nassert resolve_many([SimpleNamespace(operation_id='m.a'), SimpleNamespace(operation_id='m.b')], {'m': SimpleNamespace(a=a,b=b)}) == [a,b]\n\nassert resolve_many(iter(()), {}) == []\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Resolve a batch in order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:28-46"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 9,
+      "title": "Resolve an explicitly named standard module",
+      "requirement": "Add resolve_standard_module(name): import only an exact allowlisted standard-library module from math, statistics, or operator; other names raise ModuleNotFoundError.",
+      "one_behavior_delta": "Resolve an explicitly named standard module",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert resolve_standard_module('math').sqrt(9) == 3"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import resolve_standard_module\nassert resolve_standard_module('math').sqrt(9) == 3\n\nwith pytest.raises(ModuleNotFoundError): resolve_standard_module('os')\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Resolve an explicitly named standard module.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:48-74"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 10,
+      "title": "Resolve against fixtures before standard library",
+      "requirement": "Add resolve_operation(operation, modules=None): use fixture modules when provided, otherwise allowlisted standard modules; return a callable only.",
+      "one_behavior_delta": "Resolve against fixtures before standard library",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert resolve_operation(SimpleNamespace(operation_id='math.sqrt'), {}) (16) == 4"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import resolve_operation\nassert resolve_operation(SimpleNamespace(operation_id='math.sqrt'), {}) (16) == 4\n\nwith pytest.raises(TypeError): resolve_operation(SimpleNamespace(operation_id='math.pi'))\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Resolve against fixtures before standard library.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:48-74"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 11,
+      "title": "Create an operation registry",
+      "requirement": "Add OperationRegistry with an initially empty operation-id-to-callable mapping.",
+      "one_behavior_delta": "Create an operation registry",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert r.operation_ids == ()"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import OperationRegistry\nr = OperationRegistry()\nassert r.operation_ids == ()\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Create an operation registry.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:48-74"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 12,
+      "title": "Register one callable",
+      "requirement": "Add registry.register(operation_id, function): store a callable under a nonempty id and reject non-callable values or duplicate ids.",
+      "one_behavior_delta": "Register one callable",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert r.operation_ids == ('m.get',)"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import OperationRegistry\nr=OperationRegistry(); fn=lambda:1\nr.register('m.get', fn)\nassert r.operation_ids == ('m.get',)\n\nwith pytest.raises(ValueError): r.register('m.get', fn)\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Register one callable.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:48-74"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 13,
+      "title": "Resolve a registered operation",
+      "requirement": "Add registry.resolve(operation_id): return the exact callable or raise LookupError for an unknown id.",
+      "one_behavior_delta": "Resolve a registered operation",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert r.resolve('m.f') is fn"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import OperationRegistry\nr=OperationRegistry(); fn=lambda:4; r.register('m.f',fn)\nassert r.resolve('m.f') is fn\n\nwith pytest.raises(LookupError): r.resolve('missing')\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Resolve a registered operation.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:48-74"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 14,
+      "title": "Support decorator registration",
+      "requirement": "Add registry.operation(operation_id) decorator which registers and returns the original function.",
+      "one_behavior_delta": "Support decorator registration",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert r.resolve('m.add')(2,3)==5",
+        "assert r.resolve('m.add') is add"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import OperationRegistry\nr=OperationRegistry()\n@r.operation('m.add')\ndef add(a,b): return a+b\nassert r.resolve('m.add')(2,3)==5\n\nassert r.resolve('m.add') is add\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Support decorator registration.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:48-74"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 15,
+      "title": "Register using a module and function name",
+      "requirement": "Add registry.register_module(module_name, module): register each public callable in the supplied module as module_name.attribute; return added ids.",
+      "one_behavior_delta": "Register using a module and function name",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert r.register_module('fixture', SimpleNamespace(run=fn, label='x')) == ('fixture.run',)",
+        "assert r.operation_ids == ('fixture.run',)"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import OperationRegistry\nr=OperationRegistry(); fn=lambda:1\nassert r.register_module('fixture', SimpleNamespace(run=fn, label='x')) == ('fixture.run',)\n\nassert r.operation_ids == ('fixture.run',)\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Register using a module and function name.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:48-74"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 16,
+      "title": "List registry operations deterministically",
+      "requirement": "Add registry.operation_ids as a sorted tuple, independent of registration order.",
+      "one_behavior_delta": "List registry operations deterministically",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert r.operation_ids == ('a.f','z.f')"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import OperationRegistry\nr=OperationRegistry(); r.register('z.f',lambda:0); r.register('a.f',lambda:0)\nassert r.operation_ids == ('a.f','z.f')\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for List registry operations deterministically.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:48-74"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 17,
+      "title": "Remove a registered operation",
+      "requirement": "Add registry.unregister(operation_id): remove one operation and return its callable; unknown ids raise LookupError.",
+      "one_behavior_delta": "Remove a registered operation",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert r.unregister('m.f') is fn"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import OperationRegistry\nr=OperationRegistry(); fn=lambda:1; r.register('m.f',fn)\nassert r.unregister('m.f') is fn\n\nwith pytest.raises(LookupError): r.resolve('m.f')\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Remove a registered operation.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:48-74"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 18,
+      "title": "Resolve operation records from registry",
+      "requirement": "Add registry.resolve_operation(operation): look up the qualified operation id from the record.",
+      "one_behavior_delta": "Resolve operation records from registry",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert r.resolve_operation(SimpleNamespace(operation_id='show',router_controller='pets')) is fn"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import OperationRegistry\nr=OperationRegistry(); fn=lambda:3; r.register('pets.show',fn)\nassert r.resolve_operation(SimpleNamespace(operation_id='show',router_controller='pets')) is fn\n\nwith pytest.raises(LookupError): r.resolve_operation(SimpleNamespace(operation_id='missing',router_controller='pets'))\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Resolve operation records from registry.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:76-99"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 19,
+      "title": "Build routes from explicit records",
+      "requirement": "Add Route as an immutable record with path, method, operation_id, controller_module, and path_parameters fields. `path_parameters` defaults to an empty tuple when omitted; earlier calls may still pass it explicitly.",
+      "one_behavior_delta": "Build routes from explicit records",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert r.path == '/pets/{id}' and r.method == 'GET'"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import Route\nr=Route('/pets/{id}','GET','pets.show','pets',('id',))\nassert r.path == '/pets/{id}' and r.method == 'GET'\n\nwith pytest.raises(AttributeError): r.path = '/changed'\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Build routes from explicit records.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:258-274"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 20,
+      "title": "Normalize route method names",
+      "requirement": "Add Route construction normalization: method is uppercased and path_parameters is stored as a tuple.",
+      "one_behavior_delta": "Normalize route method names",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert r.method == 'GET' and r.path_parameters == ('id',)"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import Route\nr=Route('/x/{id}','get','m.f','m',['id'])\nassert r.method == 'GET' and r.path_parameters == ('id',)\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Normalize route method names.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:258-274"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 21,
+      "title": "Construct the controller dispatcher",
+      "requirement": "Add Controller(registry): store the supplied OperationRegistry for later dispatch.",
+      "one_behavior_delta": "Construct the controller dispatcher",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert c.registry is r"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import Controller, OperationRegistry\nr=OperationRegistry(); c=Controller(r)\nassert c.registry is r\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Construct the controller dispatcher.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:258-274"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 22,
+      "title": "Bind route parameters explicitly",
+      "requirement": "Add bind_parameters(route, path_values, query_values=None, body=None): select named route path values, then add query values unless already set, then body keys unless already set.",
+      "one_behavior_delta": "Bind route parameters explicitly",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert bind_parameters(r, {'id':2,'extra':3}, {'q':4}) == {'id':2,'q':4}"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import bind_parameters, Route\nr=Route('/{id}','GET','m.f','m',('id',))\nassert bind_parameters(r, {'id':2,'extra':3}, {'q':4}) == {'id':2,'q':4}\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Bind route parameters explicitly.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:725-755"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 23,
+      "title": "Reject duplicate path argument declarations",
+      "requirement": "Route parameter declarations must be unique; reject duplicate names before dispatch.",
+      "one_behavior_delta": "Reject duplicate path argument declarations",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import Route\ntry: Route('/{id}','POST','m.f','m',('id','id'))\nexcept ValueError: pass\nelse: raise AssertionError\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Reject duplicate path argument declarations.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:725-755"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 24,
+      "title": "Allow omitted path mappings",
+      "requirement": "bind_parameters allows path_values to be omitted or None, treating it as an empty mapping. Declared required path names still raise KeyError when absent.",
+      "one_behavior_delta": "Allow omitted path mappings",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert bind_parameters(r) == {}",
+        "assert bind_parameters(r, {'secret':1}) == {}"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import bind_parameters, Route\nr=Route('/x','GET','m.f','m')\nassert bind_parameters(r) == {}\n\nassert bind_parameters(r, {'secret':1}) == {}\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Allow omitted path mappings.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:725-755"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 25,
+      "title": "Choose explicit source precedence",
+      "requirement": "Add parameter source precedence: body values override query values, while declared path values override both.",
+      "one_behavior_delta": "Choose explicit source precedence",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert bind_parameters(r, {'id':'path'}, {'id':'query','x':1}, {'id':'body','x':'body'}) == {'id':'path','x':'body'}",
+        "assert bind_parameters(r, {'id':'path'}, {'x':1}, {'x':2})['x'] == 2"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import bind_parameters, Route\nr=Route('/{id}','POST','m.f','m',('id',))\nassert bind_parameters(r, {'id':'path'}, {'id':'query','x':1}, {'id':'body','x':'body'}) == {'id':'path','x':'body'}\n\nassert bind_parameters(r, {'id':'path'}, {'x':1}, {'x':2})['x'] == 2\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Choose explicit source precedence.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:725-755"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 26,
+      "title": "Bind positional-only controller parameters",
+      "requirement": "Add bind_arguments(function, values): bind positional-only parameters from values into an ordered positional tuple and return the remaining keyword arguments; use Signature.bind to reject missing or unexpected names.",
+      "one_behavior_delta": "Bind positional-only controller parameters",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert bind_arguments(combine, {'a':2,'b':3}) == ((2,), {'b':3})"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import bind_arguments\ndef combine(a, /, b): return a+b\nassert bind_arguments(combine, {'a':2,'b':3}) == ((2,), {'b':3})\n\nwith pytest.raises(TypeError): bind_arguments(combine, {'a':2})\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Bind positional-only controller parameters.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:352-378"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 27,
+      "title": "Validate required arguments before invocation",
+      "requirement": "Add validate_binding(function, values): use inspect.signature.bind to report missing or unexpected argument errors before handler execution.",
+      "one_behavior_delta": "Validate required arguments before invocation",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert validate_binding(f, {'a':1}) == {'a':1}"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import validate_binding\ndef f(a): return a\nassert validate_binding(f, {'a':1}) == {'a':1}\n\nwith pytest.raises(TypeError): validate_binding(f, {})\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Validate required arguments before invocation.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:352-378"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 28,
+      "title": "Dispatch a registered operation",
+      "requirement": "Add Controller.dispatch(route, **request): bind request.path/query/body mappings, invoke the registered operation, and return its raw result.",
+      "one_behavior_delta": "Dispatch a registered operation",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert c.dispatch(route, query={'a':2,'b':3}) == 5"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import Controller, OperationRegistry, Route\nr=OperationRegistry(); r.register('m.add',lambda a,b:a+b)\nc=Controller(r); route=Route('/','POST','m.add','m')\nassert c.dispatch(route, query={'a':2,'b':3}) == 5\n\nwith pytest.raises(TypeError): c.dispatch(route, query={'a':2})\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Dispatch a registered operation.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:258-274"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 29,
+      "title": "Resolve dispatch through controller module",
+      "requirement": "Controller.dispatch resolves operation_id bare names relative to route.controller_module, while dotted ids remain absolute.",
+      "one_behavior_delta": "Resolve dispatch through controller module",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert Controller(r).dispatch(Route('/','GET','show','pets')) == 'ok'"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import Controller, OperationRegistry, Route\nr=OperationRegistry(); r.register('pets.show',lambda: 'ok')\nassert Controller(r).dispatch(Route('/','GET','show','pets')) == 'ok'\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Resolve dispatch through controller module.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:258-274"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 30,
+      "title": "Check request method against route",
+      "requirement": "Add Controller.dispatch method argument; when supplied, uppercase and compare it to route.method, raising LookupError on mismatch before invocation.",
+      "one_behavior_delta": "Check request method against route",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert c.dispatch(Route('/','GET','m.f','m'), method='get') == 'called'"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import Controller, OperationRegistry, Route\nr=OperationRegistry(); r.register('m.f',lambda:'called'); c=Controller(r)\ntry: c.dispatch(Route('/','GET','m.f','m'), method='POST')\nexcept LookupError: pass\nelse: raise AssertionError\n\nassert c.dispatch(Route('/','GET','m.f','m'), method='get') == 'called'\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Check request method against route.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:258-274"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 31,
+      "title": "Add a response value",
+      "requirement": "Add Response as immutable status/body record defaulting to status 200.",
+      "one_behavior_delta": "Add a response value",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert r.status == 200 and r.body == {'ok':True}"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import Response\nr=Response({'ok':True})\nassert r.status == 200 and r.body == {'ok':True}\n\nwith pytest.raises(AttributeError): r.status = 404\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Add a response value.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:706-723"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 32,
+      "title": "Adapt plain results into responses",
+      "requirement": "Add adapt_response(result): preserve Response values and wrap any other result in Response.",
+      "one_behavior_delta": "Adapt plain results into responses",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert adapt_response(r) is r and adapt_response('x') == Response('x')",
+        "assert adapt_response(None) == Response(None)"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import Response, adapt_response\nr=Response('x',201)\nassert adapt_response(r) is r and adapt_response('x') == Response('x')\n\nassert adapt_response(None) == Response(None)\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Adapt plain results into responses.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:706-723"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 33,
+      "title": "Expose adapted controller responses",
+      "requirement": "Add Controller.dispatch_response(route, **request): invoke dispatch and adapt its raw result. Keep dispatch returning raw values.",
+      "one_behavior_delta": "Expose adapted controller responses",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert Controller(r).dispatch_response(Route('/','GET','m.f','m')) == Response('ok')"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import Controller, OperationRegistry, Route, Response\nr=OperationRegistry(); r.register('m.f',lambda: 'ok')\nassert Controller(r).dispatch_response(Route('/','GET','m.f','m')) == Response('ok')\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Expose adapted controller responses.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:706-723"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 34,
+      "title": "Allow a per-controller response adapter",
+      "requirement": "Controller accepts adapter=adapt_response; dispatch_response calls it exactly once on the handler result. Raw dispatch remains unchanged.",
+      "one_behavior_delta": "Allow a per-controller response adapter",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert c.dispatch_response(Route('/','GET','m.f','m')) == ('ok',3) and seen == [3]"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import Controller, OperationRegistry, Route\nr=OperationRegistry(); r.register('m.f',lambda: 3); seen=[]\nc=Controller(r, adapter=lambda value: seen.append(value) or ('ok',value))\nassert c.dispatch_response(Route('/','GET','m.f','m')) == ('ok',3) and seen == [3]\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Allow a per-controller response adapter.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:706-723"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 35,
+      "title": "Adapt explicit status tuples",
+      "requirement": "adapt_response accepts a two-tuple (body, status) with an integer status; convert it to Response(body, status). Existing Response objects remain unchanged.",
+      "one_behavior_delta": "Adapt explicit status tuples",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert adapt_response(('created',201)) == Response('created',201)",
+        "assert adapt_response(['a',201]) == Response(['a',201])",
+        "assert adapt_response(('a',True)) == Response(('a',True))"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import adapt_response, Response\nassert adapt_response(('created',201)) == Response('created',201)\nassert adapt_response(['a',201]) == Response(['a',201])\nassert adapt_response(('a',True)) == Response(('a',True))\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Adapt explicit status tuples.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:706-723"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 36,
+      "title": "Register routes by exact path and method",
+      "requirement": "Add Controller.add_route(route): reject duplicate (path, method) pairs and store the route. Expose routes as an insertion-ordered tuple snapshot.",
+      "one_behavior_delta": "Register routes by exact path and method",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert c.routes == (r,)"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import Controller, OperationRegistry, Route\nc=Controller(OperationRegistry()); r=Route('/x','GET','m.f','m'); c.add_route(r)\nassert c.routes == (r,)\n\nwith pytest.raises(ValueError): c.add_route(r)\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Register routes by exact path and method.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:258-274"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 37,
+      "title": "Dispatch by exact path and method",
+      "requirement": "Add Controller.dispatch_request(path, method, **request): select only an exact path/method route, invoke dispatch, then convert its raw return value through dispatch_response so the public result is a Response. A handler returning `'ok'` therefore yields `Response('ok')`.",
+      "one_behavior_delta": "Dispatch by exact path and method",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert c.dispatch_request('/x','get') == Response('ok')"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import Controller, OperationRegistry, Route, Response\nr=OperationRegistry(); r.register('m.f',lambda:'ok'); c=Controller(r); c.add_route(Route('/x','GET','m.f','m'))\nassert c.dispatch_request('/x','get') == Response('ok')\n\nwith pytest.raises(LookupError): c.dispatch_request('/missing','GET')\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Dispatch by exact path and method.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:258-274"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 38,
+      "title": "Reject a route with undeclared path parameters",
+      "requirement": "Route creation validates that each declared path parameter appears as a {name} token in the exact path template.",
+      "one_behavior_delta": "Reject a route with undeclared path parameters",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import Route\ntry: Route('/x','GET','m.f','m',('id',))\nexcept ValueError: pass\nelse: raise AssertionError\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Reject a route with undeclared path parameters.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:725-755"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 39,
+      "title": "Qualify operations with a module prefix",
+      "requirement": "Add qualify_relative(operation_id, module_prefix): bare ids are prefixed, ids starting with a dot have that dot removed and are prefixed even if otherwise dotted; absolute dotted ids remain unchanged. Prefix must be a nonempty string.",
+      "one_behavior_delta": "Qualify operations with a module prefix",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert qualify_relative('show','api.pets') == 'api.pets.show'",
+        "assert qualify_relative('.pets.show','api') == 'api.pets.show'",
+        "assert qualify_relative('other.show','api') == 'other.show'"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import qualify_relative\nassert qualify_relative('show','api.pets') == 'api.pets.show'\nassert qualify_relative('.pets.show','api') == 'api.pets.show'\nassert qualify_relative('other.show','api') == 'other.show'\nwith pytest.raises(ValueError): qualify_relative('show','')\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Qualify operations with a module prefix.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:725-755"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 40,
+      "title": "Resolve module-relative operation records",
+      "requirement": "Add resolve_relative(operation_id, module_prefix, modules): qualify_relative then resolve_callable using only the supplied fixture modules; never import ambient modules.",
+      "one_behavior_delta": "Resolve module-relative operation records",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert resolve_relative('.pets.show','api',{'api.pets':SimpleNamespace(show=fn)})() == 8"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import resolve_relative\nfn=lambda:8\nassert resolve_relative('.pets.show','api',{'api.pets':SimpleNamespace(show=fn)})() == 8\nwith pytest.raises(ModuleNotFoundError): resolve_relative('show','missing', {})\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Resolve module-relative operation records.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:725-755"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    },
+    {
+      "round": 41,
+      "title": "Sort registered route inspection",
+      "requirement": "Add Controller.routes sorted by (path, method) for stable inspection without changing dispatch behavior.",
+      "one_behavior_delta": "Sort registered route inspection",
+      "preconditions": [
+        "Earlier routekit API contracts remain supported."
+      ],
+      "observable_examples": [
+        "assert c.routes == (a,b)",
+        "assert c.routes == (a,b)"
+      ],
+      "errors_side_effects": "Missing modules raise ModuleNotFoundError, missing operations raise LookupError, invalid registrations and declarations raise ValueError, and signature mismatches raise TypeError. Never mutate request source mappings.",
+      "public_discriminator": "import pytest\nfrom routekit import Controller, OperationRegistry, Route\nc=Controller(OperationRegistry()); b=Route('/b','GET','m.f','m'); a=Route('/a','POST','m.f','m'); c.add_route(b); c.add_route(a)\nassert c.routes == (a,b)\n\nassert c.routes == (a,b)\n",
+      "private_discriminator": "Exercise a second operation name and the documented missing/invalid-input boundary for Sort registered route inspection.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt20.py:258-274"
+      ],
+      "reference_feasibility": "A small concrete function or method replacement in the standard-library reference package.",
+      "difficulty_risk": "low; controlled modules, explicit argument mappings, and exact route keys."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add an `operation_id` attribute to every lookup failure (LookupError, ModuleNotFoundError, non-callable TypeError) raised by the registry, the fixture resolvers, and `Controller.dispatch`/`dispatch_response`/`dispatch_request`, holding the fully qualified id that was looked up.",
+      "independent_behavior": "One error-construction rule that every existing resolution path must honor with the same qualified id (controller/module qualification, relative ids), without changing exception types or ordering.",
+      "base_precondition": "Registry, fixture resolvers and controller each raise their own lookup errors from separate code paths.",
+      "gold_discriminator": "Each of ~25 failing lookups across registry, fixture and controller entry points reports the qualified id on `error.operation_id`, while method mismatch, unknown route and signature errors keep their published types.",
+      "partial_mutant": "Tags only OperationRegistry.resolve (or only LookupError), so fixture resolvers, TypeError/ModuleNotFoundError and unregister lack the id.",
+      "public_behavior": "`registry.resolve('pets.nope')` raises LookupError with operation_id == 'pets.nope'; a route with bare id 'nope' and controller_module 'pets' reports 'pets.nope' from dispatch_request.",
+      "regression_scope": "Successful resolution, registration, route handling, binding and adaptation keep canonical results.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Allow a registered operation to be disabled and report it as unavailable.",
+        "reason": "The retired disable() future was a 15-line stand-alone registry addition that Qwen solved on every saved repository; the id must be attached on every resolution path with correct qualification."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add `OperationRegistry.freeze()` / `frozen` so that `register`, the `operation(...)` decorator, `register_module` and `unregister` raise RuntimeError (before any argument/duplicate/unknown-id check) and change nothing, while `resolve`, `resolve_operation` and every Controller dispatch path keep working.",
+      "independent_behavior": "A lifecycle state that all four registry mutation entry points must honor with the same precedence, while the read and dispatch paths stay unaffected.",
+      "base_precondition": "Registry mutations are separate methods with their own ValueError/LookupError validation, and Controller dispatch reads the registry.",
+      "gold_discriminator": "Ten mutation variants (success, duplicate, invalid, unknown, empty module) all raise RuntimeError on a frozen registry and leave it untouched, while resolution and dispatch still succeed.",
+      "partial_mutant": "Guards only register, so the decorator is covered but unregister and an empty register_module still mutate or raise the wrong type.",
+      "public_behavior": "After registry.freeze(), registry.register('a.b', fn) raises RuntimeError and registry.resolve('pets.show') still returns the callable.",
+      "regression_scope": "Unfrozen registries and route registration keep canonical behavior.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add an optional allow-list of controller module names to the controller.",
+        "reason": "The retired controller allow-list future asserted the unpublished Controller.resolve and, once that line was fixed, was a 26-line single-method addition; the freeze flag must be honored by every mutating entry point with a fixed error precedence."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add `coerce_binding(function, values)` and `Controller(..., coerce_types=True)` so str values bound to `int`/`float`-annotated parameters are converted after `validate_binding` in `dispatch`, `dispatch_response` and `dispatch_request`, with ValueError on failure and unchanged precedence of earlier errors.",
+      "independent_behavior": "A new conversion step that must sit in the existing bind -> validate -> invoke pipeline for every request source and entry point, and come after all earlier error checks.",
+      "base_precondition": "Controller binds path/query/body values and calls the operation with keyword arguments exactly as supplied.",
+      "gold_discriminator": "Path, query and body strings reach handlers as int/float on all three dispatch methods, non-string and unannotated values are untouched, the default is off, and TypeError/KeyError/LookupError still precede the conversion ValueError.",
+      "partial_mutant": "Converts in dispatch only (or only int), skipping coerce_binding, float, or the validation-before-conversion order.",
+      "public_behavior": "Controller(registry, coerce_types=True).dispatch(route, query={'qty': '2'}) calls the handler with qty == 2.",
+      "regression_scope": "Binding precedence, validate_binding errors, adapters and routes keep canonical behavior with coerce_types off.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Response.headers as an immutable snapshot of supplied string header pairs, defaulting to empty.",
+        "reason": "The retired Response.headers future was an isolated 41-line dataclass extension that every saved repository passed; typed binding must go through the shared bind/validate/invoke pipeline of every dispatch path."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add a `dry_run` option to `Controller.dispatch`, `dispatch_response` and `dispatch_request` that runs method check, operation resolution, binding and signature validation but returns `{'operation_id', 'arguments'}` instead of invoking the operation or the adapter.",
+      "independent_behavior": "A dry-run-versus-apply mode that must share the entire existing dispatch pipeline and its error ordering across three entry points, bypassing invocation and adaptation.",
+      "base_precondition": "Controller dispatch methods resolve, bind, validate and invoke in a fixed order with published error types.",
+      "gold_discriminator": "Dry runs return the resolved id and validated arguments for bare and dotted ids from all three entry points, never call handler or adapter, and fail with the same error type as the real call for each failure mode.",
+      "partial_mutant": "Supports dry_run only in dispatch, so dispatch_response adapts the dict into a Response, or skips validation so signature errors disappear.",
+      "public_behavior": "controller.dispatch(route, dry_run=True, query={'id': 1}) returns {'operation_id': 'shop.show', 'arguments': {'id': 1}} without calling the handler.",
+      "regression_scope": "Normal dispatch, adaptation, route lookup and binding keep canonical results.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Permit registry aliases that point to another registered operation id.",
+        "reason": "The retired alias future asserted the unpublished Controller.resolve and, once that line was fixed, was a 32-line registry addition that Qwen solved; a dry-run mode must run through the full dispatch pipeline on every entry point."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add `Route.to_dict`/`Route.from_dict` and `Controller.export_routes`/`load_routes` so routes round-trip through plain data with the normal Route validation, the add_route duplicate rule and all-or-nothing loading, ordered like `Controller.routes`.",
+      "independent_behavior": "Consistency between the Route object, its serialized form and the controller route table: normalization, validation, ordering and duplicate detection must be shared with the existing constructors.",
+      "base_precondition": "Routes are validated by Route(...) and registered by add_route; routes is a sorted tuple.",
+      "gold_discriminator": "to_dict has the documented shape, from_dict normalizes and validates like Route(...), export is sorted, a fresh controller reloads an export identically and dispatches, and duplicate/invalid payloads leave the controller unchanged.",
+      "partial_mutant": "Implements Route.to_dict/from_dict only, or loads routes one by one so a late duplicate leaves earlier items registered.",
+      "public_behavior": "Route.from_dict(route.to_dict()) == route; fresh.load_routes(controller.export_routes()) makes fresh.routes == controller.routes.",
+      "regression_scope": "Route construction, add_route, routes ordering and dispatch keep canonical behavior.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add a request-local parameter override mapping to dispatch.",
+        "reason": "The retired per-call override future was a 4-line change to bind_parameters that every saved repository passed; route serialization must reuse Route validation, add_route's duplicate rule and the routes ordering."
+      }
+    }
+  ],
+  "review_status": "draft"
+}

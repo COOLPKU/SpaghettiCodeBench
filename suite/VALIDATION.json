@@ -1,0 +1,25 @@
+{
+ "schema_version": "spaghetticodebench.v7.full_suite_validation.v1",
+ "status": "pass",
+ "families": 30,
+ "future_sets": 30,
+ "canonical_checks": 30,
+ "future_checks": 150,
+ "top_level_checks": 180,
+ "passed": 30,
+ "failed": 0,
+ "python": "3.12.7",
+ "pytest": "8.3.5",
+ "toolchains": [
+  "bash",
+  "gcc",
+  "make",
+  "go",
+  "python3"
+ ],
+ "notes": [
+  "Full suite executed against the included canonical41 and future references.",
+  "Go was resolved through SPCB_GOROOT; no model, TCloud, Docker or network calls were used.",
+  "Every future check requires base failure, reference success and canonical41 regression success."
+ ]
+}

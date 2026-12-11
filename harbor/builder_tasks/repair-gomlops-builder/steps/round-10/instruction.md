@@ -1,0 +1,1 @@
+Define lifecycle constants `StageDevelopment`, `StageStaging`, `StageProduction`, and `StageArchived`, then add `Registry.PromoteVersion(modelName string, versionNum int, targetStage Stage) error`. Permit development→staging and persist the targeted stage; unknown targets error without mutation.

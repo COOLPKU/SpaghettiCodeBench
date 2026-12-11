@@ -1,0 +1,77 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt04",
+  "base_reference": "private/references/mt04-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add an optional `max_fields` cap to `Headers(lines=(), *, max_fields=None)` that every way of adding physical lines (constructor, `add`, `set`, `set_all`, the `Response` header helpers, `copy`, and `Response.prepare`'s own Content-Length/Content-Encoding/Vary) must honor atomically.",
+      "independent_behavior": "A collection-wide field-count limit enforced consistently across all mutation paths, including replacement semantics, capacity release, copy inheritance and atomic prepare.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt04-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add `Headers.rename(old, new)` moving every physical line of one field to another name, appending to existing destination values.",
+        "reason": "The retired rename method was a stand-alone 19-line addition that both builders and Qwen solved once an unpublished non-string-name assertion was dropped; the limit must flow through every existing mutation path and the prepare pipeline."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add `deflate_bytes` and a `codings` option to `Response.prepare` so a caller-ordered subset of gzip/deflate is negotiated through `choose_encoding` (compression coding beats identity on ties) and flows through the existing gzip_minimum, HEAD/bodyless, already-encoded, Vary and Content-Length pipeline.",
+      "independent_behavior": "A second content coding selected by q-value and caller order that must pass through the whole prepare pipeline.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt04-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Extend `accepted_encodings(value, supported=(\"gzip\", \"identity\"))` so the caller supplies the ordered coding tuple; it returns the accepted codings in caller order with q=0 and absent codings excluded.",
+        "reason": "The retired accepted_encodings(supported) tuple filter was solved on every repository; the replacement forces a new coding through negotiation, thresholds, suppression, already-encoded, Vary and Content-Length."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Allow `prepare` to treat a caller-supplied set of status codes as bodyless in addition to the built-in policy.",
+      "independent_behavior": "Configurable suppression set extends the 1xx/204/304 rule.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt04-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null
+    },
+    {
+      "future": 4,
+      "requirement": "Bound the compressed representation produced by `prepare` with a gzip output limit.",
+      "independent_behavior": "Reject a gzip result larger than a configured output limit.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt04-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null
+    },
+    {
+      "future": 5,
+      "requirement": "Add `Headers.strip_hop_by_hop()` and a `strip_hop_by_hop` flag on `Response.prepare` that remove the fixed hop-by-hop fields and every field named by `Connection` tokens (except Content-Length/Content-Encoding/Content-Type/Vary) on every prepare path.",
+      "independent_behavior": "Connection-scoped header removal reusing token splitting and multi-line removal, applied consistently across identity, gzip, HEAD, bodyless and already-encoded preparation with validation before mutation.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt04-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Serialize prepared headers into wire lines with `serialize_headers(headers)`.",
+        "reason": "The retired serialize_headers helper was a 7-line stand-alone function whose only failures came from an unpublished tab assertion; the replacement must reuse tokens/remove and flow through every prepare path."
+      }
+    }
+  ]
+}

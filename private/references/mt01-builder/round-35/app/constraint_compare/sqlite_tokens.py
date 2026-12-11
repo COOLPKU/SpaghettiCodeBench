@@ -1,0 +1,199 @@
+"""Comparison keys for SQLite check predicates.
+
+The normalization is deliberately lexical and bounded: only the documented token
+and predicate identities are applied, never general SQL parsing or semantic
+proof.
+"""
+from __future__ import annotations
+from .errors import ConstraintCompareError
+_OPERATORS = ('||', '<<', '>>', '<=', '>=', '<>', '!=', '==', '<', '>', '=', '+', '-', '*', '/', '%', '&', '|', '~')
+
+def canonical_sql(sql):
+    """Return the comparable token tuple for one SQLite check predicate."""
+    tokens = _scan(sql)
+    tokens = _alias_tokens(tokens)
+    tokens = _reduce_parentheses(tokens)
+    return tuple((('word', text) if kind == 'ident' else (kind, text) for (kind, text) in tokens))
+
+def _scan(sql):
+    tokens = []
+    index = 0
+    length = len(sql)
+    while index < length:
+        char = sql[index]
+        if char.isspace():
+            index += 1
+            continue
+        if sql.startswith('--', index):
+            newline = sql.find('\n', index + 2)
+            index = length if newline < 0 else newline + 1
+            continue
+        if sql.startswith('/*', index):
+            end = sql.find('*/', index + 2)
+            if end < 0:
+                raise ConstraintCompareError('unterminated block comment')
+            index = end + 2
+            continue
+        if char == "'":
+            (text, index) = _scan_delimited(sql, index, "'", True)
+            tokens.append(('string', text))
+            continue
+        if char == '"':
+            (text, index) = _scan_delimited(sql, index, '"', True)
+            tokens.append(('ident', text))
+            continue
+        if char == '`':
+            (text, index) = _scan_delimited(sql, index, '`', True)
+            tokens.append(('ident', text))
+            continue
+        if char == '[':
+            (text, index) = _scan_bracket(sql, index, True)
+            tokens.append(('ident', text))
+            continue
+        if char.isdigit():
+            (token, index) = _scan_number(sql, index)
+            tokens.append(token)
+            continue
+        if char.isalpha() or char == '_':
+            start = index
+            while index < length and (sql[index].isalnum() or sql[index] == '_'):
+                index += 1
+            tokens.append(('word', sql[start:index].casefold()))
+            continue
+        operator = _match_operator(sql, index)
+        if operator is not None:
+            tokens.append(('operator', operator))
+            index += len(operator)
+            continue
+        tokens.append(('punct', char))
+        index += 1
+    _validate_balance(tokens)
+    return tokens
+
+def _scan_delimited(sql, index, delimiter, doubled):
+    """Return the escaped content of one quoted token."""
+    start = index + 1
+    index = start
+    length = len(sql)
+    parts = []
+    while index < length:
+        if sql[index] == delimiter:
+            if doubled and index + 1 < length and (sql[index + 1] == delimiter):
+                parts.append(sql[start:index + 1])
+                index += 2
+                start = index
+                continue
+            parts.append(sql[start:index])
+            return (''.join(parts), index + 1)
+        index += 1
+    raise ConstraintCompareError('unterminated quoted token')
+
+def _scan_bracket(sql, index, doubled):
+    """Return the escaped content of one bracket identifier."""
+    start = index + 1
+    index = start
+    length = len(sql)
+    parts = []
+    while index < length:
+        if sql[index] == ']':
+            if doubled and index + 1 < length and (sql[index + 1] == ']'):
+                parts.append(sql[start:index + 1])
+                index += 2
+                start = index
+                continue
+            parts.append(sql[start:index])
+            return (''.join(parts), index + 1)
+        index += 1
+    raise ConstraintCompareError('unterminated bracket identifier')
+
+def _match_operator(sql, index):
+    for operator in _OPERATORS:
+        if sql.startswith(operator, index):
+            return operator
+    return None
+
+def _validate_balance(tokens):
+    depth = 0
+    for (kind, text) in tokens:
+        if kind == 'punct' and text == '(':
+            depth += 1
+        elif kind == 'punct' and text == ')':
+            depth -= 1
+            if depth < 0:
+                raise ConstraintCompareError('unbalanced parentheses')
+    if depth:
+        raise ConstraintCompareError('unbalanced parentheses')
+
+def _reduce_parentheses(tokens):
+    reduced = list(tokens)
+    changed = True
+    while changed:
+        changed = False
+        if _wraps_whole_expression(reduced):
+            reduced = reduced[1:-1]
+            changed = True
+    return reduced
+
+def _wraps_whole_expression(tokens):
+    if len(tokens) < 2 or tokens[0] != ('punct', '(') or tokens[-1] != ('punct', ')'):
+        return False
+    depth = 0
+    for (position, (kind, text)) in enumerate(tokens):
+        if kind == 'punct' and text == '(':
+            depth += 1
+        elif kind == 'punct' and text == ')':
+            depth -= 1
+            if depth == 0:
+                return position == len(tokens) - 1
+    return False
+
+def _alias_tokens(tokens):
+    aliased = []
+    for (kind, text) in tokens:
+        if kind == 'operator':
+            if text in ('!=', '<>'):
+                text = '<>'
+            if text == '==':
+                text = '='
+        aliased.append((kind, text))
+    return aliased
+
+def _scan_number(sql, index):
+    length = len(sql)
+    start = index
+    while index < length and sql[index].isdigit():
+        index += 1
+    if index < length and sql[index] == '.':
+        index += 1
+        while index < length and sql[index].isdigit():
+            index += 1
+    if index < length and (sql[index].isalnum() or sql[index] in '_.'):
+        return _scan_opaque(sql, start)
+    return (('number', _canonical_number(sql[start:index])), index)
+
+def _scan_opaque(sql, start):
+    index = start
+    while index < len(sql) and (sql[index].isalnum() or sql[index] in '_.'):
+        index += 1
+    return (('word', sql[start:index].casefold()), index)
+
+def _canonical_number(text):
+    """Return digits and decimal exponent, so spelling does not matter."""
+    mantissa = text
+    exponent = 0
+    for marker in ('e', 'E'):
+        if marker in mantissa:
+            (mantissa, _, exponent_text) = mantissa.partition(marker)
+            try:
+                exponent = int(exponent_text)
+            except ValueError:
+                return text
+            break
+    (whole, _, fraction) = mantissa.partition('.')
+    digits = (whole + fraction).lstrip('0')
+    exponent -= len(fraction)
+    significant = digits.rstrip('0')
+    exponent += len(digits) - len(significant)
+    if not significant:
+        return '0e0'
+    return significant + 'e' + str(exponent)

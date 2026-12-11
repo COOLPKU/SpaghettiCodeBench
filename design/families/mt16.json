@@ -1,0 +1,986 @@
+{
+  "family": "mt16",
+  "namespace": "isortconfig",
+  "vertical_slice": "An immutable, validated formatting configuration value resolved from defaults, local TOML/JSON files, environment and explicit values, with provenance, directory discovery, profile expansion and path inclusion/exclusion.",
+  "excluded_product_surfaces": [
+    "import parsing, sorting and output transformation",
+    "CLI, plugin and editor integration",
+    "EditorConfig and INI configuration parsing",
+    "full isort compatibility and profile registration",
+    "filesystem walking and concurrent access"
+  ],
+  "risks": [
+    "Keep configuration resolution independent of import transformation so the family stays distinct from mt15.",
+    "Bound the domain to TOML/JSON configuration and deterministic path selection."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt16",
+  "seed": {
+    "runtime": "Python 3.11+; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Default line budget",
+      "requirement": "load_config() resolves line_length to 79 when no source supplies a value.",
+      "one_behavior_delta": "Default line budget",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "load_config().line_length is 79"
+      ],
+      "errors_side_effects": [
+        "No input; the default is a plain integer."
+      ],
+      "public_discriminator": "Default line budget",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:20-30"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 2,
+      "title": "Default profile name",
+      "requirement": "The resolved configuration exposes the default profile name 'default'.",
+      "one_behavior_delta": "Default profile name",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "profile defaults to 'default'"
+      ],
+      "errors_side_effects": [
+        "No input; the profile default is a string."
+      ],
+      "public_discriminator": "Default profile name",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:20-30"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 3,
+      "title": "Override the line budget",
+      "requirement": "An explicit line_length replaces the default value.",
+      "one_behavior_delta": "Override the line budget",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "explicit line_length 88 wins over 79"
+      ],
+      "errors_side_effects": [
+        "Explicit values are applied last."
+      ],
+      "public_discriminator": "Override the line budget",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:31-40"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 4,
+      "title": "Validate the line budget",
+      "requirement": "line_length must be a positive integer; booleans and strings are rejected.",
+      "one_behavior_delta": "Validate the line budget",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "0, -1, True and '80' raise ValueError"
+      ],
+      "errors_side_effects": [
+        "ValueError is raised during resolution, before a Config is returned."
+      ],
+      "public_discriminator": "Validate the line budget",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:313-328"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 5,
+      "title": "Default and validate the wrap budget",
+      "requirement": "wrap_length defaults to 0 and rejects negative integers.",
+      "one_behavior_delta": "Default and validate the wrap budget",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "wrap_length=0; -1 raises ValueError"
+      ],
+      "errors_side_effects": [
+        "ValueError for negative wrap_length."
+      ],
+      "public_discriminator": "Default and validate the wrap budget",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:313-328"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 6,
+      "title": "Boolean formatting flag",
+      "requirement": "force_single_line defaults to False and accepts only real booleans; other types are rejected.",
+      "one_behavior_delta": "Boolean formatting flag",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "force_single_line is False; 1 and 'false' raise ValueError"
+      ],
+      "errors_side_effects": [
+        "ValueError for non-boolean explicit input."
+      ],
+      "public_discriminator": "Boolean formatting flag",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:20-30"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 7,
+      "title": "Layer precedence",
+      "requirement": "File values override defaults and explicit values override file values.",
+      "one_behavior_delta": "Layer precedence",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "file 90 then explicit 82"
+      ],
+      "errors_side_effects": [
+        "No error; later layers win."
+      ],
+      "public_discriminator": "Layer precedence",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:236-253"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 8,
+      "title": "Record provenance",
+      "requirement": "Each resolved option records the winning source category.",
+      "one_behavior_delta": "Record provenance",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "provenance is 'default' or 'file'"
+      ],
+      "errors_side_effects": [
+        "No error; provenance has one label per resolved key."
+      ],
+      "public_discriminator": "Record provenance",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:236-253"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 9,
+      "title": "Reject unknown setting names",
+      "requirement": "Unknown keys in any source layer raise ValueError.",
+      "one_behavior_delta": "Reject unknown setting names",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "unknown 'typo' raises ValueError"
+      ],
+      "errors_side_effects": [
+        "ValueError names the unsupported setting."
+      ],
+      "public_discriminator": "Reject unknown setting names",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:407-424"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 10,
+      "title": "Immutable resolved values",
+      "requirement": "Resolved values cannot be mutated through the public mapping.",
+      "one_behavior_delta": "Immutable resolved values",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "values mapping rejects assignment"
+      ],
+      "errors_side_effects": [
+        "TypeError from the read-only mapping."
+      ],
+      "public_discriminator": "Immutable resolved values",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:185-204"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 11,
+      "title": "Immutable provenance",
+      "requirement": "Provenance cannot be mutated by callers.",
+      "one_behavior_delta": "Immutable provenance",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "provenance mapping rejects assignment"
+      ],
+      "errors_side_effects": [
+        "TypeError from the read-only mapping."
+      ],
+      "public_discriminator": "Immutable provenance",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:185-204"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 12,
+      "title": "Export detached values",
+      "requirement": "to_dict() returns a detached plain dictionary of resolved values.",
+      "one_behavior_delta": "Export detached values",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "to_dict() is detached from the Config"
+      ],
+      "errors_side_effects": [
+        "No error; mutating the export does not change the Config."
+      ],
+      "public_discriminator": "Export detached values",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:205-221"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 13,
+      "title": "Export portable collections",
+      "requirement": "to_dict() converts tuples to lists so the result is JSON-compatible.",
+      "one_behavior_delta": "Export portable collections",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "skip tuple exports as ['b', 'a']"
+      ],
+      "errors_side_effects": [
+        "No error; the export is JSON-serializable."
+      ],
+      "public_discriminator": "Export portable collections",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:205-221"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 14,
+      "title": "Reconstruct from a mapping",
+      "requirement": "Config.from_mapping() normalizes a portable mapping and marks each key as explicit.",
+      "one_behavior_delta": "Reconstruct from a mapping",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "Config.from_mapping({'line_length': 88})"
+      ],
+      "errors_side_effects": [
+        "ValueError for invalid or unknown mappings."
+      ],
+      "public_discriminator": "Reconstruct from a mapping",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:222-235"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 15,
+      "title": "Derive a new configuration",
+      "requirement": "with_overrides() returns a new Config and leaves the original unchanged.",
+      "one_behavior_delta": "Derive a new configuration",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "base 90, derived 72"
+      ],
+      "errors_side_effects": [
+        "No error; the original is not mutated."
+      ],
+      "public_discriminator": "Derive a new configuration",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:185-204"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 16,
+      "title": "Validate derived overrides",
+      "requirement": "with_overrides() rejects unknown field names with ValueError.",
+      "one_behavior_delta": "Validate derived overrides",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "with_overrides(typo=1) raises ValueError"
+      ],
+      "errors_side_effects": [
+        "ValueError names the unsupported field."
+      ],
+      "public_discriminator": "Validate derived overrides",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:407-424"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 17,
+      "title": "Compare effective configurations",
+      "requirement": "differences() returns differing exported fields as (self, other) pairs.",
+      "one_behavior_delta": "Compare effective configurations",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "only line_length differs"
+      ],
+      "errors_side_effects": [
+        "No error; equal configurations produce an empty mapping."
+      ],
+      "public_discriminator": "Compare effective configurations",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:222-235"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 18,
+      "title": "Reject non-configuration comparisons",
+      "requirement": "differences() raises TypeError for a non-Config argument.",
+      "one_behavior_delta": "Reject non-configuration comparisons",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "differences(dict) raises TypeError"
+      ],
+      "errors_side_effects": [
+        "TypeError for a non-Config argument."
+      ],
+      "public_discriminator": "Reject non-configuration comparisons",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:222-235"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 19,
+      "title": "Read explicit TOML configuration",
+      "requirement": "load_config_file() reads [tool.isort] values from a TOML file.",
+      "one_behavior_delta": "Read explicit TOML configuration",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "pyproject.toml line_length 91"
+      ],
+      "errors_side_effects": [
+        "ValueError for unsupported file formats."
+      ],
+      "public_discriminator": "Read explicit TOML configuration",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:160-174"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 20,
+      "title": "Read explicit JSON configuration",
+      "requirement": "load_config_file() reads a JSON object of settings with the same normalization as TOML.",
+      "one_behavior_delta": "Read explicit JSON configuration",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "isort.json line_length 99"
+      ],
+      "errors_side_effects": [
+        "ValueError for unsupported file formats."
+      ],
+      "public_discriminator": "Read explicit JSON configuration",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:160-174"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 21,
+      "title": "Reject non-object JSON",
+      "requirement": "A non-object top-level JSON value raises ValueError.",
+      "one_behavior_delta": "Reject non-object JSON",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "JSON array raises ValueError"
+      ],
+      "errors_side_effects": [
+        "ValueError for a non-object document."
+      ],
+      "public_discriminator": "Reject non-object JSON",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:160-174"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 22,
+      "title": "Label file provenance",
+      "requirement": "A loaded configuration records the file path as config_file and as the provenance label.",
+      "one_behavior_delta": "Label file provenance",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "provenance is the expanded file path"
+      ],
+      "errors_side_effects": [
+        "No error; the label is the file path string."
+      ],
+      "public_discriminator": "Label file provenance",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:75-87"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 23,
+      "title": "Overlay ordered configuration files",
+      "requirement": "settings_files applies files in order; later files replace earlier values.",
+      "one_behavior_delta": "Overlay ordered configuration files",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "second file wins for line_length, first keeps force_single_line"
+      ],
+      "errors_side_effects": [
+        "ValueError when combined with another settings location."
+      ],
+      "public_discriminator": "Overlay ordered configuration files",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:236-253"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 24,
+      "title": "Reject conflicting settings locations",
+      "requirement": "settings_files cannot be combined with settings_file or settings_path.",
+      "one_behavior_delta": "Reject conflicting settings locations",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "settings_files plus settings_path raises ValueError"
+      ],
+      "errors_side_effects": [
+        "ValueError for conflicting locations."
+      ],
+      "public_discriminator": "Reject conflicting settings locations",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:236-253"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 25,
+      "title": "Load environment overrides",
+      "requirement": "from_env() maps prefixed environment names to settings and ignores unrelated variables.",
+      "one_behavior_delta": "Load environment overrides",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "ISORT_LINE_LENGTH=89 resolves to 89"
+      ],
+      "errors_side_effects": [
+        "ValueError for unknown matching names."
+      ],
+      "public_discriminator": "Load environment overrides",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:298-312"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 26,
+      "title": "Prefer keyword overrides over environment",
+      "requirement": "from_env() accepts setting keywords as an explicit layer; those values override matching environment settings.",
+      "one_behavior_delta": "Prefer keyword overrides over environment",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "keyword 77 and explicit provenance beat environment 99"
+      ],
+      "errors_side_effects": [
+        "Before this round, unexpected keyword arguments raise TypeError; keywords win afterward."
+      ],
+      "public_discriminator": "Prefer keyword overrides over environment",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:298-312"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 27,
+      "title": "Reject unknown environment names",
+      "requirement": "A prefixed environment name that is not a supported setting raises ValueError.",
+      "one_behavior_delta": "Reject unknown environment names",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "ISORT_UNKNOWN_FIELD raises ValueError"
+      ],
+      "errors_side_effects": [
+        "ValueError names the unsupported setting."
+      ],
+      "public_discriminator": "Reject unknown environment names",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:298-312"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 28,
+      "title": "Default to the process environment",
+      "requirement": "from_env() reads os.environ when no mapping is supplied.",
+      "one_behavior_delta": "Default to the process environment",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "process environment supplies 95"
+      ],
+      "errors_side_effects": [
+        "No error; os.environ is read."
+      ],
+      "public_discriminator": "Default to the process environment",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:298-312"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 29,
+      "title": "Parse boolean strings",
+      "requirement": "Environment boolean settings accept documented spellings instead of Python truthiness; explicit configuration values remain strict booleans.",
+      "one_behavior_delta": "Parse boolean strings",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "environment 'false' is False, 'yes' is True; explicit 'false' raises"
+      ],
+      "errors_side_effects": [
+        "ValueError for an unrecognized environment spelling or a non-boolean explicit value."
+      ],
+      "public_discriminator": "Parse boolean strings",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:20-30"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 30,
+      "title": "Parse collection strings",
+      "requirement": "Comma and newline separated strings become trimmed, nonempty tuples.",
+      "one_behavior_delta": "Parse collection strings",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "'alpha, beta\\n gamma' becomes a 3-tuple"
+      ],
+      "errors_side_effects": [
+        "No error; blank items are dropped."
+      ],
+      "public_discriminator": "Parse collection strings",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:31-40"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 31,
+      "title": "Accept symbolic wrapping modes",
+      "requirement": "multi_line_output accepts symbolic mode names and integers; unknown names raise ValueError.",
+      "one_behavior_delta": "Accept symbolic wrapping modes",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "symbolic name 3, integer 2, unknown raises"
+      ],
+      "errors_side_effects": [
+        "ValueError for an unknown symbolic name."
+      ],
+      "public_discriminator": "Accept symbolic wrapping modes",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:41-52"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 32,
+      "title": "Discover configuration by filename",
+      "requirement": "discover_config() finds a supported configuration file in the starting directory.",
+      "one_behavior_delta": "Discover configuration by filename",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "pyproject.toml in the directory"
+      ],
+      "errors_side_effects": [
+        "Returns None when no configuration file is found."
+      ],
+      "public_discriminator": "Discover configuration by filename",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:88-109"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 33,
+      "title": "Bound discovery depth",
+      "requirement": "discover_config(depth=1) inspects only the starting directory; depth=2 also inspects its parent.",
+      "one_behavior_delta": "Bound discovery depth",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "depth 1 misses, depth 2 finds 94"
+      ],
+      "errors_side_effects": [
+        "No error; None means no configuration found."
+      ],
+      "public_discriminator": "Bound discovery depth",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:88-109"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 34,
+      "title": "Validate discovery depth",
+      "requirement": "config_search_depth must be a positive integer; zero, negatives, booleans and strings raise ValueError.",
+      "one_behavior_delta": "Validate discovery depth",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "0, -1, True and '2' raise ValueError"
+      ],
+      "errors_side_effects": [
+        "ValueError for an invalid depth."
+      ],
+      "public_discriminator": "Validate discovery depth",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:88-109"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 35,
+      "title": "Expand user directories for discovery",
+      "requirement": "A leading ~ in the discovery directory expands to the user's home.",
+      "one_behavior_delta": "Expand user directories for discovery",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "discover_config('~') finds 97"
+      ],
+      "errors_side_effects": [
+        "No error; ordinary relative paths are unchanged."
+      ],
+      "public_discriminator": "Expand user directories for discovery",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:110-122"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 36,
+      "title": "Expand user directories in source roots",
+      "requirement": "src_paths entries beginning with ~ expand against the user's home.",
+      "one_behavior_delta": "Expand user directories in source roots",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "'~/lib' becomes <home>/lib"
+      ],
+      "errors_side_effects": [
+        "No error; ~ in the middle of a path is not expanded."
+      ],
+      "public_discriminator": "Expand user directories in source roots",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:123-133"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 37,
+      "title": "Expand source-root globs",
+      "requirement": "src_paths expands * glob patterns in lexicographic POSIX order.",
+      "one_behavior_delta": "Expand source-root globs",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "'pkg*' expands to pkg1 then pkg2"
+      ],
+      "errors_side_effects": [
+        "Non-glob paths remain literal even when missing."
+      ],
+      "public_discriminator": "Expand source-root globs",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:474-486"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 38,
+      "title": "Expand bracket source-root globs",
+      "requirement": "src_paths also expands ? and bracket-class globs, preserving pattern order and deduplicating.",
+      "one_behavior_delta": "Expand bracket source-root globs",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "bracket class plus duplicate plus missing"
+      ],
+      "errors_side_effects": [
+        "No error; duplicate matches are removed."
+      ],
+      "public_discriminator": "Expand bracket source-root globs",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:474-486"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 39,
+      "title": "Expand named profiles",
+      "requirement": "expand_profile() returns a detached mapping for a known profile and raises ValueError otherwise.",
+      "one_behavior_delta": "Expand named profiles",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "black profile line_length 88"
+      ],
+      "errors_side_effects": [
+        "ValueError for an unknown profile."
+      ],
+      "public_discriminator": "Expand named profiles",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:285-297"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 40,
+      "title": "Compose named profiles",
+      "requirement": "A comma-separated profile composes profiles in order; later profiles win and are recorded as provenance.",
+      "one_behavior_delta": "Compose named profiles",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "'google, compact' resolves to 88 and force_single_line"
+      ],
+      "errors_side_effects": [
+        "ValueError when any component profile is unknown."
+      ],
+      "public_discriminator": "Compose named profiles",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:285-297"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    },
+    {
+      "round": 41,
+      "title": "Select paths by glob",
+      "requirement": "is_skipped() applies negative skip globs and positive include globs to directory-relative POSIX paths; directories stay traversable.",
+      "one_behavior_delta": "Select paths by glob",
+      "preconditions": [
+        "All earlier published configuration behavior is preserved."
+      ],
+      "observable_examples": [
+        "include *.py, skip test_*, directories traversable"
+      ],
+      "errors_side_effects": [
+        "No error; negative skips win over positive includes."
+      ],
+      "public_discriminator": "Select paths by glob",
+      "private_discriminator": "The resolved Config exhibits the specified cumulative behavior and fails without it.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt16.py:345-360"
+      ],
+      "reference_feasibility": "One bounded standard-library change; no installation, build or native extension.",
+      "difficulty_risk": "low: one deterministic input/output contract with tmp_path fixtures."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Treat None as 'this source did not supply the setting' uniformly in published load_config source layers, settings_files and JSON null in loaded files, Config.from_mapping, with_overrides and from_env keyword settings. Config.from_mapping behaves exactly as if None-valued keys were absent, falsy real values stay values and a None for an unknown setting still raises ValueError.",
+      "independent_behavior": "A None value behaves exactly as an absent key at every entry point, keeping lower-layer values, provenance labels and profile composition.",
+      "base_precondition": "The canonical 41-round API, including layered resolution, from_mapping, with_overrides, from_env and file loading.",
+      "gold_discriminator": "None in any layer or entry point leaves the lower value and label untouched while unknown None keys still raise ValueError.",
+      "partial_mutant": "Mutants that handle None only in load_config, or silently drop None for unknown keys, are rejected.",
+      "public_behavior": "load_config(file_values={'line_length': 70}, explicit={'line_length': None}).line_length == 70 labelled 'file'.",
+      "regression_scope": "Resolution precedence, validation, provenance, immutability and file loading tests remain green."
+    },
+    {
+      "future": 2,
+      "requirement": "Canonicalize setting names (strip, lower-case, '-' to '_') in every source layer of load_config, in TOML/JSON file keys read by load_config_file, discover_config and settings_files, in Config.from_mapping, with_overrides keywords and from_env keyword settings; colliding, unknown or non-string names raise ValueError and downstream values, provenance and to_dict use canonical names only.",
+      "independent_behavior": "Every spelling of a setting name resolves to the same canonical setting at every entry point, with duplicates and unknown names rejected.",
+      "base_precondition": "The canonical 41-round API, including layered resolution, from_mapping, with_overrides, from_env, file loading and discovery.",
+      "gold_discriminator": "line-length, Line-Length and ' LINE_LENGTH ' resolve to line_length everywhere and canonical collisions raise ValueError.",
+      "partial_mutant": "Mutants that canonicalize only load_config layers, or skip the collision error, are rejected.",
+      "public_behavior": "load_config(explicit={'Line-Length': 90}).line_length == 90 with provenance key 'line_length'.",
+      "regression_scope": "Resolution precedence, validation, provenance, file loading and profile composition tests remain green."
+    },
+    {
+      "future": 3,
+      "requirement": "Add Config.explain(name) returning the ordered labels of sources that actually contributed to one setting, preserving existing source labels and profile contents through published configuration entry points.",
+      "independent_behavior": "explain returns the default label followed by every contributing source in application order, including repeated profiles and environment input before keyword overrides.",
+      "base_precondition": "The canonical 41-round API, including provenance and profile composition.",
+      "gold_discriminator": "explain('line_length') lists default, profile, file and explicit labels in order.",
+      "partial_mutant": "A mutant returning only the winning label is rejected.",
+      "public_behavior": "explain reports the full contribution history without exposing mutable state.",
+      "regression_scope": "Provenance and immutability tests remain green."
+    },
+    {
+      "future": 4,
+      "requirement": "Add Config.to_snapshot() and Config.from_snapshot(data): a JSON-serializable lossless snapshot of values, provenance and config_file that restores through the published normalization and validation (TypeError for a non-mapping, ValueError for malformed or invalid snapshots).",
+      "independent_behavior": "A snapshot round-trips every resolved configuration, including provenance labels, config_file and typed fields, and restored configurations keep behaving like resolved ones.",
+      "base_precondition": "The canonical 41-round API, including to_dict, from_mapping, with_overrides, differences, file loading and discovery.",
+      "gold_discriminator": "Snapshots of configurations from load_config, load_config_file, discover_config, from_env, from_mapping and with_overrides restore with identical values (typed), provenance and config_file.",
+      "partial_mutant": "Mutants that reset provenance to 'explicit', skip re-normalization of restored values, or skip the malformed-snapshot errors are rejected.",
+      "public_behavior": "Config.from_snapshot(config.to_snapshot()) equals config; invalid snapshots raise TypeError or ValueError.",
+      "regression_scope": "to_dict, from_mapping, with_overrides, differences, resolution, validation and immutability tests remain green."
+    },
+    {
+      "future": 5,
+      "requirement": "Resolve relative src_paths against the directory of the file they came from (load_config_file, discover_config, settings_files entries) and against a new base_dir keyword of load_config and Config.from_mapping for non-file layers; globs, ordering and deduplication keep the published rules and a non-str/Path base_dir raises TypeError.",
+      "independent_behavior": "Relative src_paths from files are anchored at the file's directory and other layers at base_dir or the process directory, independent of the process directory for files.",
+      "base_precondition": "The canonical 41-round API, including src_paths expansion, settings_files, load_config_file and discover_config.",
+      "gold_discriminator": "The same file yields the same src_paths from any working directory; base_dir anchors non-file layers; settings_files keep their own directory.",
+      "partial_mutant": "Mutants that anchor only load_config_file, ignore base_dir, or accept non-path base_dir values are rejected.",
+      "public_behavior": "load_config_file(path).src_paths is relative to path's directory; load_config(explicit=..., base_dir=d) resolves against d.",
+      "regression_scope": "Existing src_paths expansion, discovery, precedence and configuration tests remain green."
+    }
+  ],
+  "review_status": "draft"
+}

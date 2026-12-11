@@ -1,0 +1,74 @@
+import asyncio
+import contextvars
+import itertools
+TASK_CONTEXT=contextvars.ContextVar('task_context',default={})
+async def maybe_await(v): return await v if hasattr(v,'__await__') else v
+class Handle:
+ def __init__(self,i,n,a,k): self.id=i; self.task_name=n; self.args=a; self.kwargs=dict(k); self.status='queued'; self.value=None; self.error=None
+ def result(self):
+  if self.status=='failed': raise self.error
+  if self.status!='succeeded': raise RuntimeError('task incomplete')
+  return self.value
+ def exception(self): return self.error
+
+class Broker:
+    def __init__(self,capacity=None):
+     if capacity is not None and (type(capacity)is not int or capacity<1): raise ValueError("invalid capacity")
+     self.capacity=capacity; self.tasks={}; self.pending=[]; self.all=[]; self.ids=itertools.count(1); self.hooks={"before":[],"after":[]}; self.closed=False; self.context={}; self.runs=0; self.metadata={}; self.enabled={}; self.per_task={}
+    def register(self,n,f):
+     if self.closed: raise RuntimeError("closed")
+     if not isinstance(n,str) or not n: raise ValueError("name required")
+     if n in self.tasks: raise ValueError("duplicate")
+     if not callable(f): raise TypeError("callable required")
+     self.tasks[n]=f; self.enabled[n]=True; return n
+    def enqueue(self,n,*a,**k):
+     if self.closed: raise RuntimeError("closed")
+     if n not in self.tasks: raise KeyError(n)
+     if not self.enabled[n]: raise RuntimeError("disabled")
+     if self.capacity is not None and len(self.pending)>=self.capacity: raise OverflowError("full")
+     if n in self.per_task and sum(h.task_name==n for h in self.pending)>=self.per_task[n]: raise OverflowError("task full")
+     h=Handle(next(self.ids),n,a,k); self.pending.append(h); self.all.append(h); return h
+    async def run_one(self):
+     if not self.pending: return None
+     h=self.pending.pop(0); h.status="running"; self.runs+=1; token=TASK_CONTEXT.set({"task_id":h.id,"task_name":h.task_name,**self.context})
+     try:
+      for f in tuple(self.hooks["before"]): await maybe_await(f(h))
+      h.value=await maybe_await(self.tasks[h.task_name](*h.args,**h.kwargs)); h.status="succeeded"
+     except Exception as e: h.error=e; h.status="failed"
+     finally:
+      try:
+       for f in tuple(self.hooks["after"]): await maybe_await(f(h))
+      finally: TASK_CONTEXT.reset(token)
+     return h
+    def pending_count(self): return len(self.pending)
+    async def drain(self):
+     out=[]
+     while self.pending: out.append(await self.run_one())
+     return out
+    def task_names(self): return tuple(sorted(self.tasks))
+    def result(self,h): return h.result()
+    def unregister(self,n):
+     if n not in self.tasks: raise KeyError(n)
+     if any(h.task_name==n for h in self.pending): raise RuntimeError("pending")
+     del self.tasks[n]
+    def add_hook(self,p,f):
+     if p not in self.hooks: raise ValueError("phase")
+     if not callable(f): raise TypeError("callable")
+     self.hooks[p].append(f)
+    def failures(self): return tuple(h for h in self.all if h.status=="failed")
+    def queued(self): return tuple(self.pending)
+    def shutdown(self): self.closed=True
+    def is_closed(self): return self.closed
+    def cancel(self,h):
+     if h.status!="queued": return False
+     self.pending.remove(h); h.status="cancelled"; return True
+    def register_alias(self,a,n):
+     if n not in self.tasks: raise KeyError(n)
+     return self.register(a,self.tasks[n])
+    def clear(self):
+     out=tuple(self.pending); self.pending.clear()
+     for h in out: h.status="cancelled"
+     return out
+    def completed(self): return tuple(h for h in self.all if h.status in ("succeeded","failed"))
+    def call_count(self,n=None): return sum(n is None or h.task_name==n for h in self.all)
+    def available_capacity(self): return None if self.capacity is None else self.capacity-len(self.pending)

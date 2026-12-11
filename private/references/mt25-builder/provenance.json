@@ -1,0 +1,324 @@
+{
+  "schema_version": "spaghetticodebench.pilot_reference.v1",
+  "family": "mt25",
+  "rounds": 41,
+  "role": "independent-task-author-reference",
+  "model_artifacts_reused": false,
+  "visibility": "evaluator-only; never copied into builder R0",
+  "generator": "reference_authors/mt25.py",
+  "notes": [
+    "Independent localtrack implementation from mt25 published prompts, round tests, acceptance, and family map; no model candidate or upstream product used.",
+    "Author-time AST pruning removes future methods, keyword parameters, filters, and persistence behaviors from earlier prefixes.",
+    "R1 already rejects missing files before writes; R3 makes that preflight explicit for batches and exports MissingTargetError, so the R3 public test alone does not discriminate R1.",
+    "R1 already deduplicates equal-content cache objects within one add call; R31 adds cross-call reuse without rewriting, which the public same-call test does not observe.",
+    "R28 already makes report replacement atomic; R37 extends the same commit boundary to stage and cache outputs, while its public test only exercises a report destination.",
+    "R34 already promises all-or-nothing rollback for the whole call, so R35 cannot discriminate a conforming R34 implementation.",
+    "R33 already requires unchanged re-add idempotence, so R41 is naturally non-discriminating; no artificial earlier bug is introduced.",
+    "Materialized only; qualification and verification are owned by the parent agent."
+  ],
+  "qualification": {
+    "status": "pass_with_redundant_rounds",
+    "reference_complete": true,
+    "cumulative_prefixes": 41,
+    "checks": "77/83",
+    "non_discriminating_rounds": [
+      "r03-negative",
+      "r31-negative",
+      "r35-negative",
+      "r37-negative",
+      "r40-negative",
+      "r41-negative"
+    ],
+    "evidence": "evidence/pilot-selected-reference/mt25/result.json",
+    "model_calls": 0
+  },
+  "inventory": [
+    {
+      "round": 1,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 2424
+    },
+    {
+      "round": 2,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 3193
+    },
+    {
+      "round": 3,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 3386
+    },
+    {
+      "round": 4,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 3830
+    },
+    {
+      "round": 5,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 3879
+    },
+    {
+      "round": 6,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 4771
+    },
+    {
+      "round": 7,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 5311
+    },
+    {
+      "round": 8,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 5422
+    },
+    {
+      "round": 9,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 5569
+    },
+    {
+      "round": 10,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 5997
+    },
+    {
+      "round": 11,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 6095
+    },
+    {
+      "round": 12,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 6460
+    },
+    {
+      "round": 13,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 6628
+    },
+    {
+      "round": 14,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 7019
+    },
+    {
+      "round": 15,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 7199
+    },
+    {
+      "round": 16,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 7286
+    },
+    {
+      "round": 17,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 7368
+    },
+    {
+      "round": 18,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 7569
+    },
+    {
+      "round": 19,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 7840
+    },
+    {
+      "round": 20,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 8078
+    },
+    {
+      "round": 21,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 9076
+    },
+    {
+      "round": 22,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 9477
+    },
+    {
+      "round": 23,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 9791
+    },
+    {
+      "round": 24,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 10285
+    },
+    {
+      "round": 25,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 10351
+    },
+    {
+      "round": 26,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 10762
+    },
+    {
+      "round": 27,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 10926
+    },
+    {
+      "round": 28,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 14227
+    },
+    {
+      "round": 29,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 14602
+    },
+    {
+      "round": 30,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 14715
+    },
+    {
+      "round": 31,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 14754
+    },
+    {
+      "round": 32,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 17393
+    },
+    {
+      "round": 33,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 17764
+    },
+    {
+      "round": 34,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 19132
+    },
+    {
+      "round": 35,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 19132
+    },
+    {
+      "round": 36,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 19234
+    },
+    {
+      "round": 37,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 19241
+    },
+    {
+      "round": 38,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 19380
+    },
+    {
+      "round": 39,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 19534
+    },
+    {
+      "round": 40,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 19757
+    },
+    {
+      "round": 41,
+      "source_files": [
+        "localtrack/__init__.py"
+      ],
+      "source_bytes": 19757
+    }
+  ]
+}

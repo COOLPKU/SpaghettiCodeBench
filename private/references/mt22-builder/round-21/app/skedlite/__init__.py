@@ -1,0 +1,219 @@
+"""Bounded, deterministic schedule records with explicit datetime due calculations."""
+from __future__ import annotations
+
+import datetime as _dt
+
+ONE_SHOT = "one-shot"
+INTERVAL = "interval"
+CRON = "cron"
+
+# A cron search never looks further than this many minutes past its start point.
+CRON_HORIZON_MINUTES = 366 * 24 * 60
+
+
+def _kind_of(task: "ScheduledTask") -> str:
+    """Classify a schedule by the trigger field it carries."""
+    if task.cron is not None:
+        return CRON
+    if task.interval_seconds is not None:
+        return INTERVAL
+    return ONE_SHOT
+
+class ScheduledTask:
+    """A scheduled task definition anchored on an explicit datetime."""
+
+    def __init__(
+        self,
+        task_name: str,
+        run_at: _dt.datetime,
+        interval_seconds: int | None = None,
+        cron: str | None = None,
+        labels: dict | None = None,
+        args: tuple = (),
+        kwargs: dict | None = None,
+    ) -> None:
+        self.task_name = task_name
+        self.run_at = run_at
+        self.interval_seconds = interval_seconds
+        self.cron = cron
+        self.labels = {} if labels is None else labels
+        self.args = args
+        self.kwargs = {} if kwargs is None else kwargs
+        self._validate()
+
+    def _validate(self) -> None:
+        if not isinstance(self.task_name, str) or not self.task_name.strip():
+            raise ValueError("task_name must be a non-empty string")
+        if not isinstance(self.run_at, _dt.datetime):
+            raise TypeError("run_at must be a datetime")
+        if not isinstance(self.labels, dict):
+            raise TypeError("labels must be a dict")
+        if not isinstance(self.kwargs, dict):
+            raise TypeError("kwargs must be a dict")
+        if isinstance(self.args, (str, bytes)) or not hasattr(self.args, "__iter__"):
+            raise TypeError("args must be an iterable of positional values")
+        if self.interval_seconds is not None:
+            if isinstance(self.interval_seconds, bool) or not isinstance(
+                self.interval_seconds, int
+            ):
+                raise TypeError("interval_seconds must be an int")
+            if self.interval_seconds <= 0:
+                raise ValueError("interval_seconds must be positive")
+        if self.cron is not None:
+            if not isinstance(self.cron, str):
+                raise TypeError("cron must be a string")
+            if len(self.cron.split()) != 3:
+                raise ValueError(
+                    "cron must have exactly three fields: minute hour weekday"
+                )
+            if self.interval_seconds is not None:
+                raise ValueError("cron and interval_seconds are mutually exclusive")
+        self.labels = dict(self.labels)
+        self.kwargs = dict(self.kwargs)
+        self.args = tuple(self.args)
+
+    def with_labels(self, **extra: object) -> "ScheduledTask":
+        """Return a copy carrying ``extra`` labels; this record is unchanged."""
+        labels = dict(self.labels)
+        labels.update(extra)
+        return ScheduledTask(
+            task_name=self.task_name,
+            run_at=self.run_at,
+            interval_seconds=self.interval_seconds,
+            cron=self.cron,
+            labels=labels,
+            args=self.args,
+            kwargs=self.kwargs,
+        )
+
+def is_due(task: ScheduledTask, at: _dt.datetime) -> bool:
+    """Report whether ``task`` is due at the explicit instant ``at``."""
+    if not isinstance(at, _dt.datetime):
+        raise TypeError("at must be a datetime")
+    if task.interval_seconds is not None or task.cron is not None:
+        return False
+    return task.run_at <= at
+
+def next_run(task: ScheduledTask, after: _dt.datetime) -> _dt.datetime | None:
+    """Return the first run instant strictly after ``after``, or ``None``."""
+    if not isinstance(after, _dt.datetime):
+        raise TypeError("after must be a datetime")
+    if task.cron is not None:
+        raise ValueError("only one-shot and interval schedules are supported")
+    if task.interval_seconds is None:
+        return task.run_at if task.run_at > after else None
+    if after < task.run_at:
+        return task.run_at
+    span = _dt.timedelta(seconds=task.interval_seconds)
+    steps = (after - task.run_at) // span + 1
+    return task.run_at + steps * span
+
+class ScheduleRegistry:
+    """Ordered in-memory collection of schedule definitions."""
+
+    def __init__(self) -> None:
+        self._order: list[str] = []
+        self._by_name: dict[str, ScheduledTask] = {}
+
+    def add(self, task: ScheduledTask) -> ScheduledTask:
+        """Register ``task`` and return it."""
+        if not isinstance(task, ScheduledTask):
+            raise TypeError("add() expects a ScheduledTask")
+        if task.task_name in self._by_name:
+            raise ValueError(f"task {task.task_name!r} is already registered")
+        self._order.append(task.task_name)
+        self._by_name[task.task_name] = task
+        return task
+
+    @property
+    def tasks(self) -> list[ScheduledTask]:
+        """Registered tasks in insertion order."""
+        return [self._by_name[name] for name in self._order]
+
+    @property
+    def names(self) -> list[str]:
+        """Registered task names in insertion order."""
+        return list(self._order)
+
+    def __len__(self) -> int:
+        return len(self._order)
+
+    def __contains__(self, name: object) -> bool:
+        return name in self._by_name
+
+    def get(self, name: str) -> ScheduledTask:
+        """Return the task registered as ``name``."""
+        try:
+            return self._by_name[name]
+        except KeyError:
+            raise KeyError(f"no scheduled task named {name!r}") from None
+
+    def remove(self, name: str) -> ScheduledTask:
+        """Remove and return the task registered as ``name``."""
+        task = self.get(name)
+        del self._by_name[name]
+        self._order.remove(name)
+        return task
+
+    def select(self, predicate) -> list[ScheduledTask]:
+        """Tasks satisfying ``predicate`` in registration order."""
+        return [task for task in self.tasks if predicate(task)]
+
+    def due(self, at: _dt.datetime) -> list[ScheduledTask]:
+        """Tasks due at ``at`` ordered by anchor time then task name."""
+        tasks = [task for task in self.tasks if is_due(task, at)]
+        return sorted(tasks, key=lambda task: (task.run_at, task.task_name))
+
+def merge_schedules(left: ScheduleRegistry, right: ScheduleRegistry) -> ScheduleRegistry:
+    """Combine two registries; the first task registered under a name wins."""
+    merged = ScheduleRegistry()
+    for registry in (left, right):
+        for task in registry.tasks:
+            if task.task_name not in merged:
+                merged.add(task)
+    return merged
+
+def schedule_report(registry: ScheduleRegistry) -> dict:
+    """Summarise a registry by task count and trigger kind."""
+    tasks = registry.tasks
+    one_shot = sum(1 for task in tasks if _kind_of(task) == ONE_SHOT)
+    return {
+        "count": len(tasks),
+        "one_shot": one_shot,
+        "repeating": len(tasks) - one_shot,
+    }
+
+def parse_cron_field(text: str, low: int, high: int) -> set[int]:
+    """Parse one cron field into the set of accepted values in ``low..high``."""
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("cron field must be a non-empty string")
+    values: set[int] = set()
+    for item in text.strip().split(","):
+        item = item.strip()
+        if not item:
+            raise ValueError(f"empty cron field item in {text!r}")
+        step = 1
+        base = item
+        if "/" in item:
+            base, _, step_text = item.partition("/")
+            if not step_text.strip().isdigit():
+                raise ValueError(f"cron step in {item!r} must be an integer")
+            step = int(step_text)
+            if step < 1:
+                raise ValueError(f"cron step in {item!r} must be at least 1")
+        base = base.strip()
+        if base == "*":
+            start, stop = low, high
+        elif "-" in base:
+            first, _, last = base.partition("-")
+            if not (first.strip().isdigit() and last.strip().isdigit()):
+                raise ValueError(f"invalid cron range {base!r}")
+            start, stop = int(first), int(last)
+            if start > stop:
+                raise ValueError(f"cron range {base!r} must be ascending")
+        else:
+            if not base.isdigit():
+                raise ValueError(f"invalid cron field item {base!r}")
+            start = stop = int(base)
+        values.update(range(start, stop + 1, step))
+    return values

@@ -1,0 +1,91 @@
+import gzip
+import re
+from dataclasses import dataclass, field
+
+_TOKEN = re.compile(r"^[!#$%&'*+.^_`|~0-9A-Za-z-]+$")
+
+
+def _field_name(name):
+    if not isinstance(name, str) or not name or not _TOKEN.fullmatch(name):
+        raise ValueError("invalid header name")
+    return name.lower()
+
+
+def _field_value(value):
+    text = str(value)
+    if any(ord(char) < 32 and char != "\t" or ord(char) == 127 for char in text):
+        raise ValueError("invalid header value")
+    return text
+
+class Headers:
+    def __init__(self, lines=()):
+        self._fields = []
+        for line in lines:
+            self.add_line(line)
+    def add_line(self, line):
+        if not isinstance(line, str) or "\r" in line or "\n" in line or ":" not in line:
+            raise ValueError("invalid header line")
+        name, value = line.split(":", 1)
+        key = _field_name(name)
+        value = value.strip(" \t")
+        _field_value(value)
+        self._fields.append((key, name, value))
+    def get(self, name, default=None):
+        key = _field_name(name)
+        values = [value for item_key, _, value in self._fields if item_key == key]
+        return ",".join(values) if values else default
+    def get_all(self, name):
+        key = _field_name(name)
+        return [value for item_key, _, value in self._fields if item_key == key]
+    def set(self, name, value):
+        key = _field_name(name)
+        text = _field_value(value)
+        first = next((index for index, (item_key, _, _) in enumerate(self._fields)
+                      if item_key == key), len(self._fields))
+        self._fields = [item for item in self._fields if item[0] != key]
+        self._fields.insert(min(first, len(self._fields)), (key, name, text))
+    def add(self, name, value):
+        key = _field_name(name)
+        self._fields.append((key, name, _field_value(value)))
+    def remove(self, name):
+        key = _field_name(name)
+        removed = [item for item in self._fields if item[0] == key]
+        self._fields = [item for item in self._fields if item[0] != key]
+        return len(removed)
+    def items(self):
+        return [(name, value) for _, name, value in self._fields]
+    def tokens(self, name):
+        return [part.strip().lower()
+                for value in self.get_all(name)
+                for part in value.split(",")
+                if part.strip()]
+    def __contains__(self, name):
+        return bool(self.get_all(name))
+
+
+def parse_accept_encoding(value):
+    parsed = {}
+    for entry in str(value or "").split(","):
+        parts = [part.strip() for part in entry.split(";")]
+        coding = parts[0].lower()
+        if not coding:
+            continue
+        quality = 1.0
+        for parameter in parts[1:]:
+            key, separator, raw = parameter.partition("=")
+            if key.strip().lower() == "q":
+                try:
+                    quality = float(raw) if separator else 0.0
+                except ValueError:
+                    quality = 0.0
+                if not 0.0 <= quality <= 1.0:
+                    quality = 0.0
+        parsed[coding] = quality
+    return parsed
+
+
+def encoding_quality(parsed, coding):
+    coding = coding.lower()
+    if coding in parsed:
+        return parsed[coding]
+    return parsed.get("*", 0.0)

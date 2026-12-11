@@ -1,0 +1,1172 @@
+{
+  "family": "mt23",
+  "namespace": "entitydsl",
+  "vertical_slice": "A fixed entity/attribute declaration DSL: tokenize source text, parse located records, resolve local references, traverse them and serialize the model.",
+  "excluded_product_surfaces": [
+    "textX grammar construction and arbitrary user grammars",
+    "generated Python model classes, metamodel imports and plugins",
+    "source-range queries, scoping rules and textX API compatibility"
+  ],
+  "risks": [
+    "The syntax stays deliberately fixed; rounds must not imply general grammar support.",
+    "Each round's public test must fail without that round's delta and pass for every later prefix."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt23",
+  "seed": {
+    "runtime": "Python 3.10+; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Tokenize identifiers",
+      "requirement": "Recognize letter identifiers and expose them as tokens with kind 'IDENT'. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Tokenize identifiers",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "tokenize('entity Person') -> (Token('IDENT','entity'), Token('IDENT','Person'))",
+        "input: 'entity Person'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:6-18"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 2,
+      "title": "Tokenize braces",
+      "requirement": "Recognize '{' and '}' as their own single-character tokens. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Tokenize braces",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "tokens contain tokens whose kind is '{' and '}'",
+        "input: 'entity Person { }'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:19-53"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 3,
+      "title": "Record token start offsets",
+      "requirement": "Give every token its half-open start offset in the source text. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Record token start offsets",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "starts == [0, 7]",
+        "input: 'entity Person'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:57-97"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 4,
+      "title": "Record token end offsets",
+      "requirement": "Give every token its half-open end offset in the source text. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Record token end offsets",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "ends == [6, 13]",
+        "input: 'entity Person'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:102-109"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 5,
+      "title": "Accept leading underscores in identifiers",
+      "requirement": "Allow identifiers to begin with an underscore. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Accept leading underscores in identifiers",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "tokens[1].value == '_Person'",
+        "input: 'entity _Person'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:6-18"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 6,
+      "title": "Accept digits after the first identifier character",
+      "requirement": "Allow digits in identifiers after the first character. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Accept digits after the first identifier character",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "tokens[1].value == 'Person2'",
+        "input: 'entity Person2'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:19-53"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 7,
+      "title": "Tokenize colon and semicolon",
+      "requirement": "Recognize ':' and ';' as punctuation tokens rather than identifier text. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Tokenize colon and semicolon",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "kind/value pairs for ':' and ';' are punctuation tokens",
+        "input: 'entity P { name: text; }'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:57-97"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 8,
+      "title": "Tokenize string literals",
+      "requirement": "Recognize double-quoted string literals and expose their decoded content. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Tokenize string literals",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "the STRING token value is 'Ada'",
+        "input: 'entity P { name: text = \"Ada\"; }'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:102-109"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 9,
+      "title": "Decode escaped quotes in strings",
+      "requirement": "Interpret a backslash-escaped quote inside a string literal. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Decode escaped quotes in strings",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "the STRING token value is 'a\"b'",
+        "input: 'entity P { name: text = \"a\\\\\"b\"; }'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:6-18"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 10,
+      "title": "Skip non-space whitespace between tokens",
+      "requirement": "Tabs and line breaks separate tokens and are never emitted as tokens, alongside ordinary spaces. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Skip non-space whitespace between tokens",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "values == ['entity', 'P']",
+        "input: 'entity\\t\\n  P'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:19-53"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 11,
+      "title": "Skip hash line comments",
+      "requirement": "A '#' comment runs to the end of its line and produces no tokens. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Skip hash line comments",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "values == ['entity', 'P']",
+        "input: '# note\\nentity P'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:57-97"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 12,
+      "title": "Reject invalid characters",
+      "requirement": "Raise ValueError naming an invalid character that is not part of the syntax. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Reject invalid characters",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "tokenize('entity @') raises ValueError matching 'invalid character'",
+        "input: 'entity @'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:102-109"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 13,
+      "title": "Reject unterminated strings",
+      "requirement": "Raise ValueError when a string literal reaches the end of the source. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Reject unterminated strings",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "raises ValueError matching 'unterminated'",
+        "input: 'entity P { x: text = \"oops; }'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:6-18"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 14,
+      "title": "Require string source input",
+      "requirement": "Raise TypeError for a non-string source with the message 'source must be a string'. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Require string source input",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "tokenize(b'entity P') raises TypeError",
+        "input: 'path or tokenizer input as described'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:19-53"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 15,
+      "title": "Parse one entity declaration",
+      "requirement": "parse() reads a declaration keyword and an entity name into Model.entities. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Parse one entity declaration",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "parse('entity P').entities[0].name == 'P'",
+        "input: 'entity P'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:57-97"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 16,
+      "title": "Parse an empty entity body",
+      "requirement": "A brace-delimited empty body is consumed and yields an entity with no attributes, so later declarations still parse. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Parse an empty entity body",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "names == ['P', 'Q'] and both attribute lists are empty",
+        "input: 'entity P {} entity Q {}'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:102-109"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 17,
+      "title": "Parse one typed attribute",
+      "requirement": "Inside a body, read 'name: type' records in order. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Parse one typed attribute",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "attribute name 'name', type 'text'",
+        "input: 'entity P { name: text; }'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:6-18"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 18,
+      "title": "Parse integer defaults",
+      "requirement": "An '= <digits>' default is stored as an int. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Parse integer defaults",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "default == 4",
+        "input: 'entity P { age: int = 4; }'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:19-53"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 19,
+      "title": "Parse boolean defaults",
+      "requirement": "The word true becomes a boolean default. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Parse boolean defaults",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "default is True",
+        "input: 'entity P { active: bool = true; }'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:57-97"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 20,
+      "title": "Parse string defaults",
+      "requirement": "A quoted string default is stored with its decoded value. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Parse string defaults",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "default == 'Ada'",
+        "input: 'entity P { name: text = \"Ada\"; }'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:102-109"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 21,
+      "title": "Parse multiple attributes in declaration order",
+      "requirement": "Multiple attribute records are accepted and appended in source order. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Parse multiple attributes in declaration order",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "names == ['a', 'active'] and second default is False",
+        "input: 'entity P { a: text; active: bool = false; }'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:6-18"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 22,
+      "title": "Parse entities with attributes in declaration order",
+      "requirement": "A model may contain multiple attributed entities, appended in source order. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Parse entities with attributes in declaration order",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "names == ['A', 'B'] and attributes == [['a'], ['b']]",
+        "input: 'entity A { a: text; } entity B { b: int; }'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:19-53"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 23,
+      "title": "Record entity source spans",
+      "requirement": "Each entity keeps its half-open start/end character offsets. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Record entity source spans",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "(start, end) == (0, 11)",
+        "input: 'entity P {}'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:57-97"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 24,
+      "title": "Record attribute source spans",
+      "requirement": "Each attribute keeps the half-open span from its name through its terminator. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Record attribute source spans",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "(start, end) == (11, 19)",
+        "input: 'entity P { x: text; }'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:102-109"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 25,
+      "title": "Record the model source name",
+      "requirement": "parse(source, source_name=...) stores the supplied name on the model. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Record the model source name",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "model.source_name == 'sample.dsl'",
+        "input: 'entity P {}'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:6-18"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 26,
+      "title": "Reject duplicate entity names",
+      "requirement": "A repeated entity name raises ValueError mentioning a duplicate entity. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Reject duplicate entity names",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "raises ValueError matching 'duplicate entity'",
+        "input: 'entity P {} entity P {}'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:19-53"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 27,
+      "title": "Reject duplicate attribute names",
+      "requirement": "A repeated attribute name inside one entity raises ValueError. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Reject duplicate attribute names",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "raises ValueError matching 'duplicate attribute'",
+        "input: 'entity P { x: text; x: int; }'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:57-97"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 28,
+      "title": "Reject unsupported attribute types",
+      "requirement": "Attribute types are limited to text, int, bool and ref. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Reject unsupported attribute types",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "raises ValueError matching 'unsupported type'",
+        "input: 'entity P { x: float; }'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:102-109"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 29,
+      "title": "Reject a missing entity name",
+      "requirement": "A declaration without an identifier name raises ValueError. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Reject a missing entity name",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "raises ValueError matching 'entity name'",
+        "input: 'entity {}'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:6-18"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 30,
+      "title": "Reject trailing input",
+      "requirement": "Any token after a complete declaration raises ValueError mentioning 'trailing input'. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Reject trailing input",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "raises ValueError matching 'trailing input'",
+        "input: 'entity P {} junk'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:19-53"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 31,
+      "title": "Accept empty input as an empty model",
+      "requirement": "An empty source parses to a model with no entities. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Accept empty input as an empty model",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "entities == []",
+        "input: ''"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:57-97"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 32,
+      "title": "Parse reference-typed attributes",
+      "requirement": "The type ref<Name> stores the referenced entity name in target. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Parse reference-typed attributes",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "target == 'Other'",
+        "input: 'entity P { owner: ref<Other>; } entity Other {}'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:102-109"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 33,
+      "title": "Resolve references to declared entities",
+      "requirement": "resolve() replaces a target name with the declared Entity object. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Resolve references to declared entities",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "target is model.entities[1]",
+        "input: 'entity P { owner: ref<Other>; } entity Other {}'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:6-18"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 34,
+      "title": "Reject unresolved references",
+      "requirement": "resolve() raises ValueError for a target name with no declaration. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Reject unresolved references",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "raises ValueError matching 'unresolved'",
+        "input: 'entity P { owner: ref<Other>; }'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:19-53"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 35,
+      "title": "Walk entities in declaration order",
+      "requirement": "walk() yields entities in model order. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Walk entities in declaration order",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "names == ['A', 'B']",
+        "input: 'entity A {} entity B {}'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:57-97"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 36,
+      "title": "Walk attributes with their entities",
+      "requirement": "walk() also yields each entity's attributes immediately after it. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Walk attributes with their entities",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "names == ['P', 'a', 'b']",
+        "input: 'entity P { a: text; b: int; }'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:102-109"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 37,
+      "title": "Serialize records to dictionaries",
+      "requirement": "to_dict() returns plain, JSON-ready dictionaries of the model: the source name and one record per entity holding its name and attribute records with name/type/default/target. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Serialize records to dictionaries",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "entity record has keys ['attributes', 'name']; source_name == '<string>'",
+        "input: 'entity P { name: text; }'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:6-18"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 38,
+      "title": "Include spans in serialized records",
+      "requirement": "Serialized entity and attribute records additionally carry their [start, end] character spans. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Include spans in serialized records",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "entity span == [0, 11]",
+        "input: 'entity P {}'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:19-53"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 39,
+      "title": "Accept CRLF line endings",
+      "requirement": "Carriage returns are accepted whitespace rather than syntax errors. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Accept CRLF line endings",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "two entities P and Q",
+        "input: 'entity P {}\\r\\nentity Q {}'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:57-97"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 40,
+      "title": "Report line and column in errors",
+      "requirement": "Syntax errors include a 1-based line and column computed from the offset. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Report line and column in errors",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "raises ValueError matching 'line 2'",
+        "input: 'entity P {}\\nentity'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:102-109"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    },
+    {
+      "round": 41,
+      "title": "Parse a source file",
+      "requirement": "parse_path() reads UTF-8 text from a filesystem path and records that path as the source name. Work only inside the bounded fixed DSL described here; do not build a grammar generator or emulate the textX API.",
+      "one_behavior_delta": "Parse a source file",
+      "preconditions": [
+        "The product package is importable and uses only the Python standard library.",
+        "Input is DSL source text supplied by the caller; no network or filesystem access is needed except in the path round.",
+        "All earlier published behavior continues to hold."
+      ],
+      "observable_examples": [
+        "model.source_name == str(path)",
+        "input: 'path or tokenizer input as described'"
+      ],
+      "errors_side_effects": [
+        "Malformed syntax raises ValueError with a message identifying the problem; type problems raise TypeError.",
+        "Successful tokenization and parsing leave the input text unchanged and add no files."
+      ],
+      "public_discriminator": "Feed the example source through the public function and assert the stated observable result.",
+      "private_discriminator": "A concrete parsed input that fails when this round's behavior is missing or misapplied.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt23.py:6-18"
+      ],
+      "reference_feasibility": "A small incremental edit to one standard-library module; every prefix remains executable.",
+      "difficulty_risk": "low; single bounded behavior on deterministic text input"
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add entitydsl.from_dict(data), the inverse of to_dict: it rebuilds a model whose to_dict equals the input (source name, entities, attributes, defaults with their types, targets as names, spans), also after a JSON round trip, with omitted keys defaulting as parsing would; resolve and walk work on the rebuilt model; it never mutates or shares containers with data; non-dict data or records raise TypeError, a missing/empty entity or attribute name raises ValueError containing 'entity name'/'attribute name', and the rounds 26-28 rules hold for dictionaries (duplicate entity, duplicate attribute, unsupported type).",
+      "independent_behavior": "Model deserialization consistent with to_dict and the parser's validation rules.",
+      "base_precondition": "to_dict serializes models; parse validates duplicate entities/attributes and attribute types; resolve and walk operate on models.",
+      "gold_discriminator": "from_dict(to_dict(parse(s))) round-trips a table of sources, resolves and walks like a parsed model, and rejects the same invalid shapes the parser rejects.",
+      "partial_mutant": "Rebuild only names and types (dropping spans, defaults and targets), or rebuild everything without any validation.",
+      "public_behavior": "to_dict(from_dict(d)) == d for every serialized model and invalid dictionaries raise the published errors.",
+      "regression_scope": "tokenize, parse, parse_path, resolve, walk and to_dict stay unchanged; from_dict is additive.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "parse accepts exactly one optional ';' immediately after a completed entity declaration (with or without a brace body), leaving entity and attribute spans unchanged; a second ';' or any other token after a declaration still raises ValueError containing 'trailing input', and semicolons inside a brace body keep terminating attributes.",
+        "reason": "Old future was a one-semicolon parser tweak (2 added reference lines) that Qwen solved on every repository; the replacement spans to_dict, resolve, walk and the parser's validation rules."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "parse accepts 'alias' as a synonym for 'entity' at the start of a declaration. Alias declarations produce the same entity and attribute records as their entity spelling apart from spans, which stay the real alias-source offsets. Entity and alias names share one duplicate namespace, a missing alias name raises ValueError containing 'entity name', and 'Alias' keeps its case and is rejected as trailing input.",
+      "independent_behavior": "Alias keyword accepted as an entity declaration synonym.",
+      "base_precondition": "The canonical parser reads 'entity' declarations.",
+      "gold_discriminator": "An alias source yields one entity with the stated name and empty attributes.",
+      "partial_mutant": "Accept the alias keyword but record the keyword as the entity name.",
+      "public_behavior": "Alias input parses to the same observable record as entity input.",
+      "regression_scope": "Entity declarations and all existing error messages are unchanged.",
+      "contract_revision": {
+        "old": "Accept an alias keyword that declares the same entity shape.",
+        "new": "Alias records are equal only up to spans: round 38 publishes real character spans, so the shorter 'alias' keyword necessarily shifts them. Made span behavior, duplicate namespace, missing-name error and keyword case explicit."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "A '!' directly after an attribute's type marks it required: tokenize emits a '!' token, parse sets attribute.required (False otherwise) including after ref<Name>, the attribute span covers the marker, to_dict adds \"required\": true only to required attribute records, resolve/walk/parse_path work; '!' followed by a default raises ValueError containing 'required attribute cannot have a default', any other '!' inside a body raises ValueError containing \"unexpected '!'\" with line/column, and outside a body earlier errors (trailing input, entity name) apply.",
+      "independent_behavior": "Required-attribute marker flowing through tokenizer, parser, serializer, resolve and walk.",
+      "base_precondition": "Attributes parse as name: type [= default] [;] with spans, serialization, resolution and traversal.",
+      "gold_discriminator": "A table of marked and unmarked sources checks tokens, required flags, spans, to_dict keys, walk and parse_path, and every misplaced marker is rejected with located errors.",
+      "partial_mutant": "Accept the marker in the parser only (no serialization, wrong span) or accept it anywhere without the default and placement errors.",
+      "public_behavior": "parse('entity P { name: text!; }') marks the attribute required and to_dict reports it.",
+      "regression_scope": "Sources without '!' tokenize, parse and serialize exactly as before, including invalid-character and line/column errors.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add entitydsl.to_json(model) returning deterministic compact JSON text: keys sorted at every level, separators ',' and ':' with no spaces, ensure_ascii disabled. Equal sources serialize to identical strings, json.loads(to_json(model)) equals to_dict(model), repeated calls do not mutate the model, and a non-Model argument raises TypeError.",
+        "reason": "Old future was a stand-alone to_json helper (6 added reference lines) that Qwen solved on every repository; the replacement is a new token that must flow through tokenizer, parser, spans, serializer and error reporting."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "An entity may name one parent with 'entity Child extends Parent { ... }': Entity.parent is None or the parent name (str) after parse, resolve binds it to the declared entity in the same pass as ref targets (exact case-sensitive match, idempotent), to_dict adds \"extends\": name only to records of entities with a parent, spans and walk order stay as before; a missing or non-identifier parent name raises ValueError containing 'parent name' with line/column, an undeclared parent raises 'unresolved reference', a parent cycle (including self-extension) raises 'circular' on every resolve call.",
+      "independent_behavior": "Single inheritance flowing through parser, resolve (cycle and reference checks), serialization and traversal.",
+      "base_precondition": "Entities parse with optional bodies; resolve binds ref targets and rejects unresolved ones; to_dict, walk and parse_path exist.",
+      "gold_discriminator": "A table of inheritance sources checks parent binding before/after resolve, to_dict, walk and parse_path, plus unresolved, circular and malformed-clause errors.",
+      "partial_mutant": "Parse and serialize the clause but never bind or validate parents in resolve, or bind without unresolved/cycle checks.",
+      "public_behavior": "resolve(parse('entity A {} entity B extends A {}')).entities[1].parent is the entity A.",
+      "regression_scope": "Sources without extends parse, resolve, walk and serialize exactly as before; earlier errors and line/column are unchanged.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "resolve falls back to a unique case-insensitive target match when no exact declaration name matches, so ref<other> and ref<OTHER> bind the entity declared as Other. Exact names keep priority, an unresolvable name still raises ValueError containing 'unresolved reference', and a case-insensitive target matching multiple declarations raises ValueError containing 'ambiguous reference' without rebinding it.",
+        "reason": "Old future was a case-insensitive fallback inside resolve (3 added reference lines) that Qwen solved on every repository; the replacement adds a relation that crosses parse, resolve, cycle validation and serialization."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "A name may be qualified with dots (identifiers joined by single '.' without whitespace, e.g. shop.Order): tokenize emits one IDENT token for it, and it is accepted as an entity name, attribute name and ref<...> target, compared and resolved by full text (so A and x.A differ and duplicates compare full text), serialized verbatim by to_dict, covered by spans, walked and read by parse_path; a '.' after an identifier not followed by a letter or underscore raises ValueError containing 'invalid qualified name' with line/column from tokenize, parse and parse_path, every other '.' stays an invalid character, and qualified attribute types are still unsupported.",
+      "independent_behavior": "Qualified identifiers as a changed lexical invariant shared by names, references, duplicate checks and serialization.",
+      "base_precondition": "Identifiers contain letters, underscores and digits; '.' is an invalid character; names are compared by exact text in duplicates and resolve.",
+      "gold_discriminator": "A table of dotted sources checks tokens, entity/attribute/ref names, spans, duplicate and resolve behavior, serialization and malformed dots across tokenize/parse/parse_path.",
+      "partial_mutant": "Accept a single dot only, or accept dotted names but report malformed dots as plain invalid characters.",
+      "public_behavior": "tokenize('shop.Order') yields one IDENT token and parse('entity shop.Order {}') names the entity shop.Order.",
+      "regression_scope": "Sources without '.' tokenize, parse, resolve, walk and serialize exactly as before, including offsets and line/column errors.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "parse records its exact input text as model.source and adds locate(model, node) returning a 1-based (line, column) tuple for an Entity or Attribute node's stored start offset, counting lines on newline characters and columns from the last newline. Non-Model arguments or nodes without an integer start raise TypeError; offsets outside model.source raise ValueError; CRLF sources keep their real offsets.",
+        "reason": "Old future was a stand-alone locate() helper (15 added reference lines); its only failing cell was a test defect (unpublished constructor validation), and with the defect removed the saved Qwen snapshots pass on both repositories; the replacement changes a lexical invariant shared by many existing paths."
+      }
+    }
+  ],
+  "review_status": "draft"
+}

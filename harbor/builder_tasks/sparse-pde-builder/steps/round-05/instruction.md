@@ -1,0 +1,3 @@
+# Round 5 — CSR lifecycle and validation
+
+Add `Csr *csr_create(size_t rows,size_t cols,size_t nnz)` and `int csr_validate(const Csr *)`. Creation owns initialized row-pointer and entry arrays (including a valid zero-nnz object); reject impossible dimensions/counts. Validation is read-only and MUST check row_ptr[0]==0, monotonic row pointers ending at nnz, column bounds, strictly ascending unique columns within each row, and finite values. Malformed fixtures must fail before numerical routines read them.

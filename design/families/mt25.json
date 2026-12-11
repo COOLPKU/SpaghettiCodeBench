@@ -1,0 +1,1082 @@
+{
+  "family": "mt25",
+  "vertical_slice": "A local repository tracker selects safe targets, previews and reports deterministic file identities, records stages and a content-addressed cache, exposes status, and performs atomic rollback on errors.",
+  "excluded_product_surfaces": [
+    "No experiment queue, experiment cache, remote/cloud storage or synchronization.",
+    "No Git/SCM integration, pipeline execution, data registry, CLI, or general DVC compatibility.",
+    "No remote cache transfers, checkout/link modes, large-file optimizations, or full upstream DVC stage graph."
+  ],
+  "seed": {
+    "runtime": "Python 3.11 standard library",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package/build metadata",
+      "pytest harness",
+      "empty importable localtrack namespace",
+      "small local filesystem fixtures"
+    ],
+    "first_round_execution": "R0 tests import localtrack only inside test bodies. R1 constructs Tracker(tmp_path), writes one regular file, calls add(['a.txt']), and asserts the returned stage plus .track/stages/a.txt.json and .track/cache/<sha256>; collection never requires a missing product API."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Track one local file",
+      "requirement": "Implement Tracker(root).add(targets) for one existing regular file. Return one stage record with repository-relative path and lowercase SHA-256; write a JSON stage under .track/stages and the file bytes under .track/cache/<digest>.",
+      "one_behavior_delta": "A real end-to-end local add creates a stage and cache object.",
+      "preconditions": [
+        "root is an existing directory",
+        "target names one in-root regular file"
+      ],
+      "observable_examples": [
+        "add(['a.txt']) returns a record for a.txt and its digest"
+      ],
+      "errors_side_effects": [
+        "invalid root or missing target raises ValueError",
+        "success creates only .track state and never changes the source file"
+      ],
+      "public_discriminator": "Add a.txt and assert path, digest, stage JSON, and cache bytes.",
+      "private_discriminator": "Use nested root and verify stage paths are relative and cache bytes equal source bytes.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:192-235",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r01_test_round1.py:7-20"
+      ],
+      "reference_feasibility": "Small package with pathlib, hashlib, and json; one add path and two fixture files.",
+      "difficulty_risk": "low; define the stage/cache JSON shape explicitly in tests."
+    },
+    {
+      "round": 2,
+      "title": "Expand a directory target",
+      "requirement": "When a target is an existing directory, recursively select its regular files, in deterministic repository-relative order, and create one stage/cache entry per file.",
+      "one_behavior_delta": "Directory targets expand to files.",
+      "preconditions": [
+        "R1 add works",
+        "directory contains regular files"
+      ],
+      "observable_examples": [
+        "add(['data']) returns data/a.txt then data/b.txt"
+      ],
+      "errors_side_effects": [
+        "empty directories produce no stages",
+        "directory metadata is not itself cached"
+      ],
+      "public_discriminator": "Assert nested files and sorted paths.",
+      "private_discriminator": "Mix nested directories and an ignored tracker directory; only user files are selected.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:240-250",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r03_test_round3.py:8-18"
+      ],
+      "reference_feasibility": "Add a recursive pathlib walk and deterministic sort.",
+      "difficulty_risk": "low; avoid following tracker internals."
+    },
+    {
+      "round": 3,
+      "title": "Reject missing targets",
+      "requirement": "A missing explicit target raises MissingTargetError (or documented ValueError subtype) before any stage or cache write; one invalid target must leave all prior tracking state unchanged.",
+      "one_behavior_delta": "Missing input has a precise no-side-effect error.",
+      "preconditions": [
+        "R1-R2 tracking exists"
+      ],
+      "observable_examples": [
+        "add(['gone']) raises and .track/stages remains unchanged"
+      ],
+      "errors_side_effects": [
+        "error names the missing repository-relative target",
+        "no partial stage/cache/report writes"
+      ],
+      "public_discriminator": "Missing-only add raises and leaves tracker state empty.",
+      "private_discriminator": "A valid target followed by a missing one proves the operation is preflighted rather than partially committed.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:240-250"
+      ],
+      "reference_feasibility": "Validate all selected paths before the existing commit loop.",
+      "difficulty_risk": "low; transaction boundary must be explicit."
+    },
+    {
+      "round": 4,
+      "title": "Enforce repository boundaries",
+      "requirement": "Resolve every selected path against root and reject absolute outside paths, '..' escapes, and symlinks resolving outside root with PathError before reading or writing any state; in-root symlinks are allowed only when their resolved file is in root.",
+      "one_behavior_delta": "Local tracking cannot escape its repository.",
+      "preconditions": [
+        "R1-R3 selection and preflight"
+      ],
+      "observable_examples": [
+        "add(['link']) raises for link to an outside file"
+      ],
+      "errors_side_effects": [
+        "boundary errors occur before hash, stage, cache, or report work"
+      ],
+      "public_discriminator": "Outside symlink is rejected with no .track mutation.",
+      "private_discriminator": "Absolute path and '..' path are both rejected before hashing.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:515-524",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r13_test_round_13.py:4-11"
+      ],
+      "reference_feasibility": "One resolve/relative_to preflight helper reused by add and preview.",
+      "difficulty_risk": "medium; symlink and missing-path resolution need clear ordering."
+    },
+    {
+      "round": 5,
+      "title": "Deduplicate targets",
+      "requirement": "Collapse duplicate target paths after normalization while preserving first occurrence order; directory expansion and explicit aliases must not produce duplicate stage records.",
+      "one_behavior_delta": "Selection has stable unique paths.",
+      "preconditions": [
+        "R1-R4 path normalization"
+      ],
+      "observable_examples": [
+        "add(['a.txt','a.txt']) returns one a.txt record"
+      ],
+      "errors_side_effects": [
+        "deduplication does not alter file bytes or existing stage identity"
+      ],
+      "public_discriminator": "Repeated explicit and directory-derived paths yield one result.",
+      "private_discriminator": "An in-root symlink alias is normalized and cannot create two records for one canonical path.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:411-436",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r10_test_round_10.py:3-8"
+      ],
+      "reference_feasibility": "Use an insertion-ordered set before the existing selection pipeline.",
+      "difficulty_risk": "low; preserve first-seen order."
+    },
+    {
+      "round": 6,
+      "title": "Include and exclude globs",
+      "requirement": "Add include and exclude sequences of repository-relative glob patterns. Include keeps matching targets when supplied; exclude removes matching targets; matching is component-aware and applied after expansion.",
+      "one_behavior_delta": "Glob filters select and remove local targets.",
+      "preconditions": [
+        "R2 directory expansion",
+        "R5 unique paths"
+      ],
+      "observable_examples": [
+        "include=['*.csv'] retains csv files",
+        "exclude=['tmp/*'] removes temporary files"
+      ],
+      "errors_side_effects": [
+        "empty filters preserve prior behavior",
+        "filters never inspect outside root"
+      ],
+      "public_discriminator": "Assert include then exclude results.",
+      "private_discriminator": "A pattern matching a directory name does not accidentally match a similarly prefixed sibling.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:245-250",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r08_test_round_08.py:4-10"
+      ],
+      "reference_feasibility": "Filter normalized strings with pathlib.PurePosixPath.match.",
+      "difficulty_risk": "medium; define relative glob semantics once."
+    },
+    {
+      "round": 7,
+      "title": "Filter by directory prefix",
+      "requirement": "Add target_prefix=None. When nonempty, retain paths equal to the prefix or below it on a path-component boundary; reject absolute or '..' prefixes before selection.",
+      "one_behavior_delta": "A safe directory-prefix selector narrows targets.",
+      "preconditions": [
+        "R2 and R6 selection pipeline"
+      ],
+      "observable_examples": [
+        "target_prefix='data' keeps data/a but not database/b"
+      ],
+      "errors_side_effects": [
+        "None or empty prefix preserves selection",
+        "invalid prefix has no side effects"
+      ],
+      "public_discriminator": "Assert component-boundary behavior.",
+      "private_discriminator": "Reject absolute and traversal prefixes before reading candidates.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:453-480",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r17_test_round_17.py:7-14"
+      ],
+      "reference_feasibility": "One path-component comparison after glob filters.",
+      "difficulty_risk": "low; boundary comparison is easy to test."
+    },
+    {
+      "round": 8,
+      "title": "Filter by literal suffix",
+      "requirement": "Add suffixes=None. Retain paths whose final filename ends with any supplied literal suffix, case-sensitively; None or empty suffixes disable this filter.",
+      "one_behavior_delta": "Filename suffix filtering is available.",
+      "preconditions": [
+        "R1-R7 selection"
+      ],
+      "observable_examples": [
+        "suffixes=['.csv'] keeps a.csv and drops b.txt"
+      ],
+      "errors_side_effects": [
+        "suffixes are literals, not globs",
+        "selection-only operation writes nothing in preview"
+      ],
+      "public_discriminator": "Assert suffix filtering and disabled empty sequence.",
+      "private_discriminator": "Suffix '*' is treated literally and does not act as a wildcard.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:453-480",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r18_test_round_18.py:7-13"
+      ],
+      "reference_feasibility": "One final-component endswith filter.",
+      "difficulty_risk": "low; explicitly avoid glob interpretation."
+    },
+    {
+      "round": 9,
+      "title": "Select regular files only",
+      "requirement": "Add files_only=False. When true, keep existing regular files and discard directories and missing targets after safe resolution; preview remains read-only.",
+      "one_behavior_delta": "Callers can request files only.",
+      "preconditions": [
+        "R1-R8 selection"
+      ],
+      "observable_examples": [
+        "files_only=True on ['a','dir','gone'] selects only a"
+      ],
+      "errors_side_effects": [
+        "outside symlinks still raise",
+        "default false preserves directory selection"
+      ],
+      "public_discriminator": "Assert file-only selection.",
+      "private_discriminator": "A symlink to a regular in-root file is treated according to resolved kind and remains safe.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:484-490",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r19_test_round_19.py:7-13"
+      ],
+      "reference_feasibility": "Use resolved is_file after boundary validation.",
+      "difficulty_risk": "low; preserve missing-target policy for later round."
+    },
+    {
+      "round": 10,
+      "title": "Select directories only",
+      "requirement": "Add directories_only=False. When true, return selected existing repository-relative directory paths (not stage records), discard files/missing targets, and create no directory stage or cache entries; reject files_only and directories_only together before writes.",
+      "one_behavior_delta": "Callers can request directory-only selection.",
+      "preconditions": [
+        "R9 options"
+      ],
+      "observable_examples": [
+        "directories_only=True on ['a','dir'] returns ['dir'] without staging a directory"
+      ],
+      "errors_side_effects": [
+        "conflicting options raise ValueError before writes",
+        "default false is unchanged"
+      ],
+      "public_discriminator": "Assert directory-only paths and conflict error.",
+      "private_discriminator": "Nested directory selection remains one directory target and does not cache the directory itself.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:463-490",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r20_test_round_20.py:7-13"
+      ],
+      "reference_feasibility": "Add one mutually-exclusive option check and kind predicate.",
+      "difficulty_risk": "low; no new persistence."
+    },
+    {
+      "round": 11,
+      "title": "Skip missing targets",
+      "requirement": "Add skip_missing=False. When true discard missing targets before preview/add; when false preserve the R3 missing-target error. Boundary validation still applies to inspected paths.",
+      "one_behavior_delta": "Optional missing-target suppression is explicit.",
+      "preconditions": [
+        "R3 and R9-R10 kind filters"
+      ],
+      "observable_examples": [
+        "skip_missing=True on ['gone','a'] returns a",
+        "skip_missing=True on only gone returns []"
+      ],
+      "errors_side_effects": [
+        "outside symlink never becomes silently skipped",
+        "empty success may write a report only in later report rounds"
+      ],
+      "public_discriminator": "Assert suppression and default error.",
+      "private_discriminator": "A missing path plus escaping symlink still raises boundary error.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:484-490",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r21_test_round_21.py:7-13"
+      ],
+      "reference_feasibility": "Branch after safe resolution and before required-match validation.",
+      "difficulty_risk": "medium; ordering with files_only is observable."
+    },
+    {
+      "round": 12,
+      "title": "Minimum byte filter",
+      "requirement": "Add min_bytes=None. For existing regular files, retain only sizes >= min_bytes; reject negative or non-integer (including bool) values before side effects. Directories and missing targets are unaffected unless another kind filter removes them.",
+      "one_behavior_delta": "Selection can enforce a minimum regular-file size.",
+      "preconditions": [
+        "R1-R11"
+      ],
+      "observable_examples": [
+        "min_bytes=2 keeps a 2-byte file and drops a 1-byte file"
+      ],
+      "errors_side_effects": [
+        "None disables filtering",
+        "invalid threshold raises ValueError or TypeError as documented"
+      ],
+      "public_discriminator": "Assert inclusive threshold and invalid input.",
+      "private_discriminator": "Directories do not acquire a synthetic size and remain selectable without files_only.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:465-499",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r22_test_round_22.py:7-13"
+      ],
+      "reference_feasibility": "One metadata predicate in the existing pipeline.",
+      "difficulty_risk": "low; integer/bool validation is focused."
+    },
+    {
+      "round": 13,
+      "title": "Maximum byte filter",
+      "requirement": "Add max_bytes=None. Retain regular files with size <= max_bytes; reject negative or non-integer (including bool) values before side effects. None disables filtering.",
+      "one_behavior_delta": "Selection can enforce a maximum regular-file size.",
+      "preconditions": [
+        "R12 size metadata"
+      ],
+      "observable_examples": [
+        "max_bytes=0 keeps an empty file and drops nonempty files"
+      ],
+      "errors_side_effects": [
+        "threshold is inclusive",
+        "invalid input has no state effects"
+      ],
+      "public_discriminator": "Assert inclusive maximum.",
+      "private_discriminator": "Combining min_bytes > max_bytes yields an empty selection without accidentally adding a stage.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:465-499",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r23_test_round_23.py:7-13"
+      ],
+      "reference_feasibility": "Mirror minimum predicate with shared validator.",
+      "difficulty_risk": "low; keep filter order deterministic."
+    },
+    {
+      "round": 14,
+      "title": "Modified-after filter",
+      "requirement": "Add modified_after=None. For existing files, retain only mtime >= the supplied finite numeric timestamp; reject invalid values before side effects. None disables the filter.",
+      "one_behavior_delta": "Selection can use a lower mtime bound.",
+      "preconditions": [
+        "R1-R13"
+      ],
+      "observable_examples": [
+        "modified_after=100 keeps mtime 100 and 200, not 99"
+      ],
+      "errors_side_effects": [
+        "directories/missing entries are not hashed for this filter",
+        "invalid timestamp raises TypeError or ValueError"
+      ],
+      "public_discriminator": "Set mtimes and assert inclusive lower bound.",
+      "private_discriminator": "NaN/infinite timestamps are rejected rather than producing platform-dependent comparisons.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:496-499",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r24_test_round_24.py:7-14"
+      ],
+      "reference_feasibility": "One stat().st_mtime predicate and finite-number check.",
+      "difficulty_risk": "medium; timestamp portability needs explicit fixture values."
+    },
+    {
+      "round": 15,
+      "title": "Modified-before filter",
+      "requirement": "Add modified_before=None. Retain only files with mtime <= the supplied finite numeric timestamp; reject invalid values before side effects. None disables the filter.",
+      "one_behavior_delta": "Selection can use an upper mtime bound.",
+      "preconditions": [
+        "R14 mtime metadata"
+      ],
+      "observable_examples": [
+        "modified_before=200 keeps 100 and 200, not 201"
+      ],
+      "errors_side_effects": [
+        "bounds are inclusive",
+        "no stage/cache writes occur for invalid bounds"
+      ],
+      "public_discriminator": "Assert inclusive upper bound.",
+      "private_discriminator": "Combining both bounds selects only the closed interval and remains deterministic.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:496-499",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r25_test_round_25.py:7-14"
+      ],
+      "reference_feasibility": "Mirror R14 predicate.",
+      "difficulty_risk": "low; no new storage."
+    },
+    {
+      "round": 16,
+      "title": "Deterministic target sorting",
+      "requirement": "Add sort_targets=False. When true sort selected repository-relative paths lexicographically before later options; false preserves first-seen order.",
+      "one_behavior_delta": "Ordering can be made deterministic independently of input order.",
+      "preconditions": [
+        "R1-R15 selection"
+      ],
+      "observable_examples": [
+        "sort_targets=True on ['z','a'] returns ['a','z']"
+      ],
+      "errors_side_effects": [
+        "same order is used by preview, report, stages, and returned records"
+      ],
+      "public_discriminator": "Assert sorted and unsorted outputs.",
+      "private_discriminator": "Unicode paths use the documented Python string ordering and are not locale-sorted.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:500-508",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r26_test_round_26.py:7-13"
+      ],
+      "reference_feasibility": "Apply sorted() at one pipeline point.",
+      "difficulty_risk": "low; downstream order must share one list."
+    },
+    {
+      "round": 17,
+      "title": "Reverse selected order",
+      "requirement": "Add reverse_targets=False. Reverse the selected list after optional sort_targets; use the same order for preview, reports, and stage return.",
+      "one_behavior_delta": "Selection order can be intentionally reversed.",
+      "preconditions": [
+        "R16 ordering"
+      ],
+      "observable_examples": [
+        "sort_targets=True, reverse_targets=True returns c,b,a"
+      ],
+      "errors_side_effects": [
+        "false preserves prior order",
+        "reversal does not change hashes or stage names"
+      ],
+      "public_discriminator": "Assert sorted reversal.",
+      "private_discriminator": "Reverse without sort reverses first-seen order, not a newly sorted order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:501-505",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r27_test_round_27.py:7-13"
+      ],
+      "reference_feasibility": "One list.reverse operation after sorting.",
+      "difficulty_risk": "low; ordering semantics are explicit."
+    },
+    {
+      "round": 18,
+      "title": "Selection offset",
+      "requirement": "Add target_offset=0. After all filters and ordering, skip exactly target_offset entries; reject negative or non-integer values before side effects.",
+      "one_behavior_delta": "Selection supports an offset.",
+      "preconditions": [
+        "R1-R17"
+      ],
+      "observable_examples": [
+        "target_offset=1 on a,b,c selects b,c"
+      ],
+      "errors_side_effects": [
+        "offset applies before limit and reports",
+        "offset beyond length yields empty selection"
+      ],
+      "public_discriminator": "Assert offset and validation.",
+      "private_discriminator": "Hashing and stat creation never touch entries skipped by offset.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:505-507",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r28_test_round_28.py:7-13"
+      ],
+      "reference_feasibility": "Slice selected list after the existing filters.",
+      "difficulty_risk": "low; preflight avoids partial writes."
+    },
+    {
+      "round": 19,
+      "title": "Selection result limit",
+      "requirement": "Add target_limit=None. After target_offset retain at most target_limit entries; zero selects none; reject negative or non-integer values before side effects.",
+      "one_behavior_delta": "Selection supports a bounded result count.",
+      "preconditions": [
+        "R18 offset"
+      ],
+      "observable_examples": [
+        "target_offset=1,target_limit=1 selects only b",
+        "target_limit=0 selects []"
+      ],
+      "errors_side_effects": [
+        "limit applies identically to preview/add/reports",
+        "invalid limit writes nothing"
+      ],
+      "public_discriminator": "Assert offset-plus-limit slicing.",
+      "private_discriminator": "Skipped and truncated files receive no cache reads or stage writes.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:505-507",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r29_test_round_29.py:7-13"
+      ],
+      "reference_feasibility": "One Python slice after offset.",
+      "difficulty_risk": "low; ordering contract is testable."
+    },
+    {
+      "round": 20,
+      "title": "Require a nonempty match",
+      "requirement": "Add require_matches=False. When true, raise SelectionError if final selection is empty, before stage/cache/report writes; false permits an empty result.",
+      "one_behavior_delta": "Callers can turn empty selection into an explicit error.",
+      "preconditions": [
+        "R1-R19 final selection"
+      ],
+      "observable_examples": [
+        "target_limit=0, require_matches=True raises and leaves state unchanged"
+      ],
+      "errors_side_effects": [
+        "preview follows the same error rule",
+        "false preserves empty success"
+      ],
+      "public_discriminator": "Assert error and no .track mutation.",
+      "private_discriminator": "A nonempty selection succeeds and an exclude-all selection fails only when flag is true.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:508-509",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r30_test_round_30.py:7-13"
+      ],
+      "reference_feasibility": "Single final-list guard before operation mode.",
+      "difficulty_risk": "low; error must precede all writes."
+    },
+    {
+      "round": 21,
+      "title": "Read text manifests",
+      "requirement": "Add manifest=<path>, manifest_format='text'. Read nonblank, non-comment UTF-8 lines as target paths and combine them with explicit targets before normal selection; manifest path itself is not a target.",
+      "one_behavior_delta": "Text manifests supply local targets.",
+      "preconditions": [
+        "R1-R20 selection",
+        "manifest file inside root"
+      ],
+      "observable_examples": [
+        "manifest lines a.txt and data/b.txt select both"
+      ],
+      "errors_side_effects": [
+        "missing/invalid manifest raises before state writes",
+        "blank and # lines are ignored"
+      ],
+      "public_discriminator": "Assert text manifest target expansion.",
+      "private_discriminator": "UTF-8 path names round-trip and leading/trailing whitespace follows the documented line rule.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:326-340",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r11_test_round_11.py:3-8"
+      ],
+      "reference_feasibility": "Read one file with pathlib and feed lines into existing selection.",
+      "difficulty_risk": "medium; manifest-root safety must not be bypassed."
+    },
+    {
+      "round": 22,
+      "title": "Read JSON array manifests",
+      "requirement": "With manifest_format='json' and no key, require a UTF-8 JSON array of strings and use it as target paths; malformed JSON, non-array roots, and non-string entries raise before side effects.",
+      "one_behavior_delta": "JSON arrays become a second manifest input format.",
+      "preconditions": [
+        "R21 manifest plumbing"
+      ],
+      "observable_examples": [
+        "['a.txt','b.txt'] selects both",
+        "{'targets': [...]} is rejected without a key"
+      ],
+      "errors_side_effects": [
+        "manifest validation is atomic",
+        "text mode does not parse JSON"
+      ],
+      "public_discriminator": "Assert valid array and invalid root.",
+      "private_discriminator": "A numeric or null array element fails with an error naming JSON manifest validation.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:336-349",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r14_test_round_14.py:5-12"
+      ],
+      "reference_feasibility": "json.loads plus exact list/string checks.",
+      "difficulty_risk": "low; no schema dependency."
+    },
+    {
+      "round": 23,
+      "title": "Apply a manifest root",
+      "requirement": "Add manifest_root=None. Resolve manifest entries relative to this in-root directory, reject absolute/traversal roots and entries escaping root, and preserve repository-relative output paths.",
+      "one_behavior_delta": "Manifest entries can be scoped to a safe subdirectory.",
+      "preconditions": [
+        "R21-R22 manifest formats",
+        "root and manifest_root are in repository"
+      ],
+      "observable_examples": [
+        "manifest_root='data', ['x'] selects data/x"
+      ],
+      "errors_side_effects": [
+        "invalid root/entry raises before selection writes",
+        "manifest_root None preserves direct paths"
+      ],
+      "public_discriminator": "Assert rooted manifest selection.",
+      "private_discriminator": "Entry '..' and absolute entry are rejected even if resulting text could be normalized.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:351-379",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r12_test_round_12.py:4-12"
+      ],
+      "reference_feasibility": "Join then reuse R4 boundary checker.",
+      "difficulty_risk": "medium; root and target path boundaries must be distinct."
+    },
+    {
+      "round": 24,
+      "title": "Select a named JSON array",
+      "requirement": "Add manifest_json_key=None. For JSON object manifests, when a key is supplied require that exact key to exist and contain an array of strings; a key without JSON format is invalid. Without a key retain array-only JSON behavior.",
+      "one_behavior_delta": "Named JSON target arrays are supported.",
+      "preconditions": [
+        "R22-R23 JSON manifest validation"
+      ],
+      "observable_examples": [
+        "{'inputs':['x']} with key inputs selects x",
+        "missing/non-array key raises"
+      ],
+      "errors_side_effects": [
+        "key validation occurs before stage/cache/report writes",
+        "manifest_root still applies"
+      ],
+      "public_discriminator": "Assert named key and key-with-text error.",
+      "private_discriminator": "An inherited object key with a sibling array cannot be guessed; only exact key is accepted.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:332-349",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r40_test_round_40.py:12-15"
+      ],
+      "reference_feasibility": "Branch JSON root to exact dict key and reuse array validator.",
+      "difficulty_risk": "low; one format-specific branch."
+    },
+    {
+      "round": 25,
+      "title": "Return read-only preview paths",
+      "requirement": "Add preview=False. With preview=True return selected repository-relative paths and perform no stage, cache, or source mutation; selection reports may still be enabled in later rounds.",
+      "one_behavior_delta": "Selection can be inspected without tracking.",
+      "preconditions": [
+        "R1-R24 selection and manifests"
+      ],
+      "observable_examples": [
+        "preview=True returns ['a.txt'] and creates no .track/stages file"
+      ],
+      "errors_side_effects": [
+        "all input validation still runs",
+        "source files and existing tracking state are untouched"
+      ],
+      "public_discriminator": "Assert list preview and no state writes.",
+      "private_discriminator": "A failing manifest or boundary check in preview has the same error and no temporary leftovers.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:266-275",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r15_test_round_15.py:3-9"
+      ],
+      "reference_feasibility": "Return before commit after complete selection preflight.",
+      "difficulty_risk": "low; ensure no hash/cache work is implicit."
+    },
+    {
+      "round": 26,
+      "title": "Return preview details",
+      "requirement": "Add preview_details=False. With preview=True and preview_details=True return entries {path, kind, size}; kind is file, directory, or missing and size is file bytes or null. The default preview list remains unchanged.",
+      "one_behavior_delta": "Preview can expose deterministic local metadata.",
+      "preconditions": [
+        "R25 preview",
+        "R9-R11 kind policy"
+      ],
+      "observable_examples": [
+        "file => {'path':'a','kind':'file','size':3}; directory/missing size null"
+      ],
+      "errors_side_effects": [
+        "preview remains read-only",
+        "outside paths are rejected"
+      ],
+      "public_discriminator": "Assert all three kinds and default list.",
+      "private_discriminator": "Zero-byte files report size 0, not null; skipped missing targets are absent.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:267-269",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:526-547",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r32_test_round_32.py:7-16"
+      ],
+      "reference_feasibility": "One metadata projection over the selected list.",
+      "difficulty_risk": "low; distinguish missing from directory."
+    },
+    {
+      "round": 27,
+      "title": "Add SHA-256 preview details",
+      "requirement": "Add preview_hashes=False. With preview=True and preview_hashes=True return structured details with lowercase SHA-256 for files and null for directories/missing; read files in chunks. This implies preview_details output.",
+      "one_behavior_delta": "Preview exposes deterministic content hashes.",
+      "preconditions": [
+        "R26 structured preview",
+        "safe resolved paths"
+      ],
+      "observable_examples": [
+        "preview_hashes=True on b'abc' returns hashlib.sha256(b'abc').hexdigest()"
+      ],
+      "errors_side_effects": [
+        "preview remains read-only",
+        "hashing never follows an outside resolved path"
+      ],
+      "public_discriminator": "Assert exact digest and null non-files.",
+      "private_discriminator": "A large fixture is read in bounded chunks and hash is independent of preview ordering.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:526-547",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r33_test_round_33.py:7-15"
+      ],
+      "reference_feasibility": "hashlib.sha256 with a fixed-size read loop.",
+      "difficulty_risk": "medium; avoid whole-file loading."
+    },
+    {
+      "round": 28,
+      "title": "Write selection manifests atomically",
+      "requirement": "Add selection_manifest=None. After successful selection (including preview and empty selection), write UTF-8 JSON {targets:[relative paths]} as one all-or-nothing report update; on validation or operation failure the destination keeps its previous bytes and no partial report or leftover temporary artifact is visible.",
+      "one_behavior_delta": "Selection can be persisted as an atomic report.",
+      "preconditions": [
+        "R20-R27 selection and preview"
+      ],
+      "observable_examples": [
+        "selection_manifest='selected.json' records final paginated targets"
+      ],
+      "errors_side_effects": [
+        "The report is either fully replaced or observably unchanged; a failed selection never changes the destination."
+      ],
+      "public_discriminator": "Assert exact JSON and that an injected report-write failure leaves the prior destination bytes unchanged.",
+      "private_discriminator": "A report-write failure leaves no partial JSON and no sibling artifact in the destination directory.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:438-451",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r16_test_round_16.py:4-12"
+      ],
+      "reference_feasibility": "Small atomic-json helper used only after preflight.",
+      "difficulty_risk": "medium; replacement ordering matters."
+    },
+    {
+      "round": 29,
+      "title": "Write summary reports",
+      "requirement": "Add summary_manifest=None. After successful preview or add, write {targets,count,total_bytes,stages} as one all-or-nothing report update; total_bytes sums selected regular files, directories/missing count zero, and preview stages is []. Empty selection is reportable.",
+      "one_behavior_delta": "Operations expose a stable aggregate report.",
+      "preconditions": [
+        "R28 atomic report",
+        "R1 stages"
+      ],
+      "observable_examples": [
+        "preview summary has stages:[] and count matching targets",
+        "add summary stages list matches produced stage paths"
+      ],
+      "errors_side_effects": [
+        "Never expose a partial summary: on selection or add failure the prior summary bytes remain unchanged and no report artifact is left behind."
+      ],
+      "public_discriminator": "Assert exact preview and add summaries.",
+      "private_discriminator": "Report total excludes directories and missing entries and reflects offset/limit selection only.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:549-569",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r34_test_round_34.py:7-15"
+      ],
+      "reference_feasibility": "Reuse atomic JSON helper and stage-path list.",
+      "difficulty_risk": "medium; report must be committed only after stages succeed."
+    },
+    {
+      "round": 30,
+      "title": "Define stage records",
+      "requirement": "Make each stage JSON contain version=1, path, hash algorithm 'sha256', digest, size, and cache path, with stable JSON serialization and repository-relative paths; existing identical stage records are valid.",
+      "one_behavior_delta": "Stage metadata has a documented deterministic schema.",
+      "preconditions": [
+        "R1 cache/stage writes",
+        "R27 hashes"
+      ],
+      "observable_examples": [
+        "stage for a.txt contains digest, size, and .track/cache/<digest>"
+      ],
+      "errors_side_effects": [
+        "unsupported stage version is not emitted",
+        "source bytes remain unchanged"
+      ],
+      "public_discriminator": "Read stage JSON and assert all fields.",
+      "private_discriminator": "Equivalent repeated adds produce byte-identical stage JSON independent of dict insertion order.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:283-324",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r01_test_round1.py:7-20"
+      ],
+      "reference_feasibility": "Serialize one dict with sorted keys and newline.",
+      "difficulty_risk": "low; schema is intentionally small."
+    },
+    {
+      "round": 31,
+      "title": "Reuse content-addressed cache",
+      "requirement": "Store each regular file once at .track/cache/<sha256>; if another path has the same digest, reuse the existing cache object without rewriting it. Stage records still identify each path.",
+      "one_behavior_delta": "Cache updates are content-addressed and deduplicated.",
+      "preconditions": [
+        "R30 stage schema",
+        "two readable files"
+      ],
+      "observable_examples": [
+        "same bytes in a.txt and b.txt produce one cache object and two stages"
+      ],
+      "errors_side_effects": [
+        "cache object bytes equal source bytes",
+        "cache overwrite is never needed for a matching digest"
+      ],
+      "public_discriminator": "Assert one cache object for equal contents.",
+      "private_discriminator": "Changing one source creates a new digest while preserving the old cache object used by the other stage.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:283-324",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r01_test_round1.py:7-20"
+      ],
+      "reference_feasibility": "Check exists before atomic cache copy.",
+      "difficulty_risk": "medium; do not conflate cache identity with path identity."
+    },
+    {
+      "round": 32,
+      "title": "Report clean and changed status",
+      "requirement": "Add Tracker.status(targets=None). For tracked paths report clean when current file digest equals stage digest, changed when it differs, and missing when the path no longer exists; return deterministic path-sorted records.",
+      "one_behavior_delta": "Tracked local state can be compared to stages.",
+      "preconditions": [
+        "R30 stages",
+        "source may be edited/deleted"
+      ],
+      "observable_examples": [
+        "unchanged file is clean; edited file changed; deleted file missing"
+      ],
+      "errors_side_effects": [
+        "status is read-only",
+        "malformed stage raises StageError rather than being silently ignored"
+      ],
+      "public_discriminator": "Assert clean/changed/missing records.",
+      "private_discriminator": "Status sorting is stable regardless of target argument order and does not rewrite cache.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/status.py:42-58",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r06_test_round6.py:7-16"
+      ],
+      "reference_feasibility": "Read stage JSON and hash only existing files.",
+      "difficulty_risk": "medium; independent status dimensions must stay explicit."
+    },
+    {
+      "round": 33,
+      "title": "Update changed stages",
+      "requirement": "When add tracks a path already staged, replace its stage digest/size and add the new cache object if bytes changed. Before replacement, save exactly one previous-stage snapshot at .track/snapshots/<relative-path>.json with {version:1,path,digest,size,cache_path}; retain that snapshot and its cache object until the next successful update or rollback, then replace the snapshot with the newly superseded stage. Unchanged re-add is idempotent and does not create a new snapshot.",
+      "one_behavior_delta": "Re-adding a changed file refreshes its stage and cache identity.",
+      "preconditions": [
+        "R31 cache reuse",
+        "R32 status"
+      ],
+      "observable_examples": [
+        "edit a.txt then add(['a.txt']) reports new digest and status becomes clean"
+      ],
+      "errors_side_effects": [
+        "A changed re-add leaves one current stage plus one previous snapshot per path; a failed refresh leaves stage, snapshot, and cache bytes unchanged."
+      ],
+      "public_discriminator": "Assert changed digest, stage replacement, and rollback snapshot.",
+      "private_discriminator": "A failed refresh leaves the old stage, snapshot, and old cache object intact.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:283-324",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r06_test_round6.py:7-16"
+      ],
+      "reference_feasibility": "Compute the new record, retain the old stage snapshot and cache, and make the new stage visible only after all required outputs are ready; any failure leaves the old state byte-for-byte unchanged.",
+      "difficulty_risk": "medium; preserve old state until commit point."
+    },
+    {
+      "round": 34,
+      "title": "Rollback one stage",
+      "requirement": "Add Tracker.rollback(paths=None). For selected tracked paths, restore the single previous-stage snapshot at .track/snapshots/<relative-path>.json and its cache bytes; when no snapshot exists, raise RollbackError without mutation. On success return restored paths and consume the snapshot.",
+      "one_behavior_delta": "A tracked update can be reverted locally.",
+      "preconditions": [
+        "R33 stage replacement",
+        "prior stage snapshot retained"
+      ],
+      "observable_examples": [
+        "add changed file, rollback(['a.txt']), and recover prior bytes/digest"
+      ],
+      "errors_side_effects": [
+        "Rollback is all-or-nothing for the call; after success the restored stage/source are current and the consumed previous snapshot is absent, while unrelated paths and cache objects remain unchanged."
+      ],
+      "public_discriminator": "Assert source and stage return to prior digest.",
+      "private_discriminator": "Rollback with no snapshot fails and does not delete the current stage, source, or cache.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:309-324",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/future/test_public.py:4-19"
+      ],
+      "reference_feasibility": "Use the one retained snapshot and its cache bytes; on success restore source and stage and remove that snapshot, while any failure leaves the prior state unchanged.",
+      "difficulty_risk": "medium; define snapshot location and restoration order in tests."
+    },
+    {
+      "round": 35,
+      "title": "Rollback all selected stages atomically",
+      "requirement": "Extend rollback(paths=None) so a multi-path rollback preflights every selected snapshot and cache, then restores all selected source/stage pairs as one all-or-nothing operation; if any restore fails, every selected source and stage retains its exact pre-call bytes and no temporary artifact remains.",
+      "one_behavior_delta": "Rollback has an all-or-nothing multi-target boundary.",
+      "preconditions": [
+        "R34 single-path rollback",
+        "at least two staged paths"
+      ],
+      "observable_examples": [
+        "missing cache for one selected path causes no path to be restored"
+      ],
+      "errors_side_effects": [
+        "A missing cache or injected restore failure leaves every selected path unchanged; unselected state is untouched and no temporary artifact is visible."
+      ],
+      "public_discriminator": "Inject a missing backup and assert no partial rollback.",
+      "private_discriminator": "An injected failure after one candidate restore proves all selected source and stage bytes remain exactly as before the call.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:309-324",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/future/test_public.py:4-19"
+      ],
+      "reference_feasibility": "Preflight every selected restore, then commit the complete set together; make injected mid-operation failure observable as unchanged selected state and no new artifacts.",
+      "difficulty_risk": "medium; multi-file failure injection and cleanup are the risk."
+    },
+    {
+      "round": 36,
+      "title": "Report cache-missing status",
+      "requirement": "Extend status records with cache_missing=true when a clean/changed stage's referenced cache object is absent; preserve status classification and do not repair or mutate during status.",
+      "one_behavior_delta": "Status distinguishes missing cache from workspace state.",
+      "preconditions": [
+        "R32 status",
+        "R31 cache paths"
+      ],
+      "observable_examples": [
+        "delete cache object and status reports cache_missing without rewriting it"
+      ],
+      "errors_side_effects": [
+        "malformed digest/cache path raises StageError",
+        "status remains read-only"
+      ],
+      "public_discriminator": "Assert cache_missing flag and unchanged filesystem.",
+      "private_discriminator": "A changed workspace file and missing cache report both fields independently.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/status.py:42-58",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r06_test_round6.py:7-16"
+      ],
+      "reference_feasibility": "Add one existence check to status projection.",
+      "difficulty_risk": "low; do not mutate when reporting missing cache."
+    },
+    {
+      "round": 37,
+      "title": "Make report writes failure-safe",
+      "requirement": "Make selection and summary reports, stage JSON, and cache objects failure-safe: if any persistent-output write fails, the destination bytes that existed before the operation remain unchanged, newly created destinations are absent, no partial output or temporary artifact is visible, and the original I/O error is propagated.",
+      "one_behavior_delta": "Persistent outputs have observable all-or-nothing failure behavior.",
+      "preconditions": [
+        "R28-R31 writers",
+        "R33 update path"
+      ],
+      "observable_examples": [
+        "simulated destination failure leaves previous report/stage unchanged"
+      ],
+      "errors_side_effects": [
+        "Propagate the original I/O error; prior destination bytes remain unchanged, newly created destinations are absent, and no partial JSON or cache object remains."
+      ],
+      "public_discriminator": "Inject a persistent-output failure and assert prior report/stage/cache bytes remain unchanged with no partial output.",
+      "private_discriminator": "Failure during a multi-file add leaves every pre-existing destination byte unchanged and removes every newly created output.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:438-451",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:562-569",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r16_test_round_16.py:4-12"
+      ],
+      "reference_feasibility": "Exercise each writer at its failure boundary and preserve existing destination bytes while removing outputs created by the failed operation.",
+      "difficulty_risk": "medium; cross-output transaction cleanup is the risk."
+    },
+    {
+      "round": 38,
+      "title": "Exclude hidden targets",
+      "requirement": "Add exclude_hidden=False. When true discard any selected path whose relative components begin with '.', including hidden descendants; never exclude .track internals by accidentally scanning them.",
+      "one_behavior_delta": "Hidden local files can be excluded explicitly.",
+      "preconditions": [
+        "R2 expansion",
+        "R6 filters"
+      ],
+      "observable_examples": [
+        "exclude_hidden=True drops .secret and .internal/x but keeps visible"
+      ],
+      "errors_side_effects": [
+        "false preserves hidden selection",
+        "selection reports reflect exclusion"
+      ],
+      "public_discriminator": "Assert hidden file and directory behavior.",
+      "private_discriminator": "A visible directory containing hidden descendants expands only visible files and does not recurse into .track.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:453-484",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r35_test_round_35.py:7-13"
+      ],
+      "reference_feasibility": "One component predicate in expansion/filter pipeline.",
+      "difficulty_risk": "low; dot-component semantics are explicit."
+    },
+    {
+      "round": 39,
+      "title": "Exclude literal extensions",
+      "requirement": "Add exclude_extensions=None. Remove files whose final filename ends with any supplied literal extension, case-sensitive; None or empty disables it. Apply before hashes, stages, and reports.",
+      "one_behavior_delta": "Temporary or unwanted extensions can be excluded.",
+      "preconditions": [
+        "R6 and R38 filtering"
+      ],
+      "observable_examples": [
+        "exclude_extensions=['.tmp'] keeps keep.csv and drops skip.tmp"
+      ],
+      "errors_side_effects": [
+        "extensions are literal and do not alter directories",
+        "excluded files receive no cache reads"
+      ],
+      "public_discriminator": "Assert extension filtering and empty behavior.",
+      "private_discriminator": "'.TMP' remains when matching is case-sensitive and no implicit case folding occurs.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:478-483",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r36_test_round_36.py:7-13"
+      ],
+      "reference_feasibility": "One final-name endswith predicate.",
+      "difficulty_risk": "low; no new persistence."
+    },
+    {
+      "round": 40,
+      "title": "Preflight a total byte budget",
+      "requirement": "Add max_total_bytes=None. After all selection filters, ordering, pagination, and required-match checks but before preview/report/stage/cache writes, sum selected regular-file sizes; reject non-integer/bool and negative values, and raise if total exceeds the budget. Equality is allowed.",
+      "one_behavior_delta": "Local operations can be bounded by an aggregate byte budget.",
+      "preconditions": [
+        "R12-R13 size metadata",
+        "R19-R20 final selection",
+        "R28-R31 writers"
+      ],
+      "observable_examples": [
+        "two selected bytes totaling 4 pass budget 4; budget 3 fails with no outputs"
+      ],
+      "errors_side_effects": [
+        "directories/missing count zero",
+        "budget applies to preview and add and failure writes nothing"
+      ],
+      "public_discriminator": "Assert equality success and overage no-side-effect.",
+      "private_discriminator": "Budget is computed after pagination and safe path resolution; an outside symlink fails boundary validation first.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:251-262",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r41_test_public.py:5-39"
+      ],
+      "reference_feasibility": "Insert one aggregate preflight before existing report/commit branches.",
+      "difficulty_risk": "medium; ordering relative to all earlier filters is essential."
+    },
+    {
+      "round": 41,
+      "title": "Idempotent add",
+      "requirement": "Make add idempotent for unchanged tracked files: repeating add on an unchanged target returns the same stage record and leaves its existing stage JSON and cache bytes unchanged. A changed file continues to follow the R33 stage-update behavior.",
+      "one_behavior_delta": "An unchanged add is an observable no-write repeat operation.",
+      "preconditions": [
+        "R1-R40 complete"
+      ],
+      "observable_examples": [
+        "Add a.txt twice without editing it; the second result matches the first and persisted stage/cache bytes are identical."
+      ],
+      "errors_side_effects": [
+        "An unchanged repeat performs no stage or cache write; failures preserve prior state under the existing atomic rules."
+      ],
+      "public_discriminator": "Run add twice for one unchanged file and compare the returned record plus stage/cache bytes.",
+      "private_discriminator": "Change the file between calls and verify only the changed add follows R33; an unchanged repeat does not rewrite the cache object.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/environment/app/dvc/repo/add.py:283-324",
+        "SpaghettiCodeBench-v5.3/harbor/maintenance_tasks/mt25-dvc-local-k41-v5.3-future-04-rollback-failed-add-batch/tests/regression/test_r06_test_round6.py:7-16"
+      ],
+      "reference_feasibility": "Reuse the existing add path and short-circuit when the staged digest and size already match.",
+      "difficulty_risk": "medium; preserve all prior error and rollback guarantees."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add Tracker.add(..., changed_only=False): when true, drop selected regular files that are tracked and status-clean (stage digest equals current SHA-256) as an ordinary selection filter, so previews, details, reports, offset/limit, require_matches, max_total_bytes and stage writes see only the remaining files; a non-bool value raises ValueError before any work.",
+      "independent_behavior": "A tracked-state-aware selection filter must flow through the whole add pipeline (preview, reports, pagination, budget, staging) consistently with status.",
+      "base_precondition": "Canonical41 has tracked clean files, tracked changed files and untracked files in files and a directory.",
+      "gold_discriminator": "Gold drops exactly the status-clean tracked files before sorting, offset/limit, require_matches, max_total_bytes, previews, reports and stage writes, and leaves dropped stages byte-identical.",
+      "partial_mutant": "Filters only the real stage write path, or applies the filter after pagination, or accepts non-bool values.",
+      "public_behavior": "With changed_only off every add/preview/report behavior is canonical41.",
+      "regression_scope": "R5-R20 selection, R25-R29 preview/reports, R32 status, R33 snapshots, R40 budget, R41 idempotent add."
+    },
+    {
+      "future": 2,
+      "requirement": "Add Tracker.prune_cache(*, preview=False): remove (or with preview=True only list) regular files named by a 64-hex digest in .track/cache that no stage and no previous-stage snapshot references, returning the sorted .track/cache/<digest> paths; unparseable stage/snapshot metadata raises ValueError before anything is removed.",
+      "independent_behavior": "Garbage-collecting the content-addressed cache must honor reference counting across stages, shared objects and retained rollback snapshots without breaking status or rollback.",
+      "base_precondition": "Canonical41 has stages, a shared cache object, a retained previous-stage snapshot, and planted unreferenced cache objects.",
+      "gold_discriminator": "Gold lists and removes exactly the unreferenced 64-hex cache files, keeps snapshot-referenced and shared objects, and rejects unparseable metadata before deleting anything.",
+      "partial_mutant": "Considers only stage references (deleting snapshot objects) or ignores unreadable metadata and non-bool preview.",
+      "public_behavior": "status, rollback and re-adding pruned content keep working after pruning.",
+      "regression_scope": "R31 sharing, R33 snapshots, R34/R35 rollback, R36 cache_missing, R37 failure safety."
+    },
+    {
+      "future": 3,
+      "requirement": "Add Tracker.status(targets=None, include_untracked=False): with true, also list selected regular files that have no stage as {path, status:'untracked'} records merged into the path-sorted result, using the same target resolution, expansion and boundary errors as add(preview=True); non-bool flag raises ValueError.",
+      "independent_behavior": "Status must agree with the add selection pipeline about which files exist under a target while staying read-only.",
+      "base_precondition": "Canonical41 has tracked clean/changed/missing paths and untracked files in nested and hidden locations.",
+      "gold_discriminator": "Gold lists selected files without a stage as untracked records agreeing with add(preview=True), merged and sorted with tracked records, read-only and with add's PathError boundaries.",
+      "partial_mutant": "Supports only targets=None, ignores target resolution/boundary errors, or skips bool validation.",
+      "public_behavior": "Default status output is unchanged.",
+      "regression_scope": "R4 boundaries, R25 preview, R32 status, R36 cache_missing, R41 add."
+    },
+    {
+      "future": 4,
+      "requirement": "Add Tracker.untrack(paths, *, preview=False): atomically remove the stage and snapshot of every tracked path selected by the component-boundary targets (MissingTargetError when a target selects nothing, PathError on escapes), returning the sorted untracked paths, leaving sources and cache objects untouched; preview=True lists only.",
+      "independent_behavior": "Removing tracked state must stay consistent across status, rollback, add and shared cache objects.",
+      "base_precondition": "Canonical41 has tracked paths under several directories, snapshots for most, and a cache object shared by two paths.",
+      "gold_discriminator": "Gold removes stage and snapshot of the selected paths atomically, keeps sources and every cache object, and later status/rollback/add treat the path as untracked.",
+      "partial_mutant": "Removes only the stage (leaving a snapshot rollback could resurrect) or ignores unmatched targets, escapes and preview typing.",
+      "public_behavior": "Paths that remain tracked keep their stages, snapshots and rollback behavior.",
+      "regression_scope": "R3 errors, R4 boundaries, R31 cache sharing, R32 status, R33-R35 snapshots and rollback, R41 add."
+    },
+    {
+      "future": 5,
+      "requirement": "Add Tracker.add(..., max_new_stages=None): a budget on regular files of the final selection that have no stage yet; exceeding it raises SelectionError before any preview, report, stage, cache or snapshot write, equality is allowed, and non-int/bool/negative values raise ValueError.",
+      "independent_behavior": "A new preflight budget must apply identically to real add, previews, reports, directory/manifest selection and pagination while already tracked files do not count.",
+      "base_precondition": "Canonical41 has tracked clean and changed files, untracked files including one sharing bytes with a tracked file, a directory and a manifest.",
+      "gold_discriminator": "Gold counts only stage-less regular files of the final selection, enforces the budget identically for preview, details, reports and real add before any write, and validates the value.",
+      "partial_mutant": "Enforces only on real add, counts tracked files as new, or accepts bool/negative/float values.",
+      "public_behavior": "Without the option or under budget everything is canonical41.",
+      "regression_scope": "R5-R20 selection, R21-R24 manifests, R25-R29 preview/reports, R33 snapshots, R40 budget, R41 idempotent add."
+    }
+  ],
+  "risks": [
+    "The chain intentionally defines a small local tracker rather than reproducing DVC's broad API; evaluator fixtures must assert only the declared localtrack contract.",
+    "Atomic multi-file rollback and failure injection are the highest implementation-risk rounds; reference tests must make the commit boundary observable without relying on platform-specific filesystem behavior.",
+    "Path, symlink, manifest, and hidden-file rules must be tested on POSIX fixtures and must not accidentally inspect .track internals.",
+    "Hashing and cache identity are deliberately SHA-256-only and local; no remote or experiment semantics may leak into later rounds."
+  ],
+  "review_status": "draft"
+}

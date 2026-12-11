@@ -1,0 +1,82 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt07",
+  "base_reference": "private/references/mt07-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add WriteApi(max_line_bytes=None) so every write path (write of Point/str/bytes-like and write_points) rejects any normalized record larger than the limit with ValueError and no send/queue effect.",
+      "independent_behavior": "Bound record size uniformly across the synchronous, batching and loopback writer paths without changing Point serialization or HttpTransport.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt07-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add TableList.join(other, on) for an inner equality join on one or more columns, with left-column-first schema and deterministic left/right row order.",
+        "reason": "The old join was a stand-alone addition that every maintainer solved on every repository; the writer size limit must pass through the shared normalization path of all write entry points."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add Point.update(fields=None, tags=None) as an atomic fluent update that validates all supplied keys before changing either mapping.",
+      "independent_behavior": "Edit an existing canonical41 point in one operation without altering serialization or writer lifecycle.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt07-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null
+    },
+    {
+      "future": 3,
+      "requirement": "Add an optional tags= column selection to Point.from_flux_record, Point.from_flux_records and TableList.to_points, applied identically by all three bridge entry points.",
+      "independent_behavior": "Choose which query columns become point tags through the record-to-point bridge without changing parsing, tables or the writer.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt07-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add schema_snapshot()/from_schema_snapshot() for FluxTable JSON-compatible schema metadata, excluding records and preserving column order/index/group/default.",
+        "reason": "The old schema snapshot was a stand-alone serializer solved on every repository; tag selection must be applied consistently by the three record-to-point bridge entry points."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add a null marker to TableList.to_csv(null='') and TableList.from_csv(null=None) so None/missing cells are written as the marker and marker cells are read back as None.",
+      "independent_behavior": "Make ordinary CSV export and import agree on how nulls are spelled without changing parsing of annotated CSV or table transforms.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt07-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add TableList.iter_batches(size) yielding lazy lists of at most size original records in flattened order without copying records.",
+        "reason": "The old iter_batches was a stand-alone lazy wrapper solved on every repository; the CSV null marker must be honored consistently by both export and import."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Accept RFC3339 string timestamps in Point.time, Point.from_dict, Point.from_flux_record(s) and TableList.to_points, normalized to the aware datetime they denote.",
+      "independent_behavior": "Let string-typed or CSV-imported timestamps flow through parse, point construction and line protocol exactly like datetimes without changing integer/datetime handling.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt07-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Point.with_measurement(name) returning an independently copied point with a validated replacement measurement while preserving tags, fields, time, precision, and type overrides.",
+        "reason": "The old with_measurement was a copy-and-rename one-liner solved on every repository; string timestamps must flow through every existing time entry point and normalize identically."
+      }
+    }
+  ]
+}

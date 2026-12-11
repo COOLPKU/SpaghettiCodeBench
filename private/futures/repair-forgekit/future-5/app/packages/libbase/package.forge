@@ -1,0 +1,6 @@
+name=libbase
+version=1.0
+type=library
+deps=
+command=make
+output=build/libbase.a

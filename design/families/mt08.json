@@ -1,0 +1,1070 @@
+{
+  "family": "mt08",
+  "namespace": "urlkit",
+  "vertical_slice": "A synchronous standard-library HTTP client: immutable transport configuration, isolated request parameters, typed response views, typed transport errors and timeouts, and a real loopback request path.",
+  "excluded_product_surfaces": [
+    "InfluxDB query/write APIs, generated service clients and domain models",
+    "async transport, sync/async parity, query-option objects and profiler callbacks",
+    "authentication, retries, connection pooling, proxies, TLS customization, streaming downloads and pagination"
+  ],
+  "risks": [
+    "Only urllib.request standard-library behavior is supported; response bodies are buffered in memory.",
+    "The loopback server is a deterministic local integration fixture, not a general server-compatibility claim."
+  ],
+  "source_epoch": "v6",
+  "source_task_id": "mt08-influx-api-k41-v6-builder",
+  "seed": {
+    "runtime": "Python 3.12; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Issue a basic GET request",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Issue a basic GET request. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Issue a basic GET request",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "HttpClient().get('http://example.test/health') sends method GET to exactly http://example.test/health."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 1 public test asserts issue a basic get request.",
+      "private_discriminator": "Round 1 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-1/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592",
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/tests/rounds/round-1/round01_client_configuration.py:6-14",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/client/query_api.py:13-33"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 2,
+      "title": "Expose an immutable client configuration",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Expose an immutable client configuration. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Expose an immutable client configuration",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "config = ClientConfig(headers={'X-Token': 'one'}); the source dict may change afterwards, config.headers['X-Token'] stays 'one'."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 2 public test asserts expose an immutable client configuration.",
+      "private_discriminator": "Round 2 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-2/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592",
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/tests/rounds/round-2/round02_sync_return_mode.py:25-30",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/client/query_api.py:13-33"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 3,
+      "title": "Join a relative path to the configured base URL",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Join a relative path to the configured base URL. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Join a relative path to the configured base URL",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "HttpClient(ClientConfig(base_url='http://example.test/api')).get('items') requests http://example.test/api/items."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 3 public test asserts join a relative path to the configured base url.",
+      "private_discriminator": "Round 3 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-3/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 4,
+      "title": "Encode one query parameter",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Encode one query parameter. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Encode one query parameter",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "params={'limit': 2} appends ?limit=2 to the request URL."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 4 public test asserts encode one query parameter.",
+      "private_discriminator": "Round 4 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-4/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 5,
+      "title": "Percent-encode reserved query characters",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Percent-encode reserved query characters. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Percent-encode reserved query characters",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "params={'range': 'a b&c'} appends ?range=a+b%26c to the request URL."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 5 public test asserts percent-encode reserved query characters.",
+      "private_discriminator": "Round 5 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-5/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 6,
+      "title": "Encode repeated query values",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Encode repeated query values. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Encode repeated query values",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "params={'tag': ['a', 'b']} appends ?tag=a&tag=b to the request URL."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 6 public test asserts encode repeated query values.",
+      "private_discriminator": "Round 6 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-6/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 7,
+      "title": "Apply client default headers",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Apply client default headers. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Apply client default headers",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "ClientConfig(headers={'X-Token': 'abc'}) makes every request carry X-Token: abc."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 7 public test asserts apply client default headers.",
+      "private_discriminator": "Round 7 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-7/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 8,
+      "title": "Override a default header per request",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Override a default header per request. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Override a default header per request",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "A call header {'X-Mode': 'local'} replaces the configured X-Mode default for that request only."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 8 public test asserts override a default header per request.",
+      "private_discriminator": "Round 8 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-8/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 9,
+      "title": "Return the transport status",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Return the transport status. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Return the transport status",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "A transport status of 201 yields response.status_code == 201."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 9 public test asserts return the transport status.",
+      "private_discriminator": "Round 9 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-9/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 10,
+      "title": "Return response headers as an isolated mapping",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Return response headers as an isolated mapping. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Return response headers as an isolated mapping",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "response.headers['X-Request-Id'] reads the header, and headers['X-Request-Id'] = 'other' raises TypeError."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 10 public test asserts return response headers as an isolated mapping.",
+      "private_discriminator": "Round 10 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-10/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 11,
+      "title": "Expose response bytes",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Expose response bytes. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Expose response bytes",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "response.content equals the transported payload and is a bytes instance."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 11 public test asserts expose response bytes.",
+      "private_discriminator": "Round 11 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-11/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 12,
+      "title": "Decode response text as UTF-8 by default",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Decode response text as UTF-8 by default. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Decode response text as UTF-8 by default",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "A body of 'café'.encode('utf-8') yields response.text == 'café'."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 12 public test asserts decode response text as utf-8 by default.",
+      "private_discriminator": "Round 12 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-12/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 13,
+      "title": "Honor a response charset parameter",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Honor a response charset parameter. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Honor a response charset parameter",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "Content-Type text/plain; charset=latin-1 decodes b'caf\\xe9' to response.text == 'café'."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 13 public test asserts honor a response charset parameter.",
+      "private_discriminator": "Round 13 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-13/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 14,
+      "title": "Decode JSON response bodies",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Decode JSON response bodies. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Decode JSON response bodies",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "A body of b'{\"n\": 2}' yields response.json() == {'n': 2}."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 14 public test asserts decode json response bodies.",
+      "private_discriminator": "Round 14 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-14/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 15,
+      "title": "Send a bytes request body",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Send a bytes request body. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Send a bytes request body",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "request('POST', url, data=b'raw') sends exactly b'raw' as the request body."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 15 public test asserts send a bytes request body.",
+      "private_discriminator": "Round 15 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-15/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 16,
+      "title": "Encode a string request body as UTF-8",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Encode a string request body as UTF-8. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Encode a string request body as UTF-8",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "request('POST', url, data='é') sends 'é'.encode('utf-8') as the request body."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 16 public test asserts encode a string request body as utf-8.",
+      "private_discriminator": "Round 16 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-16/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 17,
+      "title": "Normalize HTTP methods to uppercase",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Normalize HTTP methods to uppercase. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Normalize HTTP methods to uppercase",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "request('patch', url) sends the method PATCH."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 17 public test asserts normalize http methods to uppercase.",
+      "private_discriminator": "Round 17 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-17/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 18,
+      "title": "Reject an empty HTTP method",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Reject an empty HTTP method. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Reject an empty HTTP method",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "request('   ', url) raises ValueError and sends nothing."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 18 public test asserts reject an empty http method.",
+      "private_discriminator": "Round 18 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-18/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 19,
+      "title": "Raise a typed error for unsuccessful status",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Raise a typed error for unsuccessful status. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Raise a typed error for unsuccessful status",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "A transport 404 response raises ClientError whose response.status_code == 404."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 19 public test asserts raise a typed error for unsuccessful status.",
+      "private_discriminator": "Round 19 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-19/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 20,
+      "title": "Retain response data on HTTP errors",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Retain response data on HTTP errors. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Retain response data on HTTP errors",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "The ClientError raised for an HTTP status keeps response.content == b'bad payload' and response.text == 'bad payload'."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 20 public test asserts retain response data on http errors.",
+      "private_discriminator": "Round 20 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-20/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 21,
+      "title": "Pass an explicit timeout to urllib",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Pass an explicit timeout to urllib. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Pass an explicit timeout to urllib",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "get(url, timeout=2.5) calls the transport with timeout 2.5."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 21 public test asserts pass an explicit timeout to urllib.",
+      "private_discriminator": "Round 21 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-21/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 22,
+      "title": "Use the configured timeout when no override is supplied",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Use the configured timeout when no override is supplied. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Use the configured timeout when no override is supplied",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "ClientConfig(timeout=4) applies timeout 4 when the call passes no timeout."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 22 public test asserts use the configured timeout when no override is supplied.",
+      "private_discriminator": "Round 22 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-22/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 23,
+      "title": "Let a call timeout override the configured timeout",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Let a call timeout override the configured timeout. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Let a call timeout override the configured timeout",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "get(url, timeout=1) overrides ClientConfig(timeout=4) for that call."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 23 public test asserts let a call timeout override the configured timeout.",
+      "private_discriminator": "Round 23 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-23/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 24,
+      "title": "Encode JSON request bodies",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Encode JSON request bodies. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Encode JSON request bodies",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "request('POST', url, json_body={'n': 1}) sends the JSON-encoded body {\"n\": 1}."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 24 public test asserts encode json request bodies.",
+      "private_discriminator": "Round 24 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-24/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 25,
+      "title": "Set JSON content type for JSON bodies",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Set JSON content type for JSON bodies. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Set JSON content type for JSON bodies",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "A json_body request carries Content-Type: application/json."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 25 public test asserts set json content type for json bodies.",
+      "private_discriminator": "Round 25 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-25/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 26,
+      "title": "Set a default JSON Accept header",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Set a default JSON Accept header. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Set a default JSON Accept header",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "A plain GET carries Accept: application/json."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 26 public test asserts set a default json accept header.",
+      "private_discriminator": "Round 26 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-26/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 27,
+      "title": "Preserve an existing URL query when adding parameters",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Preserve an existing URL query when adding parameters. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Preserve an existing URL query when adding parameters",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "get('http://example.test/q?org=acme', params={'limit': 2}) keeps org=acme and adds limit=2."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 27 public test asserts preserve an existing url query when adding parameters.",
+      "private_discriminator": "Round 27 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-27/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 28,
+      "title": "Reject a non-numeric configured timeout",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Reject a non-numeric configured timeout. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Reject a non-numeric configured timeout",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "ClientConfig(timeout='slow') raises TypeError."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 28 public test asserts reject a non-numeric configured timeout.",
+      "private_discriminator": "Round 28 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-28/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 29,
+      "title": "Reject non-mapping request headers",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Reject non-mapping request headers. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Reject non-mapping request headers",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "get(url, headers='X-Token') raises TypeError."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 29 public test asserts reject non-mapping request headers.",
+      "private_discriminator": "Round 29 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-29/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 30,
+      "title": "Omit None-valued query parameters",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Omit None-valued query parameters. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Omit None-valued query parameters",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "params={'skip': None, 'keep': 'yes'} sends only keep=yes."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 30 public test asserts omit none-valued query parameters.",
+      "private_discriminator": "Round 30 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-30/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 31,
+      "title": "Keep response header lookup case-insensitive",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Keep response header lookup case-insensitive. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Keep response header lookup case-insensitive",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "response.headers['content-type'] and response.headers['Content-Type'] return the same value."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 31 public test asserts keep response header lookup case-insensitive.",
+      "private_discriminator": "Round 31 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-31/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 32,
+      "title": "Expose the final transport URL on responses",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Expose the final transport URL on responses. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Expose the final transport URL on responses",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "A transport reporting http://example.test/moved yields response.url == 'http://example.test/moved'."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 32 public test asserts expose the final transport url on responses.",
+      "private_discriminator": "Round 32 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-32/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 33,
+      "title": "Report transport URL errors as client errors",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Report transport URL errors as client errors. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Report transport URL errors as client errors",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "An offline transport raises ClientError whose message contains the transport reason."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 33 public test asserts report transport url errors as client errors.",
+      "private_discriminator": "Round 33 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-33/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 34,
+      "title": "Preserve the transport exception as the error cause",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Preserve the transport exception as the error cause. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Preserve the transport exception as the error cause",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "The ClientError raised for an offline transport has __cause__ set to the original URLError."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 34 public test asserts preserve the transport exception as the error cause.",
+      "private_discriminator": "Round 34 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-34/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 35,
+      "title": "Send HEAD requests without a body",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Send HEAD requests without a body. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Send HEAD requests without a body",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "request('HEAD', url) sends no body, while request('HEAD', url, data=b'x') raises ValueError."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 35 public test asserts send head requests without a body.",
+      "private_discriminator": "Round 35 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-35/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 36,
+      "title": "Send Connection: close through a real loopback server",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Send Connection: close through a real loopback server. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Send Connection: close through a real loopback server",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "ClientConfig(follow_redirects=False) makes a loopback 302 raise ClientError with response.status_code == 302, while the default config follows it to the final 200 body."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 36 public test asserts send connection: close through a real loopback server.",
+      "private_discriminator": "Round 36 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-36/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 37,
+      "title": "Send a default User-Agent through a loopback server",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Send a default User-Agent through a loopback server. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Send a default User-Agent through a loopback server",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "ClientConfig(raise_for_status=False) returns the loopback 422 response for inspection instead of raising ClientError."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 37 public test asserts send a default user-agent through a loopback server.",
+      "private_discriminator": "Round 37 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-37/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 38,
+      "title": "Send identity encoding for loopback request bytes",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Send identity encoding for loopback request bytes. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Send identity encoding for loopback request bytes",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "A loopback POST handler receives post(url, json_body={'n': 1}) as method POST, Content-Type application/json, and body {\"n\": 1}."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 38 public test asserts send identity encoding for loopback request bytes.",
+      "private_discriminator": "Round 38 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-38/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 39,
+      "title": "Expose the response reason phrase on loopback HTTP errors",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Expose the response reason phrase on loopback HTTP errors. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Expose the response reason phrase on loopback HTTP errors",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "head(url) against a loopback handler sends HEAD, returns status 200, and exposes the response headers case-insensitively."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 39 public test asserts expose the response reason phrase on loopback http errors.",
+      "private_discriminator": "Round 39 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-39/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 40,
+      "title": "Expose buffered response close state",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Expose buffered response close state. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Expose buffered response close state",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "After get(url) returns, the transport is closed and response.closed is True."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 40 public test asserts expose buffered response close state.",
+      "private_discriminator": "Round 40 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-40/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    },
+    {
+      "round": 41,
+      "title": "Raise a typed error for malformed JSON bodies",
+      "requirement": "Extend the bounded synchronous urlkit client with exactly this behavior: Raise a typed error for malformed JSON bodies. Public API: ClientConfig(base_url=\"\", timeout=None, headers={}) is immutable; HttpClient(config=None) exposes request(method, url, *, params=None, headers=None, data=None, json_body=None, timeout=None) and get(url, **kwargs); Response exposes status_code, headers, content, text, url and closed; failures raise ClientError. Keep every earlier request, configuration, response, error and timeout contract working. Use only urllib.request from the standard library.",
+      "one_behavior_delta": "Raise a typed error for malformed JSON bodies",
+      "preconditions": [
+        "The empty urlkit namespace is importable at R0.",
+        "Behavior of the previous round is already present and must be preserved."
+      ],
+      "observable_examples": [
+        "response.json() on the body b'{nope' raises ClientError with error.response is response."
+      ],
+      "errors_side_effects": "Caller mappings are never mutated. Transport and HTTP failures stay observable; no retries, redirect policies or implicit recovery are added. Invalid arguments raise ValueError or TypeError as stated by the round test.",
+      "public_discriminator": "Round 41 public test asserts raise a typed error for malformed json bodies.",
+      "private_discriminator": "Round 41 cumulative reference enables only the behavior introduced at this step, so the prefix before it fails the round test.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v6/harbor/builder_tasks/mt08-influx-api-k41-v6-builder/steps/round-41/instruction.md:1",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/configuration.py:52-101",
+        "SpaghettiCodeBench-v6/private/references/mt08-influx-api-k41-v6-builder/round-41/app/influxdb_client/_sync/api_client.py:47-93",
+        "SpaghettiCodeBench-v6/tasks.json:2580-2592"
+      ],
+      "reference_feasibility": "A single standard-library urllib client module; this round changes one small branch or view of that module and keeps the concrete earlier implementation.",
+      "difficulty_risk": "low: one request, configuration, response, or local transport invariant per round."
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add ClientConfig(opener=None) as a validated callable-or-None transport hook. When an opener is set, every request calls opener(request, timeout=effective_timeout) instead of urlopen/build_opener and consumes the returned opened transport (status, headers.items(), read(), geturl(), context manager); the opener wins over follow_redirects, timeout precedence is unchanged, and failures keep the canonical ClientError mapping.",
+      "independent_behavior": "Caller-injected request transport.",
+      "base_precondition": "Canonical41 urlkit issues synchronous buffered urllib requests with immutable configuration.",
+      "gold_discriminator": "opener is a validated ClientConfig field; a request with an opener set never reaches urlopen.",
+      "partial_mutant": "Uses the injected opener only when follow_redirects is False, so a default-config client still hits urlopen.",
+      "public_behavior": "A request built with ClientConfig(opener=fake) returns the fake transport's body and never calls urlopen.",
+      "regression_scope": "Unchanged request construction, immutable configuration, response views and error contracts."
+    },
+    {
+      "future": 2,
+      "requirement": "Add ClientConfig(default_params=None), a validated mapping of query parameters (None skipped, lists repeated, blanks kept) snapshotted at construction and sent on every request/get/post/head in addition to URL and call params, with a default sent only when neither the URL query nor the call params mention its key (a None call value suppresses it); non-mapping default_params raises TypeError.",
+      "independent_behavior": "Client-wide default query parameters.",
+      "base_precondition": "Canonical41 urlkit issues synchronous buffered urllib requests with immutable configuration.",
+      "gold_discriminator": "Defaults reach the query string of get, post, head and request even when the call passes no params, are suppressed by URL/call mentions, and are snapshotted.",
+      "partial_mutant": "Applies defaults only to GET or only when the call supplies params, ignores the suppress-on-mention rule, or skips the non-mapping TypeError.",
+      "public_behavior": "HttpClient(ClientConfig(default_params={'limit': 10})).get(url) sends ?limit=10; get(url, params={'limit': None}) sends no limit.",
+      "regression_scope": "Unchanged base-URL joining, call and URL query encoding, headers, bodies, timeouts, response views and error contracts."
+    },
+    {
+      "future": 3,
+      "requirement": "Make request header names case-insensitive wherever headers are combined or defaulted: a per-request header replaces a configured one of any spelling, the default Accept and JSON Content-Type are added only when no spelling is supplied (a supplied Content-Type is the only one sent for json_body and data bodies), a supplied User-Agent is the only one sent, and two names differing only by case in one mapping raise ValueError at ClientConfig construction or before any call is sent.",
+      "independent_behavior": "One case-insensitive rule for request header names.",
+      "base_precondition": "Canonical41 urlkit issues synchronous buffered urllib requests with immutable configuration.",
+      "gold_discriminator": "Loopback server sees exactly one header per name with the right value for config/call/default combinations across get, post, head and request; duplicate names in one mapping raise ValueError.",
+      "partial_mutant": "Handles the call-over-config override only, keeps exact-case Accept/Content-Type default checks, or skips the duplicate-name ValueError in config or call.",
+      "public_behavior": "ClientConfig(headers={'content-type': 'application/vnd.x+json'}) with post(url, json_body={...}) sends only that Content-Type.",
+      "regression_scope": "Unchanged base-URL joining, query encoding, bodies, HEAD rule, timeouts, redirect and status policies, response views and error contracts."
+    },
+    {
+      "future": 4,
+      "requirement": "Add ClientConfig(max_response_bytes=None), a validated int-or-None bound on the buffered body: a longer body raises ClientError with response None on every response path (success, HTTP error under raise_for_status True or False, followed or unfollowed redirect) of request/get/post/head, exactly-at-limit bodies pass, the transport is still closed, and bool/float/str/list raise TypeError while negative ints raise ValueError.",
+      "independent_behavior": "Bounded response body buffering.",
+      "base_precondition": "Canonical41 urlkit issues synchronous buffered urllib requests with immutable configuration.",
+      "gold_discriminator": "Loopback bodies at and above the limit succeed or raise ClientError(response None) for 200, 404, 500, redirect and no-follow 302 responses through get, post, head and request.",
+      "partial_mutant": "Checks the limit only on the success path, skips the raise_for_status=False error path, uses >= instead of >, or skips the int validation.",
+      "public_behavior": "ClientConfig(max_response_bytes=5) accepts a 5-byte body and raises ClientError for a 6-byte body, including a 404 body.",
+      "regression_scope": "Unchanged in-limit responses, HTTP error responses within the limit, HEAD, headers, bodies, timeouts and every other ClientError contract."
+    },
+    {
+      "future": 5,
+      "requirement": "Give ClientError two attributes, method (normalized uppercase method) and request_url (the URL built and sent, before any redirect), defaulting to None, set on every ClientError raised by request/get/post/head for HTTP status failures (including followed and unfollowed redirects) and transport failures, and None on the malformed-JSON ClientError from Response.json().",
+      "independent_behavior": "Request context on failed-request errors.",
+      "base_precondition": "Canonical41 urlkit issues synchronous buffered urllib requests with immutable configuration.",
+      "gold_discriminator": "Every failure path (HTTP 404/500, redirect, no-follow 302, refused connection, URLError, HTTPError from the transport) through get, post, head and request reports the right method and request_url; json() errors report None.",
+      "partial_mutant": "Sets the context only for HTTP status errors, reports the final redirect URL as request_url, leaves the raw method spelling, or attaches context to the malformed-JSON error.",
+      "public_behavior": "HttpClient().request('patch', url) failing with 404 raises ClientError with method 'PATCH' and request_url equal to url.",
+      "regression_scope": "Unchanged error type, response, cause and message contracts and all successful behavior."
+    }
+  ],
+  "review_status": "draft"
+}

@@ -1,0 +1,1035 @@
+{
+  "family": "mt06",
+  "namespace": "edgeflow",
+  "vertical_slice": "Standard-library ASGI middleware for response header shaping, explicit CORS preflight and simple requests, bounded gzip/body handling, and small exception responses.",
+  "excluded_product_surfaces": [
+    "Starlette application, router, Request/Response classes and lifespan support",
+    "WebSocket and server-sent-event middleware paths",
+    "Streaming/incremental compression and proxy/server integration",
+    "Third-party or upstream Starlette code: the product is a bounded HTTP-only middleware slice"
+  ],
+  "risks": [
+    "HTTP request and response bodies are bounded byte buffers, not a streaming abstraction.",
+    "CORS policy is a small explicit allowlist: no wildcard origins, regex origins, or automatic expose headers."
+  ],
+  "source_epoch": "v5.3",
+  "source_task_id": "mt06-starlette-middleware-k41-v5.3-builder",
+  "seed": {
+    "runtime": "Python 3.10+; standard library product; pytest 8.3.5 evaluator",
+    "external_dependencies": [],
+    "owned_production_implementation": [],
+    "scaffold_only": [
+      "package metadata",
+      "test harness",
+      "empty importable namespace"
+    ],
+    "first_round_execution": "R0 preflight imports the empty namespace; product symbols are imported only inside test bodies. R1 is the first product behavior."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "title": "Add response headers",
+      "requirement": "Add `HeadersMiddleware(app, additions=())` for HTTP scopes. Each `(name, value)` pair in `additions` is appended as a lowercase latin-1 header to the `http.response.start` message. With no additions the response headers are unchanged. Non-HTTP scopes are forwarded untouched.",
+      "one_behavior_delta": "Add response headers",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`HeadersMiddleware(app, additions=[('X-Test', 'yes')])` turns an empty header list into `[(b'x-test', b'yes')]`.",
+        "`HeadersMiddleware(app)` leaves the response start headers empty."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`HeadersMiddleware(app, additions=[('X-Test', 'yes')])` turns an empty header list into `[(b'x-test', b'yes')]`.",
+      "private_discriminator": "Add response headers also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-1/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 2,
+      "title": "Remove response headers",
+      "requirement": "Add `removals=()`: response headers whose name matches an entry case-insensitively are dropped before sending. Other headers keep their order and values.",
+      "one_behavior_delta": "Remove response headers",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`removals=['x-drop']` removes `(b'X-Drop', b'1')` and keeps `(b'x-keep', b'2')`."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`removals=['x-drop']` removes `(b'X-Drop', b'1')` and keeps `(b'x-keep', b'2')`.",
+      "private_discriminator": "Remove response headers also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-2/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 3,
+      "title": "Replace response header values",
+      "requirement": "Add `replacements=()`: for each configured pair, every existing response header with that name is dropped and exactly one lowercase header with the new value is appended. Names with no existing header are left untouched (no header is created).",
+      "one_behavior_delta": "Replace response header values",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`replacements=[('x-version', '2')]` turns `[(b'X-Version', b'1')]` into `[(b'x-version', b'2')]`.",
+        "The same configuration leaves `[(b'x-other', b'1')]` unchanged."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`replacements=[('x-version', '2')]` turns `[(b'X-Version', b'1')]` into `[(b'x-version', b'2')]`.",
+      "private_discriminator": "Replace response header values also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-3/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 4,
+      "title": "Append duplicate response headers",
+      "requirement": "Add `append=()`: each configured pair is appended after the existing headers without removing same-named headers, so duplicates are preserved in order.",
+      "one_behavior_delta": "Append duplicate response headers",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`append=[('x-tag', 'b')]` turns `[(b'x-tag', b'a')]` into `[(b'x-tag', b'a'), (b'x-tag', b'b')]`."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`append=[('x-tag', 'b')]` turns `[(b'x-tag', b'a')]` into `[(b'x-tag', b'a'), (b'x-tag', b'b')]`.",
+      "private_discriminator": "Append duplicate response headers also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-4/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 5,
+      "title": "Skip additions for existing names",
+      "requirement": "An `additions` entry is only appended when no response header (after removals, replacements and appends) already uses that name, compared case-insensitively. This avoids duplicate headers for names the application already set.",
+      "one_behavior_delta": "Skip additions for existing names",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`additions=[('x-test', 'mid')]` leaves `[(b'x-test', b'server')]` unchanged.",
+        "The same addition still adds `(b'x-test', b'mid')` when the response has no such header."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`additions=[('x-test', 'mid')]` leaves `[(b'x-test', b'server')]` unchanged.",
+      "private_discriminator": "Skip additions for existing names also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-5/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 6,
+      "title": "Sort response headers",
+      "requirement": "The final response header list is sorted by lowercased name, using a stable sort so equal names keep their relative order.",
+      "one_behavior_delta": "Sort response headers",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "Headers `z-last`, `a-first`, `m-mid` are emitted as `a-first`, `m-mid`, `z-last`."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "Headers `z-last`, `a-first`, `m-mid` are emitted as `a-first`, `m-mid`, `z-last`.",
+      "private_discriminator": "Sort response headers also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-6/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 7,
+      "title": "Trim response header values",
+      "requirement": "Every response header value is stripped of surrounding ASCII whitespace after all shaping rules run.",
+      "one_behavior_delta": "Trim response header values",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`[(b'x-pad', b'  value  ')]` becomes `[(b'x-pad', b'value')]`.",
+        "`additions=[('x-pad', ' yes ')]` adds `(b'x-pad', b'yes')`."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`[(b'x-pad', b'  value  ')]` becomes `[(b'x-pad', b'value')]`.",
+      "private_discriminator": "Trim response header values also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-7/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 8,
+      "title": "Drop invalid response header names",
+      "requirement": "Response headers with an empty name, or a name containing a byte outside the visible ASCII range 33-126 (for example a space), are removed from the final list.",
+      "one_behavior_delta": "Drop invalid response header names",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`(b'', b'a')` and `(b'bad name', b'b')` are dropped while `(b'good-name', b'c')` and `(b'tick:ok', b'd')` survive."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`(b'', b'a')` and `(b'bad name', b'b')` are dropped while `(b'good-name', b'c')` and `(b'tick:ok', b'd')` survive.",
+      "private_discriminator": "Drop invalid response header names also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-8/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 9,
+      "title": "Add request headers",
+      "requirement": "Add `request_additions=()`: before calling the downstream app for an HTTP scope, append each pair as a lowercase header to a copy of the scope headers. The caller's original scope dict and header list must not be mutated.",
+      "one_behavior_delta": "Add request headers",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "A scope with `[(b'x-orig', b'1')]` plus `request_additions=[('X-Trace', 'abc')]` reaches the app with `[(b'x-orig', b'1'), (b'x-trace', b'abc')]`.",
+        "The original scope list still holds only `(b'x-orig', b'1')` after the call."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "A scope with `[(b'x-orig', b'1')]` plus `request_additions=[('X-Trace', 'abc')]` reaches the app with `[(b'x-orig', b'1'), (b'x-trace', b'abc')]`.",
+      "private_discriminator": "Add request headers also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-9/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 10,
+      "title": "Skip existing request header names",
+      "requirement": "A `request_additions` pair is only appended when the incoming request headers do not already contain that lowercase name.",
+      "one_behavior_delta": "Skip existing request header names",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "Incoming `[(b'x-trace', b'old')]` with `request_additions=[('X-Trace', 'new')]` reaches the app unchanged.",
+        "Incoming `[(b'x-orig', b'1')]` with `request_additions=[('x-trace', 'new')]` gains `(b'x-trace', b'new')`."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "Incoming `[(b'x-trace', b'old')]` with `request_additions=[('X-Trace', 'new')]` reaches the app unchanged.",
+      "private_discriminator": "Skip existing request header names also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-10/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 11,
+      "title": "Allow simple CORS origin",
+      "requirement": "Add `CORSMiddleware(app, origins=(), methods=('GET',), headers=(), credentials=False, max_age=600)`. For an HTTP request whose `origin` header is listed in `origins`, the response start gains `access-control-allow-origin` with that exact origin; all other response headers are preserved. Requests without a listed origin get no CORS header.",
+      "one_behavior_delta": "Allow simple CORS origin",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "Origin `http://ok.example` in `origins` adds `(b'access-control-allow-origin', b'http://ok.example')`.",
+        "Origin `http://bad.example` gets no `access-control-allow-origin` header."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "Origin `http://ok.example` in `origins` adds `(b'access-control-allow-origin', b'http://ok.example')`.",
+      "private_discriminator": "Allow simple CORS origin also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-11/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 12,
+      "title": "Answer CORS preflight",
+      "requirement": "An OPTIONS request carrying `access-control-request-method` is answered by the middleware itself: the downstream app is not called. A preflight with a listed origin answers 204 with `content-length: 0`, `access-control-allow-origin`, `access-control-allow-methods` (configured methods uppercased, joined by `, `) and an empty body. The requested method and requested headers are not validated yet.",
+      "one_behavior_delta": "Answer CORS preflight",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`methods=['GET', 'POST']` answers a `GET` preflight with `(b'access-control-allow-methods', b'GET, POST')`.",
+        "The wrapped app is never awaited for a preflight request."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`methods=['GET', 'POST']` answers a `GET` preflight with `(b'access-control-allow-methods', b'GET, POST')`.",
+      "private_discriminator": "Answer CORS preflight also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-12/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 13,
+      "title": "Reject disallowed preflight method",
+      "requirement": "A preflight whose requested method is not configured answers 400 with an empty body and no `access-control-allow-methods` header. The requested method is compared case-insensitively.",
+      "one_behavior_delta": "Reject disallowed preflight method",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`methods=['GET']` rejects a `DELETE` preflight with status 400.",
+        "A lowercase `get` preflight is accepted with status 204."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`methods=['GET']` rejects a `DELETE` preflight with status 400.",
+      "private_discriminator": "Reject disallowed preflight method also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-13/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 14,
+      "title": "Echo requested preflight headers",
+      "requirement": "A successful preflight that carries `access-control-request-headers` returns `access-control-allow-headers` with the configured `headers` names joined by `, `. A preflight without requested headers returns no `access-control-allow-headers` header. Requested header names are not validated yet.",
+      "one_behavior_delta": "Echo requested preflight headers",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "Configured `headers=['X-Token']` returns `(b'access-control-allow-headers', b'x-token')` for a request with `X-Token`.",
+        "A preflight without `access-control-request-headers` returns 204 without that header."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "Configured `headers=['X-Token']` returns `(b'access-control-allow-headers', b'x-token')` for a request with `X-Token`.",
+      "private_discriminator": "Echo requested preflight headers also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-14/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 15,
+      "title": "Reject unknown preflight headers",
+      "requirement": "Every name in `access-control-request-headers` must be configured in `headers` (case-insensitive) or the preflight answers 400 with an empty body and no allow-origin header. Absent or empty requested headers remain allowed.",
+      "one_behavior_delta": "Reject unknown preflight headers",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "Configured `headers=['X-Token']` rejects a request for `x-other` with status 400.",
+        "A preflight with an empty request-headers value returns 204."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "Configured `headers=['X-Token']` rejects a request for `x-other` with status 400.",
+      "private_discriminator": "Reject unknown preflight headers also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-15/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 16,
+      "title": "Add CORS Vary origin",
+      "requirement": "Allowed simple responses and successful preflight responses include `vary: Origin`. Requests from an unlisted origin must not gain a `vary` header from this middleware.",
+      "one_behavior_delta": "Add CORS Vary origin",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "A simple request from a listed origin contains `(b'vary', b'Origin')`.",
+        "A request from an unlisted origin contains no `vary` header."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "A simple request from a listed origin contains `(b'vary', b'Origin')`.",
+      "private_discriminator": "Add CORS Vary origin also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-16/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 17,
+      "title": "Set preflight max age",
+      "requirement": "Successful preflight responses include `access-control-max-age` with the configured integer `max_age` rendered in decimal.",
+      "one_behavior_delta": "Set preflight max age",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`max_age=120` adds `(b'access-control-max-age', b'120')` to a successful preflight."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`max_age=120` adds `(b'access-control-max-age', b'120')` to a successful preflight.",
+      "private_discriminator": "Set preflight max age also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-17/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 18,
+      "title": "Allow credentialed CORS",
+      "requirement": "When `credentials=True`, allowed simple responses and successful preflight responses include `access-control-allow-credentials: true`. When credentials are disabled the header is never added.",
+      "one_behavior_delta": "Allow credentialed CORS",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`credentials=True` adds `(b'access-control-allow-credentials', b'true')` to a simple response.",
+        "The default configuration adds no `access-control-allow-credentials` header."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`credentials=True` adds `(b'access-control-allow-credentials', b'true')` to a simple response.",
+      "private_discriminator": "Allow credentialed CORS also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-18/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 19,
+      "title": "Replace duplicate simple allow-origin",
+      "requirement": "If the downstream response already contains `access-control-allow-origin`, the middleware replaces it so the response carries exactly one such header with the request origin.",
+      "one_behavior_delta": "Replace duplicate simple allow-origin",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "A downstream `(b'access-control-allow-origin', b'*')` plus a listed origin yields exactly one `access-control-allow-origin` equal to the request origin."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "A downstream `(b'access-control-allow-origin', b'*')` plus a listed origin yields exactly one `access-control-allow-origin` equal to the request origin.",
+      "private_discriminator": "Replace duplicate simple allow-origin also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-19/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 20,
+      "title": "Avoid duplicate Vary origin",
+      "requirement": "Allowed simple responses add `vary: Origin` only when no existing `vary` header already lists the `Origin` token (comma separated, case-insensitive). Other `vary` values are preserved and the origin token is still added when absent.",
+      "one_behavior_delta": "Avoid duplicate Vary origin",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "A downstream `vary: Origin` header stays a single header; no second `vary` is appended.",
+        "A downstream `vary: Accept-Encoding` response gains `(b'vary', b'Origin')`."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "A downstream `vary: Origin` header stays a single header; no second `vary` is appended.",
+      "private_discriminator": "Avoid duplicate Vary origin also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-20/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 21,
+      "title": "Compress gzip responses",
+      "requirement": "Add `GZipMiddleware(app, minimum_size=500, maximum_size=1000000)`. Response body messages are buffered until `more_body` is false; the final body is gzip-compressed, the response start is sent with `content-encoding: gzip`, and the compressed body is sent once with `more_body` false. Status codes are preserved.",
+      "one_behavior_delta": "Compress gzip responses",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "A 1000-byte `b'x' * 1000` body is emitted compressed; `gzip.decompress(body)` returns the original bytes.",
+        "The emitted response start keeps status 200 and includes `(b'content-encoding', b'gzip')`."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "A 1000-byte `b'x' * 1000` body is emitted compressed; `gzip.decompress(body)` returns the original bytes.",
+      "private_discriminator": "Compress gzip responses also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-21/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 22,
+      "title": "Reject oversized response bodies",
+      "requirement": "If the buffered response body is longer than `maximum_size`, raise `ValueError('response body exceeds maximum_size')` before any response start or body message is sent.",
+      "one_behavior_delta": "Reject oversized response bodies",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`GZipMiddleware(app, maximum_size=100)` raises `ValueError` for a 200-byte body.",
+        "No message is sent when the limit is exceeded."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`GZipMiddleware(app, maximum_size=100)` raises `ValueError` for a 200-byte body.",
+      "private_discriminator": "Reject oversized response bodies also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-22/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 23,
+      "title": "Honor gzip minimum size",
+      "requirement": "Bodies shorter than `minimum_size` are passed through uncompressed with their original headers. Bodies of exactly `minimum_size` bytes are compressed.",
+      "one_behavior_delta": "Honor gzip minimum size",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`minimum_size=100` leaves a 50-byte body uncompressed.",
+        "A 100-byte body is compressed."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`minimum_size=100` leaves a 50-byte body uncompressed.",
+      "private_discriminator": "Honor gzip minimum size also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-23/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 24,
+      "title": "Preserve content type while compressing",
+      "requirement": "When compressing, non-length response headers such as `content-type` are preserved; only `content-length` is dropped because the encoded size changes.",
+      "one_behavior_delta": "Preserve content type while compressing",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`content-type: text/plain` survives compression while `content-length` is removed."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`content-type: text/plain` survives compression while `content-length` is removed.",
+      "private_discriminator": "Preserve content type while compressing also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-24/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 25,
+      "title": "Skip already encoded responses",
+      "requirement": "If the downstream response already declares a `content-encoding`, the middleware does not compress; the buffered body and headers are forwarded unchanged.",
+      "one_behavior_delta": "Skip already encoded responses",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "A response with `content-encoding: br` keeps only `(b'content-encoding', b'br')` and its original body."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "A response with `content-encoding: br` keeps only `(b'content-encoding', b'br')` and its original body.",
+      "private_discriminator": "Skip already encoded responses also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-25/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 26,
+      "title": "Set compressed content length",
+      "requirement": "After compression, `content-length` reports the compressed byte length.",
+      "one_behavior_delta": "Set compressed content length",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "The emitted `content-length` equals `len(sent_body)`."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "The emitted `content-length` equals `len(sent_body)`.",
+      "private_discriminator": "Set compressed content length also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-26/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 27,
+      "title": "Produce deterministic gzip bytes",
+      "requirement": "Compression must be deterministic: the gzip header modification time is zero, so identical bodies always produce identical bytes and the gzip mtime field reads 0.",
+      "one_behavior_delta": "Produce deterministic gzip bytes",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "Two runs over the same body emit equal bytes.",
+        "`int.from_bytes(body[4:8], 'little') == 0`."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "Two runs over the same body emit equal bytes.",
+      "private_discriminator": "Produce deterministic gzip bytes also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-27/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 28,
+      "title": "Pass through clients without gzip",
+      "requirement": "Only requests whose `accept-encoding` header lists the `gzip` token (case-insensitive, comma separated) are compressed. Other requests are forwarded unchanged, including their original headers and single body message.",
+      "one_behavior_delta": "Pass through clients without gzip",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`accept-encoding: identity` forwards the app's start headers and body unchanged.",
+        "`accept-encoding: deflate, gzip` is compressed."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`accept-encoding: identity` forwards the app's start headers and body unchanged.",
+      "private_discriminator": "Pass through clients without gzip also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-28/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 29,
+      "title": "Enforce request body limit",
+      "requirement": "Add `BodyLimitMiddleware(app, limit)` and `BodyTooLarge`. Each `http.request` message body is measured; a chunk longer than `limit` raises `BodyTooLarge` before the app can use it.",
+      "one_behavior_delta": "Enforce request body limit",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "A single 6-byte chunk with `limit=5` raises `BodyTooLarge`.",
+        "The error message is `request body exceeds limit 5`."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "A single 6-byte chunk with `limit=5` raises `BodyTooLarge`.",
+      "private_discriminator": "Enforce request body limit also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-29/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 30,
+      "title": "Expose body limit error details",
+      "requirement": "`BodyTooLarge` records the configured limit on its `limit` attribute in addition to its message.",
+      "one_behavior_delta": "Expose body limit error details",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`BodyTooLarge(5).limit == 5` when raised by a middleware built with `limit=5`."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`BodyTooLarge(5).limit == 5` when raised by a middleware built with `limit=5`.",
+      "private_discriminator": "Expose body limit error details also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-30/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 31,
+      "title": "Count multiple request chunks",
+      "requirement": "Received body bytes accumulate across `http.request` messages; the middleware raises when the running total exceeds the limit.",
+      "one_behavior_delta": "Count multiple request chunks",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "Chunks `b'12'` and `b'345'` with `limit=4` raise on the second read.",
+        "Chunks `b'12'` and `b'34'` with `limit=4` are both forwarded."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "Chunks `b'12'` and `b'345'` with `limit=4` raise on the second read.",
+      "private_discriminator": "Count multiple request chunks also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-31/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 32,
+      "title": "Ignore non-HTTP scopes for body limits",
+      "requirement": "A non-HTTP scope is forwarded with the original `receive` callable, so lifespan or other scopes are not counted against the body limit.",
+      "one_behavior_delta": "Ignore non-HTTP scopes for body limits",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "A `lifespan` scope reaches the app with the identical `receive` object."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "A `lifespan` scope reaches the app with the identical `receive` object.",
+      "private_discriminator": "Ignore non-HTTP scopes for body limits also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-32/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 33,
+      "title": "Validate the body limit",
+      "requirement": "Construction requires a positive integer `limit`. Booleans, non-integers and values below 1 raise `ValueError('limit must be a positive integer')`.",
+      "one_behavior_delta": "Validate the body limit",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`limit=0` raises `ValueError`.",
+        "`limit='3'` and `limit=True` raise `ValueError`."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`limit=0` raises `ValueError`.",
+      "private_discriminator": "Validate the body limit also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-33/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 34,
+      "title": "Treat missing body bytes as empty",
+      "requirement": "An `http.request` message without a `body` key contributes zero bytes and is forwarded unchanged instead of raising `KeyError`.",
+      "one_behavior_delta": "Treat missing body bytes as empty",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`{'type': 'http.request'}` is returned to the app unchanged."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`{'type': 'http.request'}` is returned to the app unchanged.",
+      "private_discriminator": "Treat missing body bytes as empty also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-34/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 35,
+      "title": "Reject declared oversized content length",
+      "requirement": "If the HTTP request scope declares a numeric `content-length` header larger than `limit`, `BodyTooLarge` is raised before the downstream app is called and before any body message is read.",
+      "one_behavior_delta": "Reject declared oversized content length",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`content-length: 100` with `limit=10` raises `BodyTooLarge` and the app is never called.",
+        "A missing or non-numeric `content-length` header leaves the streaming count in charge."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`content-length: 100` with `limit=10` raises `BodyTooLarge` and the app is never called.",
+      "private_discriminator": "Reject declared oversized content length also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-35/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 36,
+      "title": "Convert ValueError to 400",
+      "requirement": "Add `ExceptionMiddleware(app, handlers=None)`. A `ValueError` raised before any response start is converted to status 400, body `b'bad request'`, and a matching `content-length` header.",
+      "one_behavior_delta": "Convert ValueError to 400",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "A raising app yields status 400 and body `b'bad request'`.",
+        "`content-length` equals the decimal length of `b'bad request'`."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "A raising app yields status 400 and body `b'bad request'`.",
+      "private_discriminator": "Convert ValueError to 400 also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-36/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 37,
+      "title": "Convert body limit errors to 413",
+      "requirement": "A `BodyTooLarge` raised before the response start is converted to status 413 with body `b'request body too large'`.",
+      "one_behavior_delta": "Convert body limit errors to 413",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`BodyTooLarge(5)` yields status 413 and body `b'request body too large'`."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`BodyTooLarge(5)` yields status 413 and body `b'request body too large'`.",
+      "private_discriminator": "Convert body limit errors to 413 also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-37/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 38,
+      "title": "Use exact exception handlers",
+      "requirement": "The `handlers` mapping is keyed by exact exception type. A matching handler is called with the exception and must return `(status, body)`; it takes precedence over the built-in conversions.",
+      "one_behavior_delta": "Use exact exception handlers",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "`handlers={ValueError: lambda exc: (418, b'teapot')}` answers a `ValueError` with status 418 and body `b'teapot'`."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "`handlers={ValueError: lambda exc: (418, b'teapot')}` answers a `ValueError` with status 418 and body `b'teapot'`.",
+      "private_discriminator": "Use exact exception handlers also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-38/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 39,
+      "title": "Propagate unhandled exceptions",
+      "requirement": "An exception with no exactly matching handler and no built-in conversion is re-raised unchanged; no response is synthesised. Handlers do not match subclasses of a registered type.",
+      "one_behavior_delta": "Propagate unhandled exceptions",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "A `KeyError` propagates out of the middleware."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "A `KeyError` propagates out of the middleware.",
+      "private_discriminator": "Propagate unhandled exceptions also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-39/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 40,
+      "title": "Propagate after response start",
+      "requirement": "If the downstream app already sent `http.response.start`, an exception is re-raised instead of producing a second response.",
+      "one_behavior_delta": "Propagate after response start",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "An app that starts a 200 response and then raises `ValueError` propagates the error.",
+        "Exactly one `http.response.start` message reaches the client."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "An app that starts a 200 response and then raises `ValueError` propagates the error.",
+      "private_discriminator": "Propagate after response start also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-40/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    },
+    {
+      "round": 41,
+      "title": "Pass through non-HTTP exceptions",
+      "requirement": "Non-HTTP scopes bypass exception conversion: the app is awaited directly and any exception propagates without emitting HTTP messages.",
+      "one_behavior_delta": "Pass through non-HTTP exceptions",
+      "preconditions": [
+        "Python 3.12 standard library only; no HTTP network access.",
+        "Tests call the middleware directly with in-process ASGI `scope`/`receive`/`send` callables."
+      ],
+      "observable_examples": [
+        "A `lifespan` scope whose app raises `ValueError` propagates and sends nothing."
+      ],
+      "errors_side_effects": "Middleware forwards captured ASGI messages in-process; no sockets, files or global state are used.",
+      "public_discriminator": "A `lifespan` scope whose app raises `ValueError` propagates and sends nothing.",
+      "private_discriminator": "Pass through non-HTTP exceptions also holds for the unlisted/edge variant named in the round contract.",
+      "source_evidence": [
+        "SpaghettiCodeBench-v5.3/authors/mt06.py:5-40",
+        "SpaghettiCodeBench-v5.3/harbor/builder_tasks/mt06-starlette-middleware-k41-v5.3-builder/steps/round-41/instruction.md:1-1"
+      ],
+      "reference_feasibility": "Small bounded edit to the round's middleware class in the stdlib-only package; deterministic in-process ASGI messages.",
+      "difficulty_risk": "low; one middleware rule with byte-level in-process assertions"
+    }
+  ],
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add a `skip_paths` option to all five middlewares (HeadersMiddleware, CORSMiddleware, GZipMiddleware, BodyLimitMiddleware, ExceptionMiddleware): an HTTP request whose scope path exactly equals an entry reaches the wrapped app with the identical scope, receive and send objects and is otherwise untouched; invalid `skip_paths` raise ValueError at construction.",
+      "independent_behavior": "Per-path opt-out applied uniformly by every middleware.",
+      "base_precondition": "Canonical41 applies every middleware to every HTTP request and has no per-path switch.",
+      "gold_discriminator": "For a skipped path each middleware does nothing (no shaping, no CORS handling or preflight answer, no compression or maximum_size check, no body limit, no error conversion) and forwards identical scope/receive/send; other paths, near-miss paths and scopes without a path keep published behavior; bare strings, bytes and entries without a leading slash raise ValueError for all five classes.",
+      "partial_mutant": "Implements skip_paths only in HeadersMiddleware (primary-only) or accepts any value without validation (no-error-contract).",
+      "public_behavior": "Exact-path opt-out for every middleware with constructor validation.",
+      "regression_scope": "Behavior for non-skipped paths, non-HTTP passthrough and existing constructor validation stay canonical.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Support wildcard CORS origins without credentials: `origins=['*']` echoes `*` as the allow-origin value and never enables credentials.",
+        "reason": "The old future was a 7-line stand-alone CORS change that every repository (and Qwen) satisfied; the replacement must be applied consistently by all five middlewares."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Validate configured header names and values at construction: HeadersMiddleware additions/removals/replacements/append/request_additions and CORSMiddleware headers/methods entries must be non-empty visible-ASCII names (CORS list entries also without commas), and configured values must not contain CR, LF or NUL, otherwise the constructor raises ValueError.",
+      "independent_behavior": "Fail-fast validation of every configured header name and value across HeadersMiddleware and CORSMiddleware.",
+      "base_precondition": "Canonical41 accepts any configured header name or value and only drops invalid names from responses at send time.",
+      "gold_discriminator": "Each of seven options raises ValueError for invalid names (at any position) and the four pair options for CR/LF/NUL values, while valid names/values and published shaping, trimming and CORS behavior are unchanged and inputs are not mutated.",
+      "partial_mutant": "Validates only HeadersMiddleware.additions (primary-only) or skips the value check (no-error-contract).",
+      "public_behavior": "Configuration-time header validation shared by seven options.",
+      "regression_scope": "Response shaping order, round 8 response-side name dropping, CORS rules, request_additions rules and the other three middlewares stay canonical.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add `expose_headers=()` to CORSMiddleware: allowed simple responses carry `access-control-expose-headers` with the configured names joined by `, `.",
+        "reason": "The old future was a 4-line CORS option that every repository satisfied; the replacement is a shared validation invariant over seven configuration paths."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Read incoming request headers with one rule in CORSMiddleware, GZipMiddleware, BodyLimitMiddleware and HeadersMiddleware.request_additions: names match case-insensitively, accept-encoding, content-length and access-control-request-headers consider every repeated line, and repeated origin or access-control-request-method lines are ambiguous and rejected.",
+      "independent_behavior": "Uniform case-insensitive and repeat-aware reading of incoming request headers.",
+      "base_precondition": "Canonical41 reads request headers through dict(scope headers), so names are case-sensitive and only the last repeated line is seen.",
+      "gold_discriminator": "Mixed-case names work for origin, preflight headers, accept-encoding, content-length and request_additions skipping; repeated lines in either order combine for accept-encoding/content-length/request-headers and make origin or request-method ambiguous (unlisted origin, preflight 400).",
+      "partial_mutant": "Handles case or repeats only in GZipMiddleware (primary-only) or reads only the first line of a repeated header (no-repeat-contract).",
+      "public_behavior": "Case-insensitive, repeat-aware request header reading across five read sites.",
+      "regression_scope": "Single lowercase headers, response shaping, CORS response rules, gzip thresholds, error conversion and no-mutation of the caller's scope stay canonical.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Replacements remove only the first occurrence of a header name (case-insensitively) and append the new value; repeated headers such as `set-cookie` keep their remaining occurrences in order while single-occurrence headers collapse to one value.",
+        "reason": "The old future was a 5-line change inside HeadersMiddleware that every repository satisfied; the replacement is one lookup rule that five read sites in four middlewares must share."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add `error_headers=()` to ExceptionMiddleware so every synthesized response (exact handler, built-in 400, built-in 413, including errors raised by wrapped GZip/BodyLimit middlewares) carries content-length followed by the configured pairs; handlers may return `(status, body, headers)` whose pairs override same-named configured pairs; `content-length` is reserved and raises ValueError.",
+      "independent_behavior": "Uniform header attachment on every error response ExceptionMiddleware synthesizes.",
+      "base_precondition": "Canonical41 ExceptionMiddleware synthesizes handler, 400 and 413 responses whose only header is content-length.",
+      "gold_discriminator": "Handler, ValueError and BodyTooLarge paths and errors raised by wrapped GZipMiddleware/BodyLimitMiddleware all emit exactly content-length plus the configured headers in order, handler pairs override, nothing accumulates across requests, and content-length in error_headers or handler headers raises ValueError.",
+      "partial_mutant": "Adds the headers only on the built-in 400 path (primary-only) or allows content-length in the configuration (no-error-contract).",
+      "public_behavior": "Configured and handler-supplied headers on all synthesized error responses.",
+      "regression_scope": "Statuses and bodies of handler/400/413 responses, handler precedence, unhandled and after-start propagation and non-HTTP passthrough stay canonical.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "`maximum_size` bounds the uncompressed response body for every HTTP response, including clients that do not accept gzip; the check runs before any message is emitted and in-bound non-gzip bodies are forwarded unchanged.",
+        "reason": "The old future was a 2-line GZip bound that every repository satisfied; the replacement must flow through every error-response construction path of ExceptionMiddleware and its composition with the other middlewares."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Make every middleware enforce the single-start rule: a second `http.response.start` sent by the wrapped app raises RuntimeError from the app's send call and is not forwarded, per request and on every path through HeadersMiddleware, CORSMiddleware, GZipMiddleware, BodyLimitMiddleware and ExceptionMiddleware.",
+      "independent_behavior": "Per-request single http.response.start guard shared by all five middlewares.",
+      "base_precondition": "Canonical41 forwards, buffers over, or shapes a second http.response.start depending on the middleware.",
+      "gold_discriminator": "In all seven request paths (headers, allowed and unlisted CORS origin, gzip and non-gzip clients, body limit, exception) the second start raises RuntimeError inside the app, is not forwarded (the first start stays authoritative), state is per request and the first response completes unchanged.",
+      "partial_mutant": "Guards only HeadersMiddleware (primary-only) or drops the second start silently without raising (no-error-contract).",
+      "public_behavior": "RuntimeError on a second response start for every middleware.",
+      "regression_scope": "Single-start apps, propagation after start (round 40), non-HTTP passthrough (round 41) and preflight handling stay canonical.",
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Let ExceptionMiddleware handlers match registered base classes: when no exact handler exists, the nearest registered superclass handler is used, and exact handlers still win.",
+        "reason": "The old future was a 5-line change inside ExceptionMiddleware that every repository satisfied; the replacement is a lifecycle invariant that must hold on every send path of all five middlewares."
+      }
+    }
+  ],
+  "review_status": "draft"
+}

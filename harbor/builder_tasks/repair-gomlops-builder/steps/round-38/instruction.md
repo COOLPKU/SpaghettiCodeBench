@@ -1,0 +1,1 @@
+Add `Query.Limit int`. QueryRuns applies tags, metric range, and parameter range with AND semantics in stored order, then truncates matches to Limit; zero means unlimited and negative Limit errors.

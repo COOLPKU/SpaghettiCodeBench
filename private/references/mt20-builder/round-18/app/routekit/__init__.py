@@ -1,0 +1,109 @@
+import inspect
+import importlib
+from dataclasses import dataclass
+from types import SimpleNamespace
+
+def resolve_operation_id(operation):
+    value = getattr(operation, 'operation_id', None)
+    if not isinstance(value, str) or not value:
+        raise ValueError('operation_id must be a nonempty string')
+    return value
+
+def qualify_operation_id(operation):
+    value = resolve_operation_id(operation)
+    controller = getattr(operation, 'router_controller', None)
+    return f'{controller}.{value}' if isinstance(controller, str) and controller and ('.' not in value) else value
+
+def split_operation_id(identifier):
+    if not isinstance(identifier, str) or '.' not in identifier:
+        raise ValueError('operation id must include module and attribute')
+    (module, attribute) = identifier.rsplit('.', 1)
+    if not module or not attribute:
+        raise ValueError('operation id must include module and attribute')
+    return (module, attribute)
+
+def module_from_fixtures(name, modules):
+    try:
+        return modules[name]
+    except KeyError:
+        raise ModuleNotFoundError(name) from None
+
+def attribute_from_module(module, name):
+    try:
+        return getattr(module, name)
+    except AttributeError:
+        raise LookupError(name) from None
+
+def resolve_from_fixtures(operation, modules):
+    (module_name, attribute) = split_operation_id(qualify_operation_id(operation))
+    return attribute_from_module(module_from_fixtures(module_name, modules), attribute)
+
+def resolve_callable(operation, modules):
+    value = resolve_from_fixtures(operation, modules)
+    if not callable(value):
+        raise TypeError(f'{qualify_operation_id(operation)!r} is not callable')
+    return value
+
+def resolve_many(operations, modules):
+    return [resolve_callable(operation, modules) for operation in operations]
+
+def resolve_standard_module(name):
+    if name not in {'math', 'statistics', 'operator'}:
+        raise ModuleNotFoundError(name)
+    return importlib.import_module(name)
+
+def resolve_operation(operation, modules=None):
+    name = qualify_operation_id(operation)
+    (module_name, attribute) = split_operation_id(name)
+    module = module_from_fixtures(module_name, modules) if modules is not None and module_name in modules else resolve_standard_module(module_name)
+    value = attribute_from_module(module, attribute)
+    if not callable(value):
+        raise TypeError(f'{name!r} is not callable')
+    return value
+
+class OperationRegistry:
+
+    def __init__(self):
+        self._operations = {}
+
+    def register(self, operation_id, function):
+        if not isinstance(operation_id, str) or not operation_id or (not callable(function)):
+            raise ValueError('registration requires an id and callable')
+        if operation_id in self._operations:
+            raise ValueError(f'duplicate operation id: {operation_id}')
+        self._operations[operation_id] = function
+
+    def resolve(self, operation_id):
+        try:
+            return self._operations[operation_id]
+        except KeyError:
+            raise LookupError(operation_id) from None
+
+    def operation(self, operation_id):
+
+        def decorate(function):
+            self.register(operation_id, function)
+            return function
+        return decorate
+
+    def register_module(self, module_name, module):
+        added = []
+        for (name, value) in vars(module).items():
+            if not name.startswith('_') and callable(value):
+                operation_id = f'{module_name}.{name}'
+                self.register(operation_id, value)
+                added.append(operation_id)
+        return tuple(added)
+
+    @property
+    def operation_ids(self):
+        return tuple(sorted(self._operations))
+
+    def unregister(self, operation_id):
+        try:
+            return self._operations.pop(operation_id)
+        except KeyError:
+            raise LookupError(operation_id) from None
+
+    def resolve_operation(self, operation):
+        return self.resolve(qualify_operation_id(operation))

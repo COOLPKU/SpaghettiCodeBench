@@ -1,0 +1,212 @@
+import hashlib
+import re
+import sqlite3
+
+def temp_table_name(source):
+    if not isinstance(source, str) or not source:
+        raise ValueError("source table name must be a non-empty string")
+    prefix = "_sqlitebatch_tmp_"
+    candidate = prefix + source
+    if len(candidate) <= 50:
+        return candidate
+    digest = hashlib.sha1(source.encode("utf-8")).hexdigest()[:8]
+    room = 50 - len(prefix) - 1 - len(digest)
+    return prefix + source[:room] + "_" + digest
+
+
+class CommandError(Exception):
+    """Raised when a batch rebuild request is invalid."""
+
+
+def validate_temp_name(source, temp):
+    if not temp:
+        raise CommandError("batch temporary table name cannot be empty")
+    if temp == source:
+        raise CommandError("batch temporary table name must differ from the source table name")
+    if len(temp) > 50:
+        raise CommandError("batch temporary table name cannot exceed 50 characters")
+    return temp
+
+
+class Plan:
+    def __init__(self, connection, table, *, copy_from=None, reorder=()):
+        self.connection = connection
+        self.table = table
+        self.final_name = table
+        validate_copy_from(table, None, copy_from)
+        self.temp_name = validate_temp_name(table, temp_table_name(table))
+        self.source_columns = reflect_columns(connection, table)
+        self.reorder = check_reorder([column.name for column in self.source_columns], reorder)
+        self.additions = []
+        self.renames = []
+        self.drops = []
+        self.create_indexes = []
+        self.drop_indexes = []
+        self.rename_indexes = []
+
+
+class Table:
+    def __init__(self, name, schema=None):
+        self.name = name
+        self.schema = schema
+
+
+def validate_copy_from(table, schema, copy_from):
+    if copy_from is not None:
+        if copy_from.name != table:
+            raise CommandError("copy_from table name must match the target table")
+        if copy_from.schema != schema:
+            raise CommandError("copy_from table schema must match the target table")
+    return copy_from
+
+
+def check_reorder(known, groups):
+    known = set(known)
+    normalized = []
+    unknown = set()
+    for group in groups or ():
+        if isinstance(group, str) or not hasattr(group, "__iter__"):
+            raise TypeError("reorder groups must be sequences of column names")
+        names = tuple(group)
+        for name in names:
+            if name not in known:
+                unknown.add(name)
+        normalized.append(names)
+    if unknown:
+        raise CommandError("reorder references unknown columns: " + ", ".join(repr(name) for name in sorted(unknown)))
+    for names in normalized:
+        repeated = sorted({name for name in names if names.count(name) > 1})
+        if repeated:
+            raise CommandError("reorder repeats columns: " + ", ".join(repr(name) for name in repeated))
+    return tuple(normalized)
+
+
+def quote_ident(name):
+    if not isinstance(name, str) or not name:
+        raise CommandError("identifier must be a non-empty string")
+    return '"' + name.replace('"', '""') + '"'
+
+
+class Column:
+    def __init__(self, name, type_name="", *, not_null=False, default=None, primary_key=False):
+        self.name = name
+        self.type_name = type_name
+        self.not_null = bool(not_null)
+        self.default = default
+        self.primary_key = bool(primary_key)
+        self.source_name = None
+
+
+def reflect_columns(connection, table):
+    columns = []
+    for row in connection.execute(f"PRAGMA table_info({quote_ident(table)})"):
+        column = Column(row[1], row[2] or "", not_null=bool(row[3]), default=row[4], primary_key=bool(row[5]))
+        column.source_name = column.name
+        columns.append(column)
+    return columns
+
+
+def _copy_column(column):
+    copy = Column(column.name, column.type_name, not_null=column.not_null, default=column.default, primary_key=column.primary_key)
+    copy.source_name = column.source_name
+    return copy
+
+
+def _target_columns(plan):
+    targets = [_copy_column(column) for column in plan.source_columns]
+    for old_name, new_name in plan.renames:
+        for column in targets:
+            if column.name == old_name:
+                column.name = new_name
+    targets = [column for column in targets if column.name not in plan.drops]
+    for added in plan.additions:
+        copy = _copy_column(added)
+        copy.source_name = None
+        before = getattr(added, "insert_before", None)
+        after = getattr(added, "insert_after", None)
+        names = [column.name for column in targets]
+        if before is not None:
+            targets.insert(names.index(before), copy)
+        elif after is not None:
+            targets.insert(names.index(after) + 1, copy)
+        else:
+            targets.append(copy)
+    return targets
+
+
+def _column_ddl(column):
+    parts = [quote_ident(column.name)]
+    if column.type_name:
+        parts.append(column.type_name)
+    if column.not_null:
+        parts.append("NOT NULL")
+    if column.default is not None:
+        parts.append("DEFAULT " + column.default)
+    return " ".join(parts)
+
+
+def _create_sql(temp_name, columns):
+    body = ", ".join(_column_ddl(column) for column in columns)
+    return f"CREATE TABLE {quote_ident(temp_name)} ({body})"
+
+
+def _source_expression(column):
+    if column.source_name is None:
+        return column.default if column.default is not None else "NULL"
+    return quote_ident(column.source_name)
+
+
+def _copy_sql(temp_name, columns, table):
+    targets = ", ".join(quote_ident(column.name) for column in columns)
+    sources = ", ".join(_source_expression(column) for column in columns)
+    return f"INSERT INTO {quote_ident(temp_name)} ({targets}) SELECT {sources} FROM {quote_ident(table)}"
+
+
+def apply(plan):
+    connection = plan.connection
+    targets = _target_columns(plan)
+    if not targets:
+        raise CommandError("cannot rebuild a table with no columns")
+    temp_name = plan.temp_name
+    connection.execute(_create_sql(temp_name, targets))
+    connection.execute(_copy_sql(temp_name, targets, plan.table))
+    connection.execute(f"DROP TABLE {quote_ident(plan.table)}")
+    connection.execute(f"ALTER TABLE {quote_ident(temp_name)} RENAME TO {quote_ident(plan.final_name)}")
+    return plan
+
+
+def add_column(plan, column, *, insert_before=None, insert_after=None):
+    if any(source.name == column.name for source in plan.source_columns):
+        raise CommandError(f"column already exists: {column.name!r}")
+    if any(added.name == column.name for added in plan.additions):
+        raise CommandError(f"column already added: {column.name!r}")
+    if column.not_null and column.default is None:
+        raise CommandError("a NOT NULL added column requires a default")
+    if insert_before is not None and insert_after is not None:
+        raise CommandError("conflicting placement constraints: insert_before and insert_after")
+    available = {source.name for source in plan.source_columns}
+    available |= {added.name for added in plan.additions}
+    for anchor in (insert_before, insert_after):
+        if anchor is not None and anchor not in available:
+            raise CommandError(f"unknown anchor column: {anchor!r}")
+    column.insert_before = insert_before
+    column.insert_after = insert_after
+    plan.additions.append(column)
+
+
+def rename_column(plan, old_name, new_name):
+    known = {column.name for column in plan.source_columns}
+    if old_name not in known:
+        raise CommandError(f"cannot rename unknown column: {old_name!r}")
+    reserved = known | {column.name for column in plan.additions}
+    reserved |= {renamed for _, renamed in plan.renames}
+    if new_name != old_name and new_name in reserved:
+        raise CommandError(f"rename target already in use: {new_name!r}")
+    plan.renames.append((old_name, new_name))
+
+
+def drop_column(plan, name):
+    known = {column.name for column in plan.source_columns}
+    if name not in known:
+        raise CommandError(f"cannot drop unknown column: {name!r}")
+    plan.drops.append(name)

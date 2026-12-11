@@ -1,0 +1,3 @@
+# Round 32 — one preconditioned CG update
+
+Add `int cg_step(CgState *state)`. Perform exactly one sparse matvec and standard preconditioned CG update (alpha, x/r, refreshed rho, beta, p), incrementing iteration exactly once. Detect nonfinite/zero denominators as a named breakdown and preserve the last valid state; never emit NaN success or perform a second iteration in one call. State owns all mutable vectors and remains independently destroyable.

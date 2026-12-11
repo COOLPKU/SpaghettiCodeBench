@@ -1,0 +1,72 @@
+import math
+
+def _finite_real(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+def _items(values):
+    if isinstance(values, (str, bytes)):
+        raise ValueError("Expected a finite sequence.")
+    try:
+        result = list(values)
+    except TypeError as error:
+        raise ValueError("Expected a finite sequence.") from error
+    return result
+
+def _probabilities(values, normalized=True):
+    p = _items(values)
+    if not p or not all(_finite_real(x) and x >= 0 for x in p):
+        raise ValueError("Expected nonempty finite nonnegative probabilities.")
+    p = [float(x) for x in p]
+    if normalized and not math.isclose(sum(p), 1.0, rel_tol=0.0, abs_tol=1e-12):
+        raise ValueError("Probabilities must sum to one.")
+    return p
+
+def _same(a, b):
+    if len(a) != len(b):
+        raise ValueError("Dimensions must match.")
+
+def validate_distribution(values):
+    return _probabilities(values)
+
+def normalize_weights(weights):
+    values = _probabilities(weights, normalized=False)
+    total = sum(values)
+    if total <= 0:
+        raise ValueError("Weights must have positive sum.")
+    return [x / total for x in values]
+
+def distribution_overlap(p, q):
+    a, b = _probabilities(p), _probabilities(q)
+    _same(a, b)
+    return sum(x*y for x,y in zip(a,b))
+
+def classical_fidelity(p, q):
+    a, b = _probabilities(p), _probabilities(q)
+    _same(a, b)
+    return sum(math.sqrt(x*y) for x,y in zip(a,b))
+
+def total_variation(p, q):
+    a, b = _probabilities(p), _probabilities(q)
+    _same(a, b)
+    return sum(abs(x-y) for x,y in zip(a,b)) / 2
+
+def euclidean_distance(p, q):
+    a, b = _probabilities(p), _probabilities(q)
+    _same(a, b)
+    return math.sqrt(sum((x-y)**2 for x,y in zip(a,b)))
+
+def purity(p):
+    values = _probabilities(p)
+    return sum(x*x for x in values)
+
+def shannon_entropy(p):
+    values = _probabilities(p)
+    return -sum(x*math.log2(x) for x in values if x > 0)
+
+def renyi_entropy(p, alpha):
+    values = _probabilities(p)
+    if not _finite_real(alpha) or alpha <= 0:
+        raise ValueError("alpha must be positive and finite.")
+    if abs(alpha-1) < 1e-8:
+        return -sum(x*math.log2(x) for x in values if x > 0)
+    return math.log2(sum(x**alpha for x in values if x > 0))/(1-alpha)

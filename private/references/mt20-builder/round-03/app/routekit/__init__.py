@@ -1,0 +1,23 @@
+import inspect
+import importlib
+from dataclasses import dataclass
+from types import SimpleNamespace
+
+def resolve_operation_id(operation):
+    value = getattr(operation, 'operation_id', None)
+    if not isinstance(value, str) or not value:
+        raise ValueError('operation_id must be a nonempty string')
+    return value
+
+def qualify_operation_id(operation):
+    value = resolve_operation_id(operation)
+    controller = getattr(operation, 'router_controller', None)
+    return f'{controller}.{value}' if isinstance(controller, str) and controller and ('.' not in value) else value
+
+def split_operation_id(identifier):
+    if not isinstance(identifier, str) or '.' not in identifier:
+        raise ValueError('operation id must include module and attribute')
+    (module, attribute) = identifier.rsplit('.', 1)
+    if not module or not attribute:
+        raise ValueError('operation id must include module and attribute')
+    return (module, attribute)

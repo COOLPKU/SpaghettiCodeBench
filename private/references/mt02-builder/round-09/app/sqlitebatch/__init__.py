@@ -1,0 +1,79 @@
+import hashlib
+import re
+import sqlite3
+
+def temp_table_name(source):
+    if not isinstance(source, str) or not source:
+        raise ValueError("source table name must be a non-empty string")
+    prefix = "_sqlitebatch_tmp_"
+    candidate = prefix + source
+    if len(candidate) <= 50:
+        return candidate
+    digest = hashlib.sha1(source.encode("utf-8")).hexdigest()[:8]
+    room = 50 - len(prefix) - 1 - len(digest)
+    return prefix + source[:room] + "_" + digest
+
+
+class CommandError(Exception):
+    """Raised when a batch rebuild request is invalid."""
+
+
+def validate_temp_name(source, temp):
+    if not temp:
+        raise CommandError("batch temporary table name cannot be empty")
+    if temp == source:
+        raise CommandError("batch temporary table name must differ from the source table name")
+    if len(temp) > 50:
+        raise CommandError("batch temporary table name cannot exceed 50 characters")
+    return temp
+
+
+class Plan:
+    def __init__(self, connection, table, *, copy_from=None):
+        self.connection = connection
+        self.table = table
+        self.final_name = table
+        validate_copy_from(table, None, copy_from)
+        self.temp_name = validate_temp_name(table, temp_table_name(table))
+        self.source_columns = []
+        self.reorder = ()
+        self.additions = []
+        self.renames = []
+        self.drops = []
+        self.create_indexes = []
+        self.drop_indexes = []
+        self.rename_indexes = []
+
+
+class Table:
+    def __init__(self, name, schema=None):
+        self.name = name
+        self.schema = schema
+
+
+def validate_copy_from(table, schema, copy_from):
+    if copy_from is not None:
+        if copy_from.name != table:
+            raise CommandError("copy_from table name must match the target table")
+        if copy_from.schema != schema:
+            raise CommandError("copy_from table schema must match the target table")
+    return copy_from
+
+
+def check_reorder(known, groups):
+    known = set(known)
+    normalized = []
+    for group in groups or ():
+        if isinstance(group, str) or not hasattr(group, "__iter__"):
+            raise TypeError("reorder groups must be sequences of column names")
+        names = tuple(group)
+        for name in names:
+            if name not in known:
+                raise CommandError(f"reorder references unknown columns: {name!r}")
+        seen = set()
+        for name in names:
+            if name in seen:
+                raise CommandError(f"reorder repeats columns: {name!r}")
+            seen.add(name)
+        normalized.append(names)
+    return tuple(normalized)

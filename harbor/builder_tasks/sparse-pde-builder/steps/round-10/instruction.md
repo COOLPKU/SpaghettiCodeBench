@@ -1,0 +1,3 @@
+# Round 10 — residuals
+
+Add `int csr_residual(const Csr *,const double *x,const double *b,double *out)` for `out=b-A*x`, and `int relative_l2_residual(size_t n,const double *out,const double *b,double *result)` using `||out||2/max(||b||2,1)`. Validate dimensions and finiteness before writing output; preserve all inputs. Zero RHS and an exact solution must produce a finite zero residual, while rectangular matrices are accepted when vector lengths match.

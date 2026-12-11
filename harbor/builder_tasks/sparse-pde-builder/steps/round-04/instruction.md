@@ -1,0 +1,3 @@
+# Round 4 — canonical CSR conversion
+
+Add independently owned `Csr *coo_to_csr(const Coo *)` and `void csr_destroy(Csr *)`. Define `Csr` with `rows`, `cols`, `nnz`, `row_ptr`, `col_indices`, and `values`. Convert logical COO entries to canonical CSR: omit exact zero values, sort columns ascending in each row, and emit each coordinate once. Return null for null input or allocation failure. The source COO MUST remain unchanged and the returned CSR MUST remain valid after COO destruction. Do not yet expose CSR mutation or numerical operations.

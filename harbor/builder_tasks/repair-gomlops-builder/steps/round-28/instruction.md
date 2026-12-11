@@ -1,0 +1,1 @@
+For every aggregation type, explicitly skip runs lacking the requested metric rather than treating absence as zero. Count and RunIDs must contain only observed eligible runs; a cohort with no observations returns an error.

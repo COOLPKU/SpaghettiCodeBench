@@ -1,0 +1,85 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt24",
+  "base_reference": "private/references/mt24-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add freeze()/unfreeze()/frozen to LanguageRegistry and ProcessorRegistry so that, while frozen, register, register_all, unregister, replace and the language decorator all raise RegistrationError before validating or changing anything (including no-op batches and absent names), leaving registrations and the model cache untouched, while reads, apply, build and clear_cache keep working.",
+      "independent_behavior": "A freeze switch for both registries that every mutating entry point must honor consistently.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt24-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add LanguageRegistry.rename(old_name, new_name) that relocates a registered descriptor in place: it returns the descriptor, stores the new spelling, keeps its registration position, patterns, parser and priority, evicts only that language's cached models, allows a case-only rename, and raises RegistrationError (leaving registry and cache unchanged) for an unknown or non-string old name, a new name that is not a non-blank string, or a case-insensitive collision with a different language.",
+        "reason": "The old rename() future passed on all three repositories (21-line single-site method, Qwen added 59 lines and passed 3/3); the replacement must reach every mutating entry point of both registries."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Add LanguageDescriptor(..., aliases=None) so that a language can also be found, built, cleared, unregistered, preferred in for_filename, Workspace.load and Workspace.classify under its aliases, with one case-insensitive name/alias namespace enforced by register, register_all and replace (blank, repeated and colliding aliases raise RegistrationError atomically).",
+      "independent_behavior": "Alternate language names that must flow through every name-based lookup and registration path.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt24-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add LanguageRegistry.pattern_owners() returning a detached dict from each declared pattern string, in first-declaration order and with its exact stored text, to the tuple of language names declaring it in registration order; a language declaring one pattern repeatedly is listed once for it, patternless languages contribute nothing, and matching, priority resolution and ambiguity behavior are unchanged.",
+        "reason": "The old pattern_owners() future was a 9-line read-only helper that passed on every repository; the replacement must go through the shared find/validation/cache-eviction machinery."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add Workspace.load_all_reporting_errors() that sweeps every listed path in the same sorted order as paths() and returns (models, errors): models maps each successfully loaded relative path to its cached model, errors maps each failing relative path to the original exception instance (parser errors, unreadable files, classification or ambiguity RegistrationError, missing parser) while the sweep continues, and every listed path lands in exactly one mapping.",
+      "independent_behavior": "Partial workspace loading with per-file failure collection.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt24-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "test_revisions": [
+        {
+          "revision": "2-discrimination",
+          "kind": "test-only",
+          "reason": "Removed the unpublished pin on the word 'ambiguous' in the recorded classification error (all three saved builder repositories word the ambiguity message differently); the test now asserts that the original RegistrationError instance is recorded and that the competing language names (published by round 10) appear in it."
+        }
+      ]
+    },
+    {
+      "future": 4,
+      "requirement": "Add Workspace(root, registry, processors=None, *, ignore=None) where ignore is None, a string or an iterable of non-blank fnmatchcase patterns over the relative POSIX path, and ignored files are omitted by paths (all case/recursive options), load_all and classify and rejected by load with RegistrationError after the path-boundary ValueError check and before any resolution, read, parser or processor.",
+      "independent_behavior": "A workspace exclusion policy applied consistently by listing, loading and classification.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt24-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add ProcessorDescriptor(name, function, *, priority=0, languages=None) with languages normalized to None or a tuple of names preserved verbatim (a string becomes a one-element tuple, invalid entries raise RegistrationError) and ProcessorRegistry.apply(model, *, names=None, language=None) where unrestricted processors always run while restricted ones run only for a case-insensitively matching language and are skipped when language is None, composing with names subset selection and priority order; Workspace.load passes the resolved descriptor name as language.",
+        "reason": "The old language-scoped processors future passed on every repository (33-line change); the replacement must hold across paths, load, load_all and classify with their published error ordering."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Add LanguageRegistry(*, case_sensitive=None) with a read/write validated case_sensitive default that applies when a per-call case_sensitive is None in candidates, for_filename, Workspace.paths, classify and load_all, is resolved by Workspace.load before the cache (round 41 revalidation) and is overridden by explicit True/False.",
+      "independent_behavior": "A registry-wide case policy default that every matching entry point must honor.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt24-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Workspace.priority_order(*, preferred=None, case_sensitive=None) returning the paths of classify(preferred=preferred, case_sensitive=case_sensitive) as a tuple sorted by resolved language priority descending and then relative path ascending, propagating the same classification RegistrationError and case-option TypeError without caching the result.",
+        "reason": "The old priority_order() future was a 9-line composition of classify() that passed on every repository; the replacement changes a shared default that listing, resolution, loading and classification must all honor."
+      }
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Add `Tracker.RemoveRunMetric(experimentName, runID, metric string) (Run, error)`. Delete the existing metric key, persist and return a detached run; unknown experiment/run/metric errors without mutation. Absence must remain distinct from numeric zero.

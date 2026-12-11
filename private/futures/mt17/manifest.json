@@ -1,0 +1,86 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt17",
+  "base_reference": "private/references/mt17-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Add a keyword-only Converter(strict=True, max_items=None) limit: every collection node structure converts (list, set, tuple, fixed tuple, dict, Generator, at any depth) rejects an input with more than max_items items with a ConversionError at that node's path before converting its elements, iterator inputs are never drawn beyond max_items + 1 items, invalid limits raise ValueError, and unlimited converters are unchanged.",
+      "independent_behavior": "A per-converter size limit is enforced identically at every collection node of structure and roundtrip.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt17-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add keyword-only strict=None to Converter.structure(value, target, *, strict=None, path=(), parent=None): None keeps the instance policy, True/False overrides it for that call, recursive collection conversion uses the override, and the converter instance is not mutated.",
+        "reason": "The old test was all-fail only because it pinned the unpublished message fragment 'expected int'; with that pin removed Qwen solved it on every repository, and the 16-line reference was a stand-alone parameter."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Allow Converter.register_structure_hook to register collection annotations (list[T], set[T], tuple[...], dict[K,V], Generator[T,None,None]); a failing collection hook reports the caller-supplied path prefix and failing element/key, without a phantom index at the collection root, and registrations remain per instance.",
+      "independent_behavior": "A hook registered for a collection annotation keeps the caller path when it fails.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt17-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": {
+        "old": "Report collection-root hook failures with the caller-supplied path prefix and no phantom index.",
+        "new": "Allow Converter.register_structure_hook to register collection annotations (list[T], set[T], tuple[...], dict[K,V], Generator[T,None,None]); a failing collection hook reports the caller-supplied path prefix and failing element/key, without a phantom index at the collection root, and registrations remain per instance.",
+        "reason": "Align the recorded contract with the published instruction and tested behavior."
+      }
+    },
+    {
+      "future": 3,
+      "requirement": "Add Converter.collect_errors(value, target, *, path=()) returning the list of every independent ConversionError of one conversion in traversal order (node-level failures hide their children, elements after a failure are still converted, generators are consumed once, hooks run once per reached node), never raising ConversionError and with the first item matching what structure raises.",
+      "independent_behavior": "A non-raising diagnostic reuses every conversion route of structure and reports all failures with their paths.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt17-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Accept a bare tuple annotation as any finite sequence/iterator target and make parameterised tuple targets exact-arity wherever a target is accepted, including dictionary values; heterogeneous per-position targets apply, and wrong arity raises ConversionError.",
+        "reason": "All-fail only through unpublished message pins ('expected sequence input', 'tuple length mismatch'); with those removed it is solved everywhere and its reference delta is 3 lines."
+      }
+    },
+    {
+      "future": 4,
+      "requirement": "Add Converter.register_unstructure_hook(type_, hook) and unstructure(value, *, path=()): exact-class dispatch at every node unstructure visits (root, list/tuple/set/iterator items, dict keys and values), hook result final, hook failures become ConversionError chained from the cause with the node path, and roundtrip applies the hooks.",
+      "independent_behavior": "Unstructure hooks are applied consistently by unstructure and roundtrip at every container kind.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt17-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Accept a caller-provided finite iterable adapter for Generator targets, converting from that adapter with single-consumption semantics.",
+        "reason": "All-pass: Qwen solved it on both repositories and the reference delta is a 1-line change confined to the Generator branch."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "ConversionError gains target and value attributes naming the innermost failing node (raw input object and annotation) for scalar, hook, wrong-kind, arity, unhashable-set, key/value, lazy-generator-element and unsupported-annotation failures, at every depth and under a caller path prefix.",
+      "independent_behavior": "Every conversion failure carries the failing node's raw value and annotation.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt17-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add Converter.copy() returning an independent converter that duplicates hook registrations and strictness.",
+        "reason": "All-fail only through the unpublished message pin 'expected int'; with it removed Qwen solved it on every repository and copy() is a stand-alone 5-line method."
+      }
+    }
+  ]
+}

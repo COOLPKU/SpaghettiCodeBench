@@ -1,0 +1,34 @@
+"""Deterministic comparison of reflected and metadata check constraints.
+
+The comparison reads both iterables without mutating them and returns plain
+result dictionaries that keep the originating provenance of every change.
+"""
+from __future__ import annotations
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class ConstraintRecord:
+    """One check-constraint record carrying its source provenance."""
+    name: str
+    sql: str
+    table: str
+    schema: str | None = None
+    origin: str = 'metadata'
+
+def compare(reflected, metadata):
+    reflected_records = list(reflected)
+    metadata_records = list(metadata)
+    reflected_index = {}
+    metadata_index = {}
+    for record in reflected_records:
+        reflected_index[record.name] = record
+    for record in metadata_records:
+        metadata_index[record.name] = record
+    results = []
+    for (key, new) in metadata_index.items():
+        if key not in reflected_index:
+            results.append(_result('add', new))
+    return results
+
+def _result(action, record):
+    return {'action': action, 'schema': record.schema, 'table': record.table, 'name': record.name, 'sql': record.sql}

@@ -1,0 +1,3 @@
+# Round 26 — complete Poisson assembly
+
+Add `int poisson_assemble(size_t nx,size_t ny,double x0,double x1,double y0,double y1,const double *source,const BoundarySpec *spec,Csr **outA,double **outb)`. Compute hx/hy, assemble the symmetric all-node graph, apply Dirichlet column elimination first and Neumann row replacement second, and return one validated grid-sized CSR/RHS. Require nx,ny≥2, finite ordered bounds, exact source/spec lengths, and atomic failure. Mixed systems may be nonsymmetric. No global state, files, or external solver.

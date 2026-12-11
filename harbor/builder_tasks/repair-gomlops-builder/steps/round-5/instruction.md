@@ -1,0 +1,1 @@
+Make `GetModel` return a detached snapshot with Versions sorted by descending Number. Do not rewrite declaration order on disk; mutating a returned version, map, or slice must not affect later reads.

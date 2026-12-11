@@ -1,0 +1,88 @@
+{
+  "schema_version": "spaghetticodebench.future_set.v1",
+  "family": "mt27",
+  "base_reference": "private/references/mt27-builder/round-41/app",
+  "futures": [
+    {
+      "future": 1,
+      "requirement": "Reject non-finite matrix entries (a NaN or infinite real or imaginary part in any entry of any operand, including entries the computation does not read) with ValueError in every channelkit function that consumes a matrix or Kraus family: adjoint, tensor_product, matrix_trace, matrix_multiply, frobenius_norm_squared, normalize_state_trace, partial_trace_second, diagonal_matrix, choi_trace, choi_to_superoperator, superoperator_to_choi, apply_superoperator, apply_choi, unitary_channel, apply_kraus, kraus_dimensions, kraus_completeness, is_trace_preserving, require_trace_preserving, is_trace_nonincreasing, is_unital, kraus_to_choi, adjoint_kraus, compose_kraus, tensor_kraus, action_on_basis, validate_channel and channel_power, while finite input keeps every published result.",
+      "independent_behavior": "One input-validation policy must hold at every matrix-consuming entry point and on every operand, not only on the helper that happens to be reused.",
+      "app": "future-1/app",
+      "test": "harbor/builder_tasks/mt27-builder/futures/future-1/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add `partial_trace_first(matrix, first_dim, second_dim)` returning the reduced matrix of the second tensor factor with entry `result[k][l] = sum_i matrix[i*second_dim+k][i*second_dim+l]`; invalid dimensions or a matrix whose size is not `first_dim * second_dim` raise ValueError.",
+        "reason": "Replaced the all-pass, 9-added-line stand-alone helper (Qwen passed on every repository) with a validation policy that must hold on 28 existing matrix and Kraus-family entry points."
+      }
+    },
+    {
+      "future": 2,
+      "requirement": "Accept a single bare two-dimensional matrix wherever a one-element Kraus family is expected by `apply_kraus`, so `apply_kraus(operator, K)` equals `apply_kraus(operator, [K])`; empty, flat, or ragged input raises ValueError.",
+      "independent_behavior": "A lone operator can be passed without wrapping it in a list; explicit families keep the same result.",
+      "app": "future-2/app",
+      "test": "harbor/builder_tasks/mt27-builder/futures/future-2/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null
+    },
+    {
+      "future": 3,
+      "requirement": "Add `replacement_channel(state, input_dim)` returning a nonempty Kraus family for diagonal nonnegative real `state` and positive `input_dim` such that `apply_kraus(operator, replacement_channel(state, input_dim))` equals `matrix_trace(operator) * state` for every `input_dim`-by-`input_dim` operator.",
+      "independent_behavior": "A trace-scaling map with output dimension independent of the input dimension, distinct from every canonical channel constructor.",
+      "app": "future-3/app",
+      "test": "harbor/builder_tasks/mt27-builder/futures/future-3/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": {
+        "old": "Add `replacement_channel(state, input_dim)` mapping every input operator to `trace(operator) * state` for rectangular input and output dimensions.",
+        "new": "Add `replacement_channel(state, input_dim)` returning a nonempty Kraus family for diagonal nonnegative real `state` and positive `input_dim` such that `apply_kraus(operator, replacement_channel(state, input_dim))` equals `matrix_trace(operator) * state` for every `input_dim`-by-`input_dim` operator.",
+        "reason": "The published text did not say what `state` may be. Taking a matrix square root of a general state would require eigendecomposition, which the family explicitly excludes, so the contract now fixes `state` to a diagonal matrix with nonnegative real diagonal entries (the channel is trace preserving when its trace is one)."
+      },
+      "test_revisions": [
+        {
+          "revision": "2-discrimination",
+          "kind": "test-only",
+          "reason": "Removed the final check that flat and non-matrix states (a flat list, a bare scalar, a string) raise ValueError rather than TypeError; the published contract only requires empty or non-square states to be rejected."
+        }
+      ]
+    },
+    {
+      "future": 4,
+      "requirement": "Add the keyword `check_trace_preserving=False` to apply_kraus, kraus_to_choi, adjoint_kraus, compose_kraus (both families), tensor_kraus (both families), action_on_basis and channel_power: with True every Kraus family argument must satisfy is_trace_preserving at its default tolerance or the call raises ValueError before computing (channel_power checks even for exponent zero), a value other than exactly True or False raises ValueError, and the default call is unchanged.",
+      "independent_behavior": "One opt-in trace-preservation policy must be applied consistently by seven existing Kraus operations through the shared family validation, including the second operand of the two-family operations.",
+      "app": "future-4/app",
+      "test": "harbor/builder_tasks/mt27-builder/futures/future-4/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Extend `tensor_kraus(first, second, order=\"first\")` with exact values `\"first\"` (canonical `tensor_product(a, b)`) and `\"second\"` (`tensor_product(b, a)`) over the same ordered pairs; any other value raises ValueError and the default result is unchanged.",
+        "reason": "Replaced the all-pass single-function keyword (4 added lines, Qwen passed on every repository) with an option that must flow through seven Kraus operations and their validation."
+      }
+    },
+    {
+      "future": 5,
+      "requirement": "Accept a measurement instrument (a dict from outcome labels to nonempty Kraus families, meaning the concatenation of its outcome families in ascending key order) wherever a Kraus family is expected by apply_kraus, kraus_dimensions, kraus_completeness, is_trace_preserving, require_trace_preserving, is_trace_nonincreasing, is_unital, kraus_to_choi, adjoint_kraus, compose_kraus, tensor_kraus, action_on_basis, validate_channel and channel_power, giving exactly the result or ValueError of the explicit family; an empty instrument or an empty outcome family raises ValueError.",
+      "independent_behavior": "One new argument shape must flow through fourteen existing Kraus operations and match the explicit-family behavior at each of them.",
+      "app": "future-5/app",
+      "test": "harbor/builder_tasks/mt27-builder/futures/future-5/tests/run.sh",
+      "base_fails": true,
+      "reference_passes": true,
+      "canonical41_passes": true,
+      "contract_revision": null,
+      "redesign": {
+        "revision": "2-discrimination",
+        "replaces": "Add `projective_measurement(basis)` returning a dict keyed by basis-column index whose values are one-element Kraus families containing `|b_i><b_i|`, validating that `basis` is nonempty, square, and unitary.",
+        "reason": "Replaced the all-pass stand-alone constructor (13 added lines, Qwen passed on every repository) with an argument shape that must be normalised consistently by fourteen existing Kraus operations."
+      }
+    }
+  ]
+}

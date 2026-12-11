@@ -1,0 +1,3 @@
+# Round 14 — symmetric Matrix Market expansion
+
+Extend `mm_read_csr` to accept the `symmetric` qualifier for square real coordinate matrices. Materialize each off-diagonal entry in both directions and each diagonal once; COO accumulation resolves repeated logical coordinates deterministically. Reject rectangular symmetric headers and invalid entries. General-file behavior and source-file immutability remain unchanged.
