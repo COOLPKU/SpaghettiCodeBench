@@ -1,5 +1,7 @@
 # SpaghettiCodeBench — task package
 
+[Paper (arXiv:2612.25624)](https://arxiv.org/abs/2612.25624) · [Dataset (Hugging Face)](https://huggingface.co/datasets/COOLPKU/SpaghettiCodeBench)
+
 SpaghettiCodeBench measures whether a coding model can build a repository
 through 41 cumulative requirements, and whether the repositories it leaves
 behind are cheap and safe for a later model to maintain.
