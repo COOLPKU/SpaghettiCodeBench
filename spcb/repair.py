@@ -10,7 +10,7 @@ the trajectory record without replacing any earlier snapshot.
 Usage:
   python3 repeat_repair.py --run-dir runs/<builder-run> \
       --family repair-forgekit --model minimax/minimax-m3.1-flash \
-      --model-api-env minimax/minimax-m3.1-flash=/code_nbg/liangqiliang/.secrets/openrouter_api_env.sh \
+      --model-api-env minimax/minimax-m3.1-flash=/path/to/.secrets/openrouter_api_env.sh \
       --max-rounds 3
 """
 from __future__ import annotations
